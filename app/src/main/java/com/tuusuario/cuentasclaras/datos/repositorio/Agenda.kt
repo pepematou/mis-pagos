@@ -1,0 +1,254 @@
+package com.tuusuario.cuentasclaras.datos.repositorio
+
+import com.tuusuario.cuentasclaras.datos.local.PeriodoTarjeta
+import com.tuusuario.cuentasclaras.dominio.modelo.TipoMetodo
+import com.tuusuario.cuentasclaras.dominio.fechas.VentanaTarjeta
+import com.tuusuario.cuentasclaras.datos.local.AjusteEfectivo
+import com.tuusuario.cuentasclaras.datos.local.CambioPrecio
+import com.tuusuario.cuentasclaras.datos.local.Gasto
+import com.tuusuario.cuentasclaras.datos.local.ReglaBanco
+import com.tuusuario.cuentasclaras.dominio.gastos.ReglasGastos
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto
+import com.tuusuario.cuentasclaras.dominio.modelo.Medio
+import com.tuusuario.cuentasclaras.dominio.modelo.TipoMovimiento
+import com.tuusuario.cuentasclaras.datos.local.Categoria
+import com.tuusuario.cuentasclaras.datos.local.Cobro
+import com.tuusuario.cuentasclaras.datos.local.CompraMeses
+import com.tuusuario.cuentasclaras.datos.local.MetodoPago
+import com.tuusuario.cuentasclaras.datos.local.Suscripcion
+import com.tuusuario.cuentasclaras.dominio.Calculos
+import com.tuusuario.cuentasclaras.dominio.fechas.CalculadoraFechas
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoCobro
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoCompra
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoSuscripcion
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+
+/** Un cobro para mostrar: real (con id) o proyectado (sin id) a partir de la frecuencia. */
+data class CobroVista(
+    val cobroId: Long?,
+    val fecha: LocalDate,
+    val nombre: String,
+    val montoCentavos: Long,
+    val estado: EstadoCobro,
+    val suscripcionId: Long?,
+    val compraId: Long?,
+    val metodo: String?,
+    val numeroPago: Int = 0,
+    val totalPagos: Int = 0,
+)
+
+/** Pago de una tarjeta de crédito completa en su periodo vigente (1.4). */
+data class PagoTarjetaVista(
+    val metodoId: Long,
+    val nombre: String,
+    val periodo: VentanaTarjeta.Periodo,
+    val estado: VentanaTarjeta.Estado,
+    /** Pagos a meses de esa tarjeta que vencen en la misma fecha límite y siguen sin pagar. */
+    val mesesCentavos: Long,
+)
+
+data class BarraCategoria(val categoria: Categoria, val montoCentavos: Long, val porcentaje: Int)
+
+/** Foto de todos los datos. Toda la lógica de lectura es pura para probarla sin Android. */
+data class Agenda(
+    val suscripciones: List<Suscripcion> = emptyList(),
+    val compras: List<CompraMeses> = emptyList(),
+    val cobros: List<Cobro> = emptyList(),
+    val metodos: List<MetodoPago> = emptyList(),
+    val categorias: List<Categoria> = emptyList(),
+    val cambios: List<CambioPrecio> = emptyList(),
+    val gastos: List<Gasto> = emptyList(),
+    val ajustes: List<AjusteEfectivo> = emptyList(),
+    val reglas: List<ReglaBanco> = emptyList(),
+    val periodos: List<PeriodoTarjeta> = emptyList(),
+) {
+    private val subPorId = suscripciones.associateBy { it.id }
+    private val compraPorId = compras.associateBy { it.id }
+    private val metodoPorId = metodos.associateBy { it.id }
+
+    fun activa(s: Suscripcion) = s.estado == EstadoSuscripcion.ACTIVA || s.estado == EstadoSuscripcion.PRUEBA
+
+    /** RN-03 / RN-14: cobros reales del rango más los que todavía no existen como renglón. */
+    fun cobrosEntre(desde: LocalDate, hasta: LocalDate): List<CobroVista> {
+        val reales = cobros.filter { !it.fecha.isBefore(desde) && !it.fecha.isAfter(hasta) }.mapNotNull(::vista)
+        val proyectados = suscripciones.filter(::activa).flatMap { s ->
+            CalculadoraFechas.proyectar(CalculadoraFechas.siguienteCobro(s.proximoCobro, s.frecuencia, s.diaAncla), s.frecuencia, s.diaAncla, hasta)
+                .filter { !it.isBefore(desde) }
+                .map { CobroVista(null, it, s.nombre, s.montoCentavos, EstadoCobro.PROGRAMADO, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias) }
+        }
+        return (reales + proyectados).sortedWith(compareBy({ it.fecha }, { it.nombre }))
+    }
+
+    fun vista(c: Cobro): CobroVista? {
+        c.suscripcionId?.let { id ->
+            val s = subPorId[id] ?: return null
+            return CobroVista(c.id, c.fecha, s.nombre, c.montoCentavos, c.estado, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias)
+        }
+        val compra = c.compraMesesId?.let(compraPorId::get) ?: return null
+        return CobroVista(c.id, c.fecha, compra.descripcion, c.montoCentavos, c.estado, null, compra.id, metodoPorId[compra.metodoPagoId]?.alias, c.numeroPago, compra.meses)
+    }
+
+    data class TotalMes(val totalCentavos: Long, val servicios: Int, val compras: Int, val deSuscripciones: Long, val deMeses: Long)
+
+    fun totalDelMes(hoy: LocalDate): TotalMes {
+        val lista = cobrosEntre(hoy.withDayOfMonth(1), hoy.with(TemporalAdjusters.lastDayOfMonth()))
+        val subs = lista.filter { it.suscripcionId != null }
+        val meses = lista.filter { it.compraId != null }
+        return TotalMes(
+            lista.sumOf { it.montoCentavos },
+            subs.mapNotNull { it.suscripcionId }.distinct().size,
+            meses.mapNotNull { it.compraId }.distinct().size,
+            subs.sumOf { it.montoCentavos },
+            meses.sumOf { it.montoCentavos },
+        )
+    }
+
+    /** Próximos cobros desde hoy, más los vencidos sin confirmar (RN-04). */
+    fun proximos(hoy: LocalDate, dias: Long = 31): List<CobroVista> {
+        val vencidos = cobros.filter { c ->
+            c.estado == EstadoCobro.VENCIDO &&
+                (c.suscripcionId?.let { subPorId[it]?.let(::activa) } ?: (compraPorId[c.compraMesesId]?.estado == EstadoCompra.ACTIVA))
+        }.mapNotNull(::vista)
+        val siguientes = cobrosEntre(hoy, hoy.plusDays(dias)).filter { it.estado != EstadoCobro.PAGADO }
+        return vencidos.sortedBy { it.fecha } + siguientes
+    }
+
+    /**
+     * 1.4: la ventana de pago vigente de cada tarjeta de crédito con aviso.
+     * Un periodo ya vencido que la app nunca siguió (sin renglón) cuenta como pagado: así una tarjeta recién
+     * agregada no aparece "vencida" por un mes que el usuario ya pagó antes de registrarla.
+     */
+    fun pagosTarjeta(hoy: LocalDate): List<PagoTarjetaVista> = tarjetasConAviso().map { m ->
+        vistaTarjeta(m, VentanaTarjeta.periodo(hoy, m.regla()!!), hoy)
+    }
+
+    /** Tarjetas cuya fecha límite cae en [fecha] (calendario). */
+    fun pagosTarjetaEn(fecha: LocalDate, hoy: LocalDate): List<PagoTarjetaVista> = tarjetasConAviso()
+        .mapNotNull { m -> VentanaTarjeta.periodoConLimite(fecha, m.regla()!!)?.let { vistaTarjeta(m, it, hoy) } }
+
+    /** Ventana vigente de una tarjeta de crédito, tenga o no el aviso encendido (Ajustes › Tarjetas). */
+    fun ventanaDe(m: MetodoPago, hoy: LocalDate): PagoTarjetaVista? {
+        val regla = m.regla() ?: return null
+        return vistaTarjeta(m, VentanaTarjeta.periodo(hoy, regla), hoy)
+    }
+
+    /** Días del mes en que vence el pago de alguna tarjeta con aviso (puntos del calendario). */
+    fun diasLimiteEn(mes: java.time.YearMonth): Set<Int> = tarjetasConAviso().flatMap { m ->
+        val regla = m.regla()!!
+        (0L..2L).map { regla.limite(regla.corteDelMes(mes.atDay(1).minusMonths(it))) }
+    }.filter { java.time.YearMonth.from(it) == mes }.map { it.dayOfMonth }.toSet()
+
+    private fun tarjetasConAviso() = metodos.filter { it.avisarPago && it.regla() != null }
+
+    private fun vistaTarjeta(m: MetodoPago, p: VentanaTarjeta.Periodo, hoy: LocalDate): PagoTarjetaVista {
+        val renglon = periodos.firstOrNull { it.metodoId == m.id && it.fechaLimite == p.limite }
+        val pagada = renglon?.pagada ?: hoy.isAfter(p.limite)
+        val meses = cobros.filter { c ->
+            c.fecha == p.limite && c.estado != EstadoCobro.PAGADO && compraPorId[c.compraMesesId]?.metodoPagoId == m.id
+        }.sumOf { it.montoCentavos }
+        return PagoTarjetaVista(m.id, m.alias, p, VentanaTarjeta.estado(p, hoy, pagada), meses)
+    }
+
+    /** RF-11. Mensual = equivalente mensual; anual = lo que se paga en 12 meses. */
+    fun porCategoria(anual: Boolean): List<BarraCategoria> {
+        val montos = mutableMapOf<Long, Long>()
+        suscripciones.filter(::activa).forEach {
+            val m = Calculos.equivalenteMensual(it.montoCentavos, it.frecuencia)
+            montos.merge(it.categoriaId, if (anual) m * 12 else m, Long::plus)
+        }
+        compras.filter { it.estado == EstadoCompra.ACTIVA }.forEach { c ->
+            val restantes = cobros.count { it.compraMesesId == c.id && it.estado != EstadoCobro.PAGADO }
+            val monto = if (anual) c.pagoMensualCentavos * minOf(restantes, 12) else if (restantes > 0) c.pagoMensualCentavos else 0
+            montos.merge(c.categoriaId, monto, Long::plus)
+        }
+        val conMonto = categorias.filter { (montos[it.id] ?: 0) > 0 }.sortedByDescending { montos[it.id] }
+        val pct = Calculos.porcentajes(conMonto.map { montos[it.id]!! })
+        return conMonto.mapIndexed { i, c -> BarraCategoria(c, montos[c.id]!!, pct[i]) }
+    }
+
+    data class AvisoAumento(val suscripcion: Suscripcion, val cambio: CambioPrecio, val aumento: Calculos.Aumento)
+
+    /** RF-12: el último cambio de cada servicio activo, si fue aumento. */
+    fun aumentos(): List<AvisoAumento> = cambios.groupBy { it.suscripcionId }.mapNotNull { (id, lista) ->
+        val s = subPorId[id]?.takeIf(::activa) ?: return@mapNotNull null
+        val ultimo = lista.maxBy { it.fecha.toEpochDay() * 1_000_000 + it.id }
+        Calculos.aumento(ultimo.montoAnterior, ultimo.montoNuevo, s.frecuencia)?.let { AvisoAumento(s, ultimo, it) }
+    }
+
+    data class Ahorro(val acumulado: Long, val anual: Long, val canceladas: Int)
+
+    /** RN-06 */
+    fun ahorro(hoy: LocalDate): Ahorro {
+        val canceladas = suscripciones.filter { it.estado == EstadoSuscripcion.CANCELADA }
+        return Ahorro(
+            canceladas.sumOf {
+                val desde = CalculadoraFechas.ponerAlDia(it.proximoCobro, it.frecuencia, it.diaAncla, it.canceladaEn ?: it.proximoCobro).proximo
+                Calculos.ahorroAcumulado(it.montoCentavos, it.frecuencia, it.diaAncla, desde, hoy)
+            },
+            canceladas.sumOf { Calculos.ahorroAnual(it.montoCentavos, it.frecuencia) },
+            canceladas.size,
+        )
+    }
+
+    data class EstadoCompraVista(val compra: CompraMeses, val pagados: Int, val actual: Int?, val fin: LocalDate?, val restante: Long, val metodo: String?)
+
+    /** RF-26: tira de pagos. "Actual" es el primer pago sin pagar. */
+    fun estadoCompras(): List<EstadoCompraVista> = compras.map { c ->
+        val propios = cobros.filter { it.compraMesesId == c.id }.sortedBy { it.numeroPago }
+        val pagados = propios.count { it.estado == EstadoCobro.PAGADO }
+        EstadoCompraVista(
+            c, pagados,
+            propios.firstOrNull { it.estado != EstadoCobro.PAGADO }?.numeroPago,
+            propios.lastOrNull()?.fecha,
+            propios.filter { it.estado != EstadoCobro.PAGADO }.sumOf { it.montoCentavos },
+            metodoPorId[c.metodoPagoId]?.alias,
+        )
+    }
+
+    data class Liberacion(val mes: LocalDate, val montoCentavos: Long, val nombres: List<String>)
+
+    /** RF-30: el próximo mes en que baja el pago porque termina una compra. */
+    fun proximaLiberacion(): Liberacion? {
+        val activas = estadoCompras().filter { it.compra.estado == EstadoCompra.ACTIVA && it.fin != null && it.actual != null }
+        val mesFin = activas.minOfOrNull { it.fin!!.withDayOfMonth(1) } ?: return null
+        val terminan = activas.filter { it.fin!!.withDayOfMonth(1) == mesFin }
+        return Liberacion(mesFin.plusMonths(1), terminan.sumOf { it.compra.pagoMensualCentavos }, terminan.map { it.compra.descripcion })
+    }
+
+    // ---------------- 1.1: gastos y efectivo ----------------
+
+    /** Cuenta como gasto del día: confirmado, compra o cargo, y no ligado a un cobro programado (RN-14). */
+    fun esGastoDelDia(g: Gasto) = g.estado == EstadoGasto.CONFIRMADO && g.cobroId == null &&
+        (g.tipo == TipoMovimiento.COMPRA || g.tipo == TipoMovimiento.CARGO_RECURRENTE)
+
+    data class ResumenGastos(val totalMes: Long, val mesAnteriorMismoDia: Long, val efectivo: Long)
+
+    /** RF-42: total del mes, comparación al mismo día del mes anterior y efectivo (RN-15, nunca negativo). */
+    fun resumenGastos(hoy: java.time.LocalDate): ResumenGastos {
+        val delDia = gastos.filter(::esGastoDelDia)
+        val inicio = hoy.withDayOfMonth(1)
+        val anterior = inicio.minusMonths(1)
+        val corteAnterior = anterior.withDayOfMonth(minOf(hoy.dayOfMonth, anterior.lengthOfMonth()))
+        return ResumenGastos(
+            delDia.filter { !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(hoy) }.sumOf { it.montoCentavos },
+            delDia.filter { !it.fecha.toLocalDate().isBefore(anterior) && !it.fecha.toLocalDate().isAfter(corteAnterior) }.sumOf { it.montoCentavos },
+            maxOf(0, efectivoReal()),
+        )
+    }
+
+    /** RN-15 sin piso: sirve para saber si un gasto en efectivo dejaría la bolsa en negativo (RF-40). */
+    fun efectivoReal(): Long {
+        val confirmados = gastos.filter { it.estado == EstadoGasto.CONFIRMADO }
+        return ReglasGastos.efectivo(
+            confirmados.filter { it.tipo == TipoMovimiento.RETIRO_EFECTIVO }.sumOf { it.montoCentavos },
+            confirmados.filter { it.medio == Medio.EFECTIVO && it.tipo != TipoMovimiento.RETIRO_EFECTIVO }.sumOf { it.montoCentavos },
+            ajustes.sumOf { it.montoCentavos },
+        )
+    }
+
+    fun pendientes(): List<Gasto> = gastos.filter { it.estado == EstadoGasto.PENDIENTE || it.estado == EstadoGasto.SIN_LEER }
+
+    fun metodo(id: Long?): MetodoPago? = id?.let(metodoPorId::get)
+    fun nombreCobro(cobroId: Long?): String? = cobros.firstOrNull { it.id == cobroId }?.let(::vista)?.nombre
+}

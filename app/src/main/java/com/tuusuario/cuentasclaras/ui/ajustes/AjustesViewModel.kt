@@ -1,0 +1,119 @@
+package com.tuusuario.cuentasclaras.ui.ajustes
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.avisos.PlanificadorAvisos
+import com.tuusuario.cuentasclaras.datos.preferencias.Ajustes
+import com.tuusuario.cuentasclaras.datos.preferencias.Preferencias
+import com.tuusuario.cuentasclaras.datos.respaldo.Respaldo
+import com.tuusuario.cuentasclaras.datos.repositorio.Repositorio
+import com.tuusuario.cuentasclaras.dominio.modelo.Tema
+import com.tuusuario.cuentasclaras.seguridad.CifradoRespaldo
+import com.tuusuario.cuentasclaras.ui.navegacion.Mensajes
+import androidx.core.app.NotificationManagerCompat
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+
+@HiltViewModel
+class AjustesViewModel @Inject constructor(
+    private val prefs: Preferencias,
+    private val repo: Repositorio,
+    private val planificador: PlanificadorAvisos,
+    private val actualizaciones: com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones,
+    private val mensajes: Mensajes,
+    @ApplicationContext private val ctx: Context,
+) : ViewModel() {
+    val ajustes = prefs.ajustes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ajustes())
+    val trabajando = MutableStateFlow(false)
+
+    fun tema(t: Tema) = viewModelScope.launch { prefs.tema(t) }
+    fun minutoAviso(m: Int) = viewModelScope.launch { prefs.minutoAviso(m); planificador.programar(m, reemplazar = true) }
+    fun diasAvisoMeses(d: Int) = viewModelScope.launch { prefs.diasAvisoMeses(d) }
+    fun resumenSemanal(b: Boolean) = viewModelScope.launch { prefs.resumenSemanal(b) }
+    fun bloqueo(b: Boolean) = viewModelScope.launch { prefs.bloqueo(b) }
+
+    /** 1.7: null = todavía no se ha buscado. */
+    val busqueda = MutableStateFlow<EstadoBusqueda?>(null)
+    sealed interface EstadoBusqueda {
+        data object Buscando : EstadoBusqueda
+        data object AlDia : EstadoBusqueda
+        data object SinConexion : EstadoBusqueda
+        data class Nueva(val v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) : EstadoBusqueda
+    }
+    fun buscarActualizaciones(b: Boolean) = viewModelScope.launch { prefs.buscarActualizaciones(b); actualizaciones.programar(b) }
+    fun buscarAhora() = viewModelScope.launch {
+        busqueda.value = EstadoBusqueda.Buscando
+        val texto = actualizaciones.descargar()
+        val nueva = texto?.let { com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.leer(it) }
+        busqueda.value = when {
+            texto == null || nueva == null -> EstadoBusqueda.SinConexion
+            com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.esMasNueva(nueva.version, com.tuusuario.cuentasclaras.BuildConfig.VERSION_NAME) -> EstadoBusqueda.Nueva(nueva)
+            else -> EstadoBusqueda.AlDia
+        }
+    }
+
+    private fun aviso(id: Int) = mensajes.mostrar(Mensajes.Mensaje(ctx.getString(id)))
+
+    /** RF-17. El respaldo siempre sale cifrado: el archivo puede terminar en la nube o en un correo. */
+    fun exportar(uri: Uri, contrasena: CharArray) = trabajar(contrasena) {
+        val bytes = CifradoRespaldo.cifrar(repo.exportar().aJson(), contrasena)
+        withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }
+        aviso(R.string.respaldo_exportado)
+    }
+
+    fun importar(uri: Uri, contrasena: CharArray) = trabajar(contrasena) {
+        val bytes = withContext(Dispatchers.IO) { leerLimitado(uri) }
+        val r = try {
+            Respaldo.deJson(CifradoRespaldo.descifrar(bytes, contrasena)).also { it.validar() }
+        } catch (e: CifradoRespaldo.ContrasenaIncorrecta) {
+            aviso(R.string.respaldo_contrasena_incorrecta); return@trabajar
+        } catch (e: IllegalArgumentException) {
+            aviso(R.string.respaldo_invalido); return@trabajar
+        }
+        NotificationManagerCompat.from(ctx).cancelAll()
+        repo.importar(r)
+        repo.revisar()
+        aviso(R.string.respaldo_importado)
+    }
+
+    /** Un archivo elegido por el usuario puede ser enorme: se corta antes de cargarlo todo en memoria. */
+    private fun leerLimitado(uri: Uri): ByteArray {
+        val salida = ByteArrayOutputStream()
+        ctx.contentResolver.openInputStream(uri)!!.use { entrada ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = entrada.read(buf)
+                if (n < 0) break
+                salida.write(buf, 0, n)
+                require(salida.size() <= CifradoRespaldo.MAX_ARCHIVO) { "Respaldo inválido: tamaño" }
+            }
+        }
+        return salida.toByteArray()
+    }
+
+    /** Derecho de cancelación: también se quitan los avisos ya publicados, que traen montos y nombres. */
+    fun borrarTodo() = trabajar { NotificationManagerCompat.from(ctx).cancelAll(); repo.borrarTodo(); aviso(R.string.datos_borrados) }
+
+    private fun trabajar(contrasena: CharArray? = null, bloque: suspend () -> Unit) = viewModelScope.launch {
+        trabajando.value = true
+        try {
+            withContext(Dispatchers.Default) { bloque() }
+        } catch (e: Exception) {
+            aviso(R.string.error_respaldo)
+        } finally {
+            contrasena?.fill('\u0000') // no dejar la contraseña en memoria más de lo necesario
+            trabajando.value = false
+        }
+    }
+}

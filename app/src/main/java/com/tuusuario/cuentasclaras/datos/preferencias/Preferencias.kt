@@ -1,0 +1,95 @@
+package com.tuusuario.cuentasclaras.datos.preferencias
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.tuusuario.cuentasclaras.dominio.modelo.Tema
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val Context.ajustes by preferencesDataStore("ajustes")
+
+data class Ajustes(
+    val tema: Tema = Tema.AUTOMATICO,
+    val minutoAviso: Int = 9 * 60,
+    val bloqueo: Boolean = false,
+    val resumenSemanal: Boolean = true,
+    val diasAvisoMeses: Int = 3,
+    val versionLegalAceptada: Int = 0,
+    val bienvenidaVista: Boolean = false,
+    val permisoNotificacionesPedido: Boolean = false,
+    val deteccionPausada: Boolean = false,
+    val ultimaLectura: Long = 0,
+    // 1.7: revisar en GitHub si hay versión nueva; se puede apagar
+    val buscarActualizaciones: Boolean = true,
+    val versionAvisada: String = "",
+)
+
+@Singleton
+class Preferencias @Inject constructor(@ApplicationContext private val context: Context) {
+    private object K {
+        val tema = stringPreferencesKey("tema")
+        val minutoAviso = intPreferencesKey("minuto_aviso")
+        val bloqueo = booleanPreferencesKey("bloqueo")
+        val resumenSemanal = booleanPreferencesKey("resumen_semanal")
+        val diasAvisoMeses = intPreferencesKey("dias_aviso_meses")
+        val versionLegal = intPreferencesKey("version_legal")
+        val bienvenida = booleanPreferencesKey("bienvenida")
+        val permisoPedido = booleanPreferencesKey("permiso_notificaciones_pedido")
+        val ultimoResumen = longPreferencesKey("ultimo_resumen")
+        val pausada = booleanPreferencesKey("deteccion_pausada")
+        val ultimaLectura = longPreferencesKey("ultima_lectura")
+        val buscarActualizaciones = booleanPreferencesKey("buscar_actualizaciones")
+        val versionAvisada = stringPreferencesKey("version_avisada")
+    }
+
+    val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
+        Ajustes(
+            tema = p[K.tema]?.let { runCatching { Tema.valueOf(it) }.getOrNull() } ?: Tema.AUTOMATICO,
+            minutoAviso = p[K.minutoAviso] ?: 9 * 60,
+            bloqueo = p[K.bloqueo] ?: false,
+            resumenSemanal = p[K.resumenSemanal] ?: true,
+            diasAvisoMeses = p[K.diasAvisoMeses] ?: 3,
+            versionLegalAceptada = p[K.versionLegal] ?: 0,
+            bienvenidaVista = p[K.bienvenida] ?: false,
+            permisoNotificacionesPedido = p[K.permisoPedido] ?: false,
+            deteccionPausada = p[K.pausada] ?: false,
+            ultimaLectura = p[K.ultimaLectura] ?: 0,
+            buscarActualizaciones = p[K.buscarActualizaciones] ?: true,
+            versionAvisada = p[K.versionAvisada] ?: "",
+        )
+    }
+
+    suspend fun actual() = ajustes.first()
+
+    private suspend fun <T> poner(k: Preferences.Key<T>, v: T) { context.ajustes.edit { it[k] = v } }
+
+    suspend fun tema(t: Tema) = poner(K.tema, t.name)
+    suspend fun minutoAviso(m: Int) = poner(K.minutoAviso, m.coerceIn(0, 24 * 60 - 1))
+    suspend fun bloqueo(b: Boolean) = poner(K.bloqueo, b)
+    suspend fun resumenSemanal(b: Boolean) = poner(K.resumenSemanal, b)
+    suspend fun diasAvisoMeses(d: Int) = poner(K.diasAvisoMeses, d.coerceIn(0, 7))
+    suspend fun aceptarLegal(version: Int) = poner(K.versionLegal, version)
+    suspend fun bienvenidaVista() = poner(K.bienvenida, true)
+    suspend fun permisoNotificacionesPedido() = poner(K.permisoPedido, true)
+    suspend fun pausarDeteccion(b: Boolean) = poner(K.pausada, b)
+    suspend fun ultimaLectura(millis: Long) = poner(K.ultimaLectura, millis)
+    suspend fun buscarActualizaciones(b: Boolean) = poner(K.buscarActualizaciones, b)
+    suspend fun versionAvisada(v: String) = poner(K.versionAvisada, v)
+
+    /** Devuelve true solo la primera vez que se pide para ese día (evita resumen semanal doble). */
+    suspend fun marcarResumen(dia: Long): Boolean {
+        var nuevo = false
+        context.ajustes.edit { if (it[K.ultimoResumen] != dia) { it[K.ultimoResumen] = dia; nuevo = true } }
+        return nuevo
+    }
+}

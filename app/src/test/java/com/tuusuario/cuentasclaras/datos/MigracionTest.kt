@@ -1,0 +1,75 @@
+package com.tuusuario.cuentasclaras.datos
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tuusuario.cuentasclaras.datos.local.BaseDatos
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** RNF-11: actualizar de 1.0 a 1.1 conserva los datos y deja el esquema que Room espera. */
+@RunWith(RobolectricTestRunner::class)
+class MigracionTest {
+    @get:Rule
+    val ayudante = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), BaseDatos::class.java, emptyList(), FrameworkSQLiteOpenHelperFactory())
+
+    @Test fun de1a2ConservaDatos() {
+        ayudante.createDatabase("prueba", 1).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Otros', '#687089', 1)")
+            execSQL("INSERT INTO suscripcion (id, nombre, monto_centavos, frecuencia, fecha_inicio, proximo_cobro, dia_ancla, dias_aviso, estado, categoria_id, notas, creada_en) VALUES (1, 'Netflix', 21900, 'MENSUAL', 20000, 20009, 9, 3, 'ACTIVA', 1, '', 0)")
+            execSQL("INSERT INTO cobro (suscripcion_id, numero_pago, fecha, monto_centavos, estado) VALUES (1, 0, 20009, 21900, 'PROGRAMADO')")
+            close()
+        }
+        // Valida el esquema contra 2.json y que las tablas nuevas existen
+        val db = ayudante.runMigrationsAndValidate("prueba", 2, true, BaseDatos.MIGRACION_1_2)
+        db.query("SELECT nombre FROM suscripcion").use { it.moveToFirst(); assertEquals("Netflix", it.getString(0)) }
+        db.query("SELECT COUNT(*) FROM cobro").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM gasto").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
+
+    @Test fun de2a3ConservaTarjetasYAvisaPorDefecto() {
+        ayudante.createDatabase("prueba3", 2).apply {
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, ultimos4, dia_corte, dia_limite_pago) VALUES (1, 'Crédito azul', 'CREDITO', NULL, 15, 25)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba3", 3, true, BaseDatos.MIGRACION_2_3)
+        db.query("SELECT alias, avisar_pago FROM metodo_pago").use { it.moveToFirst(); assertEquals("Crédito azul", it.getString(0)); assertEquals(1, it.getInt(1)) }
+        db.query("SELECT COUNT(*) FROM periodo_tarjeta").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
+
+    @Test fun de3a4ConservaElDiaFijo() {
+        ayudante.createDatabase("prueba4", 3).apply {
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, ultimos4, dia_corte, dia_limite_pago, avisar_pago) VALUES (1, 'Crédito azul', 'CREDITO', NULL, 15, 25, 1)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba4", 4, true, BaseDatos.MIGRACION_3_4)
+        db.query("SELECT dia_limite_pago, dias_para_pagar FROM metodo_pago").use {
+            it.moveToFirst(); assertEquals(25, it.getInt(0)); assertTrue(it.isNull(1))
+        }
+    }
+
+    @Test fun de4a5PasaElDiaFijoADias() {
+        ayudante.createDatabase("prueba5", 4).apply {
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, ultimos4, dia_corte, dia_limite_pago, avisar_pago, dias_para_pagar) VALUES (1, 'Azul', 'CREDITO', NULL, 15, 5, 1, NULL)")
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, ultimos4, dia_corte, dia_limite_pago, avisar_pago, dias_para_pagar) VALUES (2, 'Roja', 'CREDITO', NULL, 1, 31, 1, NULL)")
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, ultimos4, dia_corte, dia_limite_pago, avisar_pago, dias_para_pagar) VALUES (3, 'Verde', 'CREDITO', NULL, 10, NULL, 1, 25)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba5", 5, true, BaseDatos.MIGRACION_4_5)
+        db.query("SELECT dia_limite_pago, dias_para_pagar FROM metodo_pago ORDER BY id").use {
+            it.moveToNext(); assertTrue(it.isNull(0)); assertEquals(20, it.getInt(1))
+            it.moveToNext(); assertEquals(31, it.getInt(0)); assertTrue(it.isNull(1))
+            it.moveToNext(); assertTrue(it.isNull(0)); assertEquals(25, it.getInt(1))
+        }
+    }
+
+    @Test fun de5a6CreaAvisosIgnorados() {
+        ayudante.createDatabase("prueba6", 5).close()
+        val db = ayudante.runMigrationsAndValidate("prueba6", 6, true, BaseDatos.MIGRACION_5_6)
+        db.query("SELECT COUNT(*) FROM aviso_ignorado").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
+}

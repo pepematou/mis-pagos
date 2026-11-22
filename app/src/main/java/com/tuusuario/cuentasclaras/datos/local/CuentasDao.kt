@@ -1,0 +1,137 @@
+package com.tuusuario.cuentasclaras.datos.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoCobro
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@Dao
+interface CuentasDao {
+    // Categorías
+    @Query("SELECT * FROM categoria ORDER BY predeterminada DESC, nombre") fun categorias(): Flow<List<Categoria>>
+    @Query("SELECT * FROM categoria") suspend fun categoriasLista(): List<Categoria>
+    @Upsert suspend fun guardarCategoria(c: Categoria): Long
+    @Insert suspend fun insertarCategorias(c: List<Categoria>)
+    @Delete suspend fun borrarCategoria(c: Categoria)
+    @Query("SELECT (SELECT COUNT(*) FROM suscripcion WHERE categoria_id = :id) + (SELECT COUNT(*) FROM compra_meses WHERE categoria_id = :id)")
+    suspend fun usosCategoria(id: Long): Int
+    @Query("UPDATE suscripcion SET categoria_id = :nueva WHERE categoria_id = :vieja") suspend fun reasignarSuscripciones(vieja: Long, nueva: Long)
+    @Query("UPDATE compra_meses SET categoria_id = :nueva WHERE categoria_id = :vieja") suspend fun reasignarCompras(vieja: Long, nueva: Long)
+
+    // Métodos de pago
+    @Query("SELECT * FROM metodo_pago ORDER BY alias") fun metodos(): Flow<List<MetodoPago>>
+    @Query("SELECT * FROM metodo_pago") suspend fun metodosLista(): List<MetodoPago>
+    @Query("SELECT * FROM metodo_pago WHERE id = :id") suspend fun metodo(id: Long): MetodoPago?
+    @Upsert suspend fun guardarMetodo(m: MetodoPago): Long
+    @Delete suspend fun borrarMetodo(m: MetodoPago)
+    @Query("SELECT COUNT(*) FROM compra_meses WHERE metodo_pago_id = :id") suspend fun comprasConMetodo(id: Long): Int
+
+    // Suscripciones
+    @Query("SELECT * FROM suscripcion ORDER BY nombre") fun suscripciones(): Flow<List<Suscripcion>>
+    @Query("SELECT * FROM suscripcion") suspend fun suscripcionesLista(): List<Suscripcion>
+    @Query("SELECT * FROM suscripcion WHERE id = :id") fun suscripcion(id: Long): Flow<Suscripcion?>
+    @Query("SELECT * FROM suscripcion WHERE id = :id") suspend fun suscripcionAhora(id: Long): Suscripcion?
+    @Insert suspend fun insertarSuscripcion(s: Suscripcion): Long
+    @Update suspend fun actualizarSuscripcion(s: Suscripcion)
+    @Delete suspend fun borrarSuscripcion(s: Suscripcion)
+
+    // Compras a meses
+    @Query("SELECT * FROM compra_meses ORDER BY fecha_compra DESC") fun compras(): Flow<List<CompraMeses>>
+    @Query("SELECT * FROM compra_meses") suspend fun comprasLista(): List<CompraMeses>
+    @Query("SELECT * FROM compra_meses WHERE id = :id") suspend fun compra(id: Long): CompraMeses?
+    @Insert suspend fun insertarCompra(c: CompraMeses): Long
+    @Update suspend fun actualizarCompra(c: CompraMeses)
+    @Delete suspend fun borrarCompra(c: CompraMeses)
+
+    // Cobros
+    @Query("SELECT * FROM cobro") fun cobros(): Flow<List<Cobro>>
+    @Query("SELECT * FROM cobro") suspend fun cobrosLista(): List<Cobro>
+    @Query("SELECT * FROM cobro WHERE id = :id") suspend fun cobro(id: Long): Cobro?
+    @Query("SELECT * FROM cobro WHERE suscripcion_id = :id ORDER BY fecha DESC") fun cobrosDeSuscripcion(id: Long): Flow<List<Cobro>>
+    @Query("SELECT * FROM cobro WHERE suscripcion_id = :id") suspend fun cobrosDeSuscripcionLista(id: Long): List<Cobro>
+    @Query("SELECT * FROM cobro WHERE compra_meses_id = :id ORDER BY numero_pago") suspend fun cobrosDeCompra(id: Long): List<Cobro>
+    @Query("SELECT * FROM cobro WHERE estado IN ('PROGRAMADO','AVISADO') AND fecha < :hoy") suspend fun pendientesAntesDe(hoy: LocalDate): List<Cobro>
+    @Query("SELECT * FROM cobro WHERE estado = 'PROGRAMADO' AND fecha >= :hoy") suspend fun programadosDesde(hoy: LocalDate): List<Cobro>
+    @Insert suspend fun insertarCobro(c: Cobro): Long
+    @Insert suspend fun insertarCobros(c: List<Cobro>)
+    @Update suspend fun actualizarCobro(c: Cobro)
+    @Query("UPDATE cobro SET estado = :estado WHERE id IN (:ids)") suspend fun cambiarEstadoCobros(ids: List<Long>, estado: EstadoCobro)
+    @Query("DELETE FROM cobro WHERE suscripcion_id = :id AND estado IN ('PROGRAMADO','AVISADO')") suspend fun borrarPendientesDeSuscripcion(id: Long)
+    @Query("DELETE FROM cobro WHERE compra_meses_id = :id AND estado IN ('PROGRAMADO','AVISADO')") suspend fun borrarPendientesDeCompra(id: Long)
+    @Query("UPDATE cobro SET monto_centavos = :monto WHERE suscripcion_id = :id AND estado IN ('PROGRAMADO','AVISADO')") suspend fun cambiarMontoPendientes(id: Long, monto: Long)
+
+    // Cambios de precio
+    @Query("SELECT * FROM cambio_precio ORDER BY fecha DESC") fun cambios(): Flow<List<CambioPrecio>>
+    @Query("SELECT * FROM cambio_precio") suspend fun cambiosLista(): List<CambioPrecio>
+    @Query("SELECT * FROM cambio_precio WHERE suscripcion_id = :id") suspend fun cambiosDeSuscripcion(id: Long): List<CambioPrecio>
+    @Insert suspend fun insertarCambio(c: CambioPrecio)
+
+    // ---------- Gastos (1.1) ----------
+    @Query("SELECT * FROM gasto WHERE estado IN ('PENDIENTE','CONFIRMADO','SIN_LEER') ORDER BY fecha DESC") fun gastos(): Flow<List<Gasto>>
+    @Query("SELECT * FROM gasto") suspend fun gastosLista(): List<Gasto>
+    @Query("SELECT * FROM gasto WHERE id = :id") suspend fun gasto(id: Long): Gasto?
+    @Query("SELECT * FROM gasto WHERE fecha >= :desde AND origen = 'NOTIFICACION' AND estado != 'SIN_LEER'") suspend fun detectadosDesde(desde: LocalDateTime): List<Gasto>
+    @Query("SELECT COUNT(*) FROM gasto WHERE estado = 'SIN_LEER' AND paquete_app = :paquete AND texto_original = :texto AND fecha >= :desde")
+    suspend fun sinLeerDesde(paquete: String, texto: String, desde: LocalDateTime): Int
+    @Insert suspend fun insertarGasto(g: Gasto): Long
+    @Insert suspend fun insertarGastos(g: List<Gasto>)
+    @Update suspend fun actualizarGasto(g: Gasto)
+    @Query("UPDATE gasto SET texto_original = NULL WHERE fecha < :antes") suspend fun borrarTextosAntesDe(antes: LocalDateTime)
+    @Query("DELETE FROM gasto WHERE fecha < :antes AND estado IN ('SIN_LEER','DESCARTADO','DUPLICADO')") suspend fun borrarDescartadosAntesDe(antes: LocalDateTime)
+    @Query("UPDATE gasto SET categoria_id = :nueva WHERE categoria_id = :vieja") suspend fun reasignarGastos(vieja: Long, nueva: Long)
+    @Query("SELECT COUNT(*) FROM gasto WHERE categoria_id = :id") suspend fun gastosConCategoria(id: Long): Int
+
+    @Query("SELECT * FROM regla_banco ORDER BY nombre_banco") fun reglas(): Flow<List<ReglaBanco>>
+    @Query("SELECT * FROM regla_banco") suspend fun reglasLista(): List<ReglaBanco>
+    @Query("SELECT * FROM regla_banco WHERE paquete_app = :paquete") suspend fun regla(paquete: String): ReglaBanco?
+    @Upsert suspend fun guardarRegla(r: ReglaBanco): Long
+    @Insert suspend fun insertarReglas(r: List<ReglaBanco>)
+
+    @Query("SELECT * FROM categoria_aprendida WHERE comercio_normalizado = :c") suspend fun aprendida(c: String): CategoriaAprendida?
+    @Query("SELECT * FROM categoria_aprendida") suspend fun aprendidasLista(): List<CategoriaAprendida>
+    @Upsert suspend fun guardarAprendida(a: CategoriaAprendida)
+    @Insert suspend fun insertarAprendidas(a: List<CategoriaAprendida>)
+    @Query("UPDATE categoria_aprendida SET categoria_id = :nueva WHERE categoria_id = :vieja") suspend fun reasignarAprendidas(vieja: Long, nueva: Long)
+
+    @Query("SELECT * FROM ajuste_efectivo ORDER BY fecha DESC") fun ajustes(): Flow<List<AjusteEfectivo>>
+    @Query("SELECT * FROM ajuste_efectivo") suspend fun ajustesLista(): List<AjusteEfectivo>
+    @Insert suspend fun insertarAjuste(a: AjusteEfectivo)
+    @Insert suspend fun insertarAjustes(a: List<AjusteEfectivo>)
+
+    @Query("DELETE FROM gasto") suspend fun vaciarGastos()
+    @Query("DELETE FROM regla_banco") suspend fun vaciarReglas()
+    @Query("DELETE FROM categoria_aprendida") suspend fun vaciarAprendidas()
+    @Query("DELETE FROM ajuste_efectivo") suspend fun vaciarAjustes()
+
+    // Respaldo y restauración (orden por llaves foráneas)
+    @Insert suspend fun insertarMetodos(m: List<MetodoPago>)
+    @Insert suspend fun insertarSuscripciones(s: List<Suscripcion>)
+    @Insert suspend fun insertarCompras(c: List<CompraMeses>)
+    @Insert suspend fun insertarCambios(c: List<CambioPrecio>)
+    @Query("DELETE FROM cobro") suspend fun vaciarCobros()
+    @Query("DELETE FROM cambio_precio") suspend fun vaciarCambios()
+    @Query("DELETE FROM suscripcion") suspend fun vaciarSuscripciones()
+    @Query("DELETE FROM compra_meses") suspend fun vaciarCompras()
+    @Query("DELETE FROM metodo_pago") suspend fun vaciarMetodos()
+    @Query("DELETE FROM periodo_tarjeta") suspend fun vaciarPeriodos()
+
+    @Upsert suspend fun ignorar(a: AvisoIgnorado)
+    @Delete suspend fun olvidarIgnorado(a: AvisoIgnorado)
+    @Query("SELECT EXISTS(SELECT 1 FROM aviso_ignorado WHERE paquete_app = :paquete AND plantilla = :plantilla)") suspend fun estaIgnorado(paquete: String, plantilla: String): Boolean
+    @Query("DELETE FROM aviso_ignorado WHERE paquete_app = :paquete") suspend fun olvidarIgnorados(paquete: String)
+    @Query("SELECT * FROM aviso_ignorado") fun ignorados(): Flow<List<AvisoIgnorado>>
+    @Query("SELECT * FROM aviso_ignorado") suspend fun ignoradosLista(): List<AvisoIgnorado>
+    @Query("DELETE FROM aviso_ignorado") suspend fun vaciarIgnorados()
+
+    @Query("SELECT * FROM periodo_tarjeta") fun periodos(): Flow<List<PeriodoTarjeta>>
+    @Query("SELECT * FROM periodo_tarjeta") suspend fun periodosLista(): List<PeriodoTarjeta>
+    @Query("SELECT * FROM periodo_tarjeta WHERE metodo_id = :metodoId AND fecha_limite = :limite") suspend fun periodo(metodoId: Long, limite: LocalDate): PeriodoTarjeta?
+    @Upsert suspend fun guardarPeriodo(p: PeriodoTarjeta)
+    @Query("DELETE FROM categoria") suspend fun vaciarCategorias()
+}

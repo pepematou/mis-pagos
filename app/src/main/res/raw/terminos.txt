@@ -1,0 +1,39 @@
+# Condiciones de uso
+
+Fecha de última actualización: 21 de noviembre de 2026. Versión 2.
+
+## 1. Qué es la app
+
+Mis Pagos es una herramienta personal para registrar suscripciones, pagos fijos y compras a meses, y recibir recordatorios. Es gratuita y funciona sin internet; solo lo usa, si lo dejas activado, para buscar versiones nuevas en GitHub.
+
+## 2. No es asesoría financiera
+
+La información que muestra la app es solo informativa y se calcula con los datos que tú capturas. No constituye asesoría financiera, fiscal, legal ni de inversión. Antes de tomar decisiones de dinero, verifica con tu banco o con un profesional.
+
+## 3. Los cálculos dependen de tus datos
+
+Los totales, fechas de cobro y planes de pago a meses son estimaciones. Tu banco puede usar reglas de corte, fechas o redondeos distintos. El estado de cuenta de tu banco siempre es la referencia oficial.
+
+## 4. Los avisos no están garantizados
+
+Los recordatorios dependen del sistema Android: pueden retrasarse o no llegar si desactivas las notificaciones, si el fabricante del teléfono cierra apps en segundo plano para ahorrar batería, o por otras causas fuera de control de la app. Eres responsable de pagar tus compromisos a tiempo.
+
+## 5. Tus datos y tus respaldos
+
+Tus datos viven solo en tu teléfono. Si pierdes el teléfono, lo restableces o desinstalas la app sin haber exportado un respaldo, los datos se pierden y no se pueden recuperar. La contraseña de un respaldo no se puede recuperar.
+
+## 6. Uso correcto
+
+No captures números completos de tarjeta, códigos de seguridad, NIP ni contraseñas. La app intenta impedirlo, pero eres responsable de lo que escribes en ella.
+
+## 7. Limitación de responsabilidad
+
+La app se ofrece "tal como está". En la medida que lo permita la ley aplicable, quien hizo la app no es responsable por cargos, comisiones, recargos, intereses o cualquier pérdida derivada de pagos no realizados, de avisos que no llegaron o de cálculos que no coincidan con los de tu banco.
+
+## 8. Cambios
+
+Si estos términos cambian, la app te pedirá aceptarlos otra vez.
+
+## 9. Ley aplicable
+
+Estos términos se rigen por las leyes de los Estados Unidos Mexicanos.

@@ -1,0 +1,81 @@
+# Privacidad
+
+Fecha de última actualización: 21 de noviembre de 2026. Versión 3.
+
+## 1. Para quién es
+
+Mis Pagos es una app de uso personal y familiar. No se publica en tiendas ni se ofrece a terceros, y nadie distinto a ti recibe tus datos.
+
+## 2. Cómo funciona Mis Pagos
+
+Mis Pagos funciona completamente dentro de tu teléfono. No tiene servidores, no pide crear una cuenta y no se conecta con tu banco. Quien hizo la app no recibe, no ve y no almacena ninguno de los datos que capturas.
+
+## 2b. Búsqueda de actualizaciones (internet)
+
+Desde la versión 1.7 la app usa internet para una sola cosa: preguntar una vez al día a GitHub (github.com, el sitio donde se publica la app) si hay una versión nueva. Esa consulta no lleva ninguno de tus datos: es la misma petición que haría tu navegador al abrir la página de la app. Como en cualquier página web, GitHub puede ver la dirección IP de tu conexión. Si hay versión nueva, recibes un aviso que abre la página de descarga.
+
+Puedes apagarlo en Ajustes › Actualizaciones › Buscar actualizaciones; apagado, la app no se conecta a nada. Las estadísticas de uso que la librería de lectura de tickets (ML Kit de Google) intentaría enviar se desactivan dentro de la app.
+
+## 3. Datos que capturas en la app
+
+Solo se guarda lo que tú escribes:
+
+- Nombre, monto, frecuencia y fechas de tus suscripciones y servicios.
+- Compras a meses: descripción, precio, número de meses y pago mensual.
+- Alias de tus tarjetas o cuentas (por ejemplo "Crédito azul"), los últimos 4 dígitos si decides escribirlos, y el día de corte y de pago.
+- Categorías, notas y tus ajustes (tema, hora de avisos, bloqueo).
+- Gastos del día y efectivo que registras a mano, con un ticket o que confirmas desde un aviso de tu banco.
+
+## 3b. Lectura de avisos del banco (opcional)
+
+Si activas la detección de gastos, la app lee las notificaciones SOLO de las apps de banco que tú eliges. Las notificaciones de cualquier otra app se ignoran sin leer su texto ni guardarlas. Del aviso del banco se guarda el monto, el comercio, los últimos 4 dígitos de la tarjeta y el texto del aviso para que puedas revisarlo; ese texto se guarda sin saldos, códigos ni números largos, y se borra a los 30 días. Puedes pausar la detección o quitar el permiso cuando quieras.
+
+## 3c. Cámara (opcional)
+
+Si escaneas un ticket, la imagen se procesa dentro del teléfono para leer el total, la tienda y la fecha. La foto no se guarda.
+
+Estos datos son de carácter patrimonial o financiero. Al aceptar este aviso otorgas tu consentimiento expreso para que la app los trate dentro de tu teléfono con las finalidades del punto 4.
+
+La app NO pide ni permite guardar números completos de tarjeta, códigos de seguridad (CVV), NIP, contraseñas bancarias ni saldos. Si intentas escribir un número de tarjeta, la app lo rechaza.
+
+La app no recaba datos sensibles. Cuando activas el bloqueo con huella o rostro, el reconocimiento lo hace el sistema operativo; la app solo recibe un "sí" o "no" y nunca accede a tus datos biométricos.
+
+## 4. Finalidades
+
+Finalidades necesarias:
+
+- Mostrarte cuánto pagas al mes y al año y en qué categorías.
+- Calcular las fechas de tus próximos cobros y de tus pagos a meses.
+- Enviarte avisos en el teléfono antes de cada cobro.
+
+No hay finalidades secundarias. No se usan tus datos para publicidad, perfiles, estadísticas ni se venden.
+
+## 5. Dónde se guardan y cómo se protegen
+
+- En una base de datos cifrada (AES-256 con SQLCipher) dentro del almacenamiento privado de la app. La llave se protege con el almacén seguro de llaves del teléfono (Android Keystore).
+- La app desactiva el respaldo automático en la nube del sistema, para que tus datos no salgan del teléfono sin que tú lo decidas.
+- La app impide capturas de pantalla y oculta su contenido en la lista de apps recientes.
+- Los avisos de gastos detectados (comercio y monto) nunca aparecen en la pantalla bloqueada. Los recordatorios de cobro se marcan como privados: si tu teléfono está configurado para ocultar el contenido sensible en la pantalla bloqueada, solo dicen "Tienes un cobro próximo".
+- Los avisos no se reenvían a relojes Wear OS ni a Android Auto. Otras pulseras o relojes que leen todas las notificaciones del teléfono sí podrían mostrarlos; eso depende de la app de esa pulsera.
+
+## 6. Transferencias
+
+No se realizan transferencias ni remisiones de datos personales a terceros. Ningún dato que captures sale del teléfono por la app; la única conexión es la consulta de actualizaciones del punto 2b.
+
+Si tú decides exportar un respaldo, se crea un archivo cifrado con la contraseña que eliges, y tú decides dónde guardarlo o con quién compartirlo. Si olvidas esa contraseña, nadie puede recuperar el contenido del archivo.
+
+## 7. Derechos ARCO y revocación del consentimiento
+
+Tienes derecho a Acceder, Rectificar y Cancelar tus datos, y a Oponerte a su tratamiento. Como los datos solo existen en tu teléfono, puedes ejercerlos directamente en cualquier momento:
+
+- Acceso y portabilidad: Ajustes > Exportar respaldo.
+- Rectificación: edita cualquier dato desde su pantalla.
+- Cancelación: Ajustes > Borrar todos mis datos, o desinstala la app.
+- Oposición y revocación del consentimiento: deja de usar la app y borra tus datos con las opciones anteriores.
+
+Nadie más tiene copia de tus datos, así que nadie puede consultarlos, corregirlos ni recuperarlos por ti.
+
+## 8. Cambios a este aviso
+
+Si este aviso cambia, la app te mostrará la nueva versión y te pedirá aceptarla otra vez antes de seguir usándola. La versión vigente siempre está en Ajustes > Aviso de privacidad.
+

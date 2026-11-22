@@ -1,0 +1,115 @@
+package com.tuusuario.cuentasclaras.datos.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+@Database(
+    entities = [
+        Categoria::class, MetodoPago::class, Suscripcion::class, CompraMeses::class, Cobro::class, CambioPrecio::class,
+        Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class,
+    ],
+    version = 6,
+    exportSchema = true,
+)
+@TypeConverters(Convertidores::class)
+abstract class BaseDatos : RoomDatabase() {
+    abstract fun dao(): CuentasDao
+
+    companion object {
+        const val NOMBRE = "cuentas_claras.db"
+
+        /** Spec 9.4: COBRO pertenece a una suscripción o a una compra, nunca a las dos ni a ninguna. */
+        val TRIGGERS = listOf("INSERT", "UPDATE").map { op ->
+            """CREATE TRIGGER IF NOT EXISTS cobro_un_dueno_${op.lowercase()} BEFORE $op ON cobro
+               WHEN (NEW.suscripcion_id IS NULL) = (NEW.compra_meses_id IS NULL)
+               BEGIN SELECT RAISE(ABORT, 'cobro sin dueño único'); END"""
+        }
+
+        val alCrear = object : Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                TRIGGERS.forEach(db::execSQL)
+                CATEGORIAS_PREDETERMINADAS.forEach { (nombre, color) ->
+                    db.execSQL("INSERT INTO categoria (nombre, color_hex, predeterminada) VALUES (?, ?, 1)", arrayOf(nombre, color))
+                }
+            }
+        }
+
+        // RF-13. Nombres en español de México; se traducen cuando se agregue otro idioma.
+        val CATEGORIAS_PREDETERMINADAS = listOf(
+            "Entretenimiento" to "#7B61FF",
+            "Hogar y servicios" to "#1B2440",
+            "Salud y deporte" to "#2F8F6B",
+            "Nube y apps" to "#3A7BD5",
+            "Educación" to "#E08A1E",
+            "Otros" to "#687089",
+        )
+
+        /** 1.0 → 1.1: solo agrega las tablas de gastos y efectivo. No toca datos existentes (RNF-11). */
+        val MIGRACION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "CREATE TABLE IF NOT EXISTS `gasto` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto_centavos` INTEGER NOT NULL, `comercio` TEXT, `fecha` TEXT NOT NULL, `tipo` TEXT NOT NULL, `medio` TEXT NOT NULL, `origen` TEXT NOT NULL, `estado` TEXT NOT NULL, `texto_original` TEXT, `paquete_app` TEXT, `ultimos4` TEXT, `categoria_id` INTEGER, `metodo_pago_id` INTEGER, `cobro_id` INTEGER, `notas` TEXT NOT NULL, FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`metodo_pago_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`cobro_id`) REFERENCES `cobro`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+                    "CREATE INDEX IF NOT EXISTS `index_gasto_fecha_estado` ON `gasto` (`fecha`, `estado`)",
+                    "CREATE INDEX IF NOT EXISTS `index_gasto_categoria_id` ON `gasto` (`categoria_id`)",
+                    "CREATE INDEX IF NOT EXISTS `index_gasto_metodo_pago_id` ON `gasto` (`metodo_pago_id`)",
+                    "CREATE INDEX IF NOT EXISTS `index_gasto_cobro_id` ON `gasto` (`cobro_id`)",
+                    "CREATE TABLE IF NOT EXISTS `regla_banco` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `paquete_app` TEXT NOT NULL, `nombre_banco` TEXT NOT NULL, `patron_monto` TEXT, `patron_comercio` TEXT, `patron_ultimos4` TEXT, `auto_confirmar` INTEGER NOT NULL, `activa` INTEGER NOT NULL, `creada_por_usuario` INTEGER NOT NULL)",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_regla_banco_paquete_app` ON `regla_banco` (`paquete_app`)",
+                    "CREATE TABLE IF NOT EXISTS `categoria_aprendida` (`comercio_normalizado` TEXT NOT NULL, `categoria_id` INTEGER NOT NULL, `veces_usada` INTEGER NOT NULL, PRIMARY KEY(`comercio_normalizado`), FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                    "CREATE INDEX IF NOT EXISTS `index_categoria_aprendida_categoria_id` ON `categoria_aprendida` (`categoria_id`)",
+                    "CREATE TABLE IF NOT EXISTS `ajuste_efectivo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto_centavos` INTEGER NOT NULL, `fecha` TEXT NOT NULL, `motivo` TEXT NOT NULL)",
+                ).forEach(db::execSQL)
+            }
+        }
+
+        /** 1.3 → 1.4: aviso de fecha límite de las tarjetas. Solo agrega; no toca datos existentes (RNF-11). */
+        val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `metodo_pago` ADD COLUMN `avisar_pago` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `periodo_tarjeta` (`metodo_id` INTEGER NOT NULL, `fecha_limite` INTEGER NOT NULL, `avisado_previo` INTEGER NOT NULL, `avisado_dia` INTEGER NOT NULL, `pagada` INTEGER NOT NULL, PRIMARY KEY(`metodo_id`, `fecha_limite`), FOREIGN KEY(`metodo_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            }
+        }
+
+        /** 1.4 → 1.5: días para pagar después del corte. Las tarjetas existentes conservan su día fijo. */
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `metodo_pago` ADD COLUMN `dias_para_pagar` INTEGER")
+            }
+        }
+
+        /** 1.5.1: las tarjetas de día fijo pasan a días después del corte (misma cuenta que ReglaPago.diasDesdeDiaFijo). */
+        val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val dias = "(CASE WHEN dia_limite_pago > dia_corte THEN dia_limite_pago - dia_corte ELSE dia_limite_pago + 30 - dia_corte END)"
+                db.execSQL(
+                    "UPDATE metodo_pago SET dias_para_pagar = $dias, dia_limite_pago = NULL " +
+                        "WHERE dias_para_pagar IS NULL AND dia_corte IS NOT NULL AND dia_limite_pago IS NOT NULL AND $dias BETWEEN 1 AND 28",
+                )
+            }
+        }
+
+        /** 1.6: avisos del banco que el usuario enseñó a ignorar. */
+        val MIGRACION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `aviso_ignorado` (`paquete_app` TEXT NOT NULL, `plantilla` TEXT NOT NULL, PRIMARY KEY(`paquete_app`, `plantilla`))")
+            }
+        }
+
+        /** Base cifrada con SQLCipher. La llave viene de [com.tuusuario.cuentasclaras.seguridad.LlaveBaseDatos]. */
+        fun crear(context: Context, llave: ByteArray): BaseDatos {
+            System.loadLibrary("sqlcipher")
+            return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
+                .openHelperFactory(SupportOpenHelperFactory(llave))
+                .addCallback(alCrear)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
+                // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
+                .build()
+        }
+    }
+}

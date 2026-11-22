@@ -1,0 +1,98 @@
+package com.tuusuario.cuentasclaras.ui.resumen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.datos.repositorio.Agenda
+import com.tuusuario.cuentasclaras.datos.repositorio.Repositorio
+import com.tuusuario.cuentasclaras.dominio.Dinero
+import com.tuusuario.cuentasclaras.ui.componentes.montoAnimado
+import com.tuusuario.cuentasclaras.ui.componentes.BarraCategoria
+import com.tuusuario.cuentasclaras.ui.componentes.EstadoVacio
+import com.tuusuario.cuentasclaras.ui.componentes.GrupoChips
+import com.tuusuario.cuentasclaras.ui.componentes.Tarjeta
+import com.tuusuario.cuentasclaras.ui.componentes.TarjetaAviso
+import com.tuusuario.cuentasclaras.ui.componentes.TituloPantalla
+import com.tuusuario.cuentasclaras.ui.tema.Espacio
+import com.tuusuario.cuentasclaras.ui.tema.LocalColores
+import com.tuusuario.cuentasclaras.ui.tema.Texto
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@HiltViewModel
+class ResumenViewModel @Inject constructor(private val repo: Repositorio) : ViewModel() {
+    val agenda = repo.agenda.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun hoy() = repo.hoy()
+}
+
+private val M = Modifier.padding(horizontal = Espacio.l)
+
+/** RF-11, RF-12 y contador de ahorro (RN-06). */
+@Composable
+fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
+    val ag by vm.agenda.collectAsStateWithLifecycle()
+    val c = LocalColores.current
+    var anual by remember { mutableStateOf(false) }
+    val a = ag ?: Agenda()
+    val barras = remember(a, anual) { a.porCategoria(anual) }
+    val maximo = barras.maxOfOrNull { it.montoCentavos } ?: 1L
+    val aumentos = remember(a) { a.aumentos() }
+    val ahorro = remember(a) { a.ahorro(vm.hoy()) }
+
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        item { TituloPantalla(stringResource(R.string.resumen_sub), stringResource(R.string.nav_resumen)) }
+        if (ag == null) return@LazyColumn
+        item {
+            GrupoChips(null, listOf(false to stringResource(R.string.por_mes), true to stringResource(R.string.por_anio)), anual, { anual = it }, M)
+        }
+        if (barras.isEmpty()) {
+            item { EstadoVacio(stringResource(R.string.vacio_resumen), null, {}) }
+        } else item {
+            Tarjeta(M) {
+                barras.forEach { BarraCategoria(it.categoria.nombre, it.montoCentavos, it.porcentaje, it.montoCentavos / maximo.toFloat()) }
+                Spacer(Modifier.height(Espacio.s))
+                Text(
+                    stringResource(if (anual) R.string.total_anual_x else R.string.total_mensual_x, Dinero.formatear(montoAnimado(barras.sumOf { it.montoCentavos }), false)),
+                    style = Texto.cuerpo, color = c.tinta,
+                )
+            }
+        }
+        items(aumentos, key = { it.cambio.id }) { av ->
+            TarjetaAviso(
+                stringResource(R.string.subio, av.suscripcion.nombre, Dinero.formatear(av.aumento.mensual, av.aumento.mensual % 100 != 0L)),
+                stringResource(R.string.subio_desc, Dinero.formatear(av.cambio.montoAnterior), Dinero.formatear(av.cambio.montoNuevo), Dinero.formatear(av.aumento.anual, false)),
+                c.urgente, M,
+            )
+        }
+        if (ahorro.canceladas > 0) item {
+            TarjetaAviso(
+                stringResource(R.string.llevas_ahorrados, Dinero.formatear(ahorro.acumulado, false)),
+                pluralStringResource(R.plurals.cancelaste, ahorro.canceladas, ahorro.canceladas, Dinero.formatear(ahorro.anual, false)),
+                c.pagado, M,
+            )
+        }
+        item { Column { Spacer(Modifier.height(24.dp)) } }
+    }
+}

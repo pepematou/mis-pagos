@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#F1F5F9</color>
+    <!-- Fondo del ícono: azul de la marca (sistema de diseño 1.3) -->
+    <color name="tinta">#1D4ED8</color>
+</resources>

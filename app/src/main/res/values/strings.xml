@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mis Pagos</string>
+
+    <!-- Fechas -->
+    <string-array name="meses">
+        <item>enero</item><item>febrero</item><item>marzo</item><item>abril</item><item>mayo</item><item>junio</item>
+        <item>julio</item><item>agosto</item><item>septiembre</item><item>octubre</item><item>noviembre</item><item>diciembre</item>
+    </string-array>
+    <string-array name="meses_cortos">
+        <item>ene</item><item>feb</item><item>mar</item><item>abr</item><item>may</item><item>jun</item>
+        <item>jul</item><item>ago</item><item>sep</item><item>oct</item><item>nov</item><item>dic</item>
+    </string-array>
+    <string-array name="dias_semana">
+        <item>lunes</item><item>martes</item><item>miércoles</item><item>jueves</item><item>viernes</item><item>sábado</item><item>domingo</item>
+    </string-array>
+    <string-array name="iniciales_semana">
+        <item>L</item><item>M</item><item>M</item><item>J</item><item>V</item><item>S</item><item>D</item>
+    </string-array>
+    <string-array name="frecuencias">
+        <item>Semanal</item><item>Quincenal</item><item>Mensual</item><item>Bimestral</item><item>Trimestral</item><item>Semestral</item><item>Anual</item>
+    </string-array>
+    <string-array name="estados_suscripcion">
+        <item>Prueba gratis</item><item>Activa</item><item>Pausada</item><item>Cancelada</item>
+    </string-array>
+    <string-array name="tipos_metodo">
+        <item>Crédito</item><item>Débito</item><item>Efectivo</item><item>Transferencia</item><item>Otro</item>
+    </string-array>
+    <string name="fecha_larga">%1$d de %2$s</string>
+    <string name="fecha_con_anio">%1$d de %2$s de %3$d</string>
+    <string name="fecha_con_dia">%1$s %2$d de %3$s</string>
+    <string name="hoy">Hoy</string>
+    <string name="manana">Mañana</string>
+    <plurals name="en_dias">
+        <item quantity="one">En %d día</item>
+        <item quantity="many">En %d días</item>
+        <item quantity="other">En %d días</item>
+    </plurals>
+    <plurals name="hace_dias">
+        <item quantity="one">Hace %d día</item>
+        <item quantity="many">Hace %d días</item>
+        <item quantity="other">Hace %d días</item>
+    </plurals>
+    <plurals name="dias_antes">
+        <item quantity="one">%d día antes</item>
+        <item quantity="many">%d días antes</item>
+        <item quantity="other">%d días antes</item>
+    </plurals>
+
+    <!-- Accesibilidad (§10.7) -->
+    <string name="monto_hablado">%1$s pesos</string>
+    <string name="monto_hablado_centavos">%1$s pesos con %2$d centavos</string>
+    <string name="renglon_hablado">%1$s, %2$s, %3$s, el %4$s</string>
+    <string name="barra_hablada">%1$s, %2$s, %3$d por ciento</string>
+    <string name="tira_hablada">%1$d de %2$d pagos hechos, faltan %3$d de %4$s</string>
+    <string name="con_cobros">con cobros</string>
+    <string name="agregar_desc">Agregar</string>
+
+    <!-- Navegación -->
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_meses">Meses</string>
+    <string name="nav_calendario">Calendario</string>
+    <string name="nav_resumen">Resumen</string>
+    <string name="agregar">Agregar</string>
+    <string name="suscripcion">Suscripción</string>
+    <string name="suscripcion_desc">Streaming, internet, gimnasio, nube, seguros</string>
+    <string name="compra_a_meses">Compra a meses</string>
+    <string name="compra_a_meses_desc">Con o sin intereses en tarjeta de crédito</string>
+    <string name="volver">Volver</string>
+    <string name="ajustes">Ajustes</string>
+
+    <!-- Comunes -->
+    <string name="cancelar">Cancelar</string>
+    <string name="listo">Listo</string>
+    <string name="guardar">Guardar</string>
+    <string name="editar">Editar</string>
+    <string name="eliminar">Eliminar</string>
+    <string name="borrar">Borrar</string>
+    <string name="confirmar">Confirmar</string>
+    <string name="continuar">Continuar</string>
+    <string name="si_continuar">Sí, continuar</string>
+    <string name="cambiar">Cambiar</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="registrar">Registrar</string>
+    <string name="ninguno">Ninguno</string>
+    <string name="otro">Otro</string>
+    <string name="tipo">Tipo</string>
+    <string name="estado">Estado</string>
+    <string name="nombre">Nombre</string>
+    <string name="monto">Monto</string>
+    <string name="notas">Notas (opcional)</string>
+    <string name="categoria">Categoría</string>
+    <string name="categorias">Categorías</string>
+    <string name="metodo_pago">Método de pago</string>
+    <string name="tarjeta">Tarjeta</string>
+    <string name="y">" y "</string>
+    <string name="pagado">Pagado</string>
+    <string name="activar">Activar</string>
+
+    <!-- Inicio -->
+    <string name="este_mes_pagas">Este mes pagas</string>
+    <plurals name="servicios">
+        <item quantity="one">%d servicio</item>
+        <item quantity="many">%d servicios</item>
+        <item quantity="other">%d servicios</item>
+    </plurals>
+    <plurals name="compras_meses">
+        <item quantity="one">%d compra a meses</item>
+        <item quantity="many">%d compras a meses</item>
+        <item quantity="other">%d compras a meses</item>
+    </plurals>
+    <string name="sin_cobros_mes">Sin cobros este mes</string>
+    <string name="sin_cobros_aun">Tus pagos suman %1$s al mes · el primero es el %2$s</string>
+    <string name="proximos_cobros">Próximos cobros</string>
+    <string name="ver_todos">Ver todos</string>
+    <string name="ver_menos">Ver menos</string>
+    <string name="sin_proximos">No hay cobros en los próximos 31 días.</string>
+    <string name="vacio_inicio">Agrega tu primera suscripción para ver cuánto pagas al mes</string>
+    <string name="agregar_suscripcion">Agregar suscripción</string>
+    <string name="activa_notificaciones">Activa las notificaciones</string>
+    <string name="activa_notificaciones_desc">Así te avisamos antes de cada cobro.</string>
+    <string name="vencido_confirmar">Ya pasó. ¿Lo pagaste?</string>
+    <string name="pago_n_de_m">Pago %1$d de %2$d</string>
+    <string name="n_de_m_pagados">%1$d de %2$d pagados</string>
+    <string name="falta_el_ultimo">falta el último</string>
+    <string name="pausar">Pausar</string>
+    <string name="cancelar_suscripcion">Cancelar suscripción</string>
+    <string name="desglose_titulo">Lo que pagas en %1$s</string>
+    <string name="desglose_texto">Suscripciones: %1$s\nCompras a meses: %2$s\n\nTotal: %3$s</string>
+
+    <!-- Editor -->
+    <string name="nueva_suscripcion">Nueva suscripción</string>
+    <string name="editar_suscripcion">Editar suscripción</string>
+    <string name="cada_cuanto">Cada cuánto cobra</string>
+    <string name="proximo_cobro">Próximo cobro</string>
+    <string name="avisarme_antes">Avisarme antes</string>
+    <string name="mismo_dia">El mismo día</string>
+    <string name="un_dia">1 día</string>
+    <string name="tres_dias">3 días</string>
+    <string name="una_semana">1 semana</string>
+    <string name="es_prueba">Es una prueba gratis</string>
+    <string name="es_prueba_desc">Te avisamos 2 días antes de que termine</string>
+    <string name="fin_prueba">La prueba termina</string>
+    <string name="guardar_suscripcion">Guardar suscripción</string>
+    <string name="suscripcion_guardada">Suscripción guardada</string>
+    <string name="error_nombre">Escribe el nombre del servicio</string>
+    <string name="error_nombre_largo">Máximo 40 caracteres</string>
+    <string name="error_monto">Escribe el monto que te cobran, entre $0.01 y $999,999.99</string>
+    <string name="error_fecha_pasada">La fecha no puede ser antes de hoy</string>
+    <string name="error_fin_prueba">Elige cuándo termina la prueba</string>
+    <string name="error_dato_tarjeta">Por tu seguridad no escribas números de tarjeta ni códigos de seguridad</string>
+    <string name="error_guardar">No se pudo guardar. Revisa los datos.</string>
+
+    <!-- Detalle -->
+    <string name="equivale_mes">equivale a %1$s al mes</string>
+    <string name="aviso">Aviso</string>
+    <string name="subio">%1$s subió %2$s</string>
+    <string name="subio_desc">Pasó de %1$s a %2$s en tu último cobro. Son %3$s más al año.</string>
+    <string name="ya_lo_pague">Ya lo pagué</string>
+    <string name="ya_los_pague">Ya los pagué</string>
+    <string name="reanudar">Reanudar</string>
+    <string name="reactivar">Reactivar</string>
+    <string name="historial">Historial de cobros</string>
+    <string name="historial_vacio">Aquí verás cada cobro cuando lo marques como pagado.</string>
+    <string name="no_existe">Esta suscripción ya no existe.</string>
+    <string name="eliminar_titulo">¿Eliminar suscripción?</string>
+    <string name="eliminar_texto">Se borra junto con su historial. Si solo ya no la pagas, mejor cancélala para que cuente en tu ahorro.</string>
+    <string name="suscripcion_eliminada">Suscripción eliminada</string>
+    <string name="cancelar_titulo">¿Cancelar %1$s?</string>
+    <string name="cancelar_texto">Ya no te avisaremos ni sumará a tu total. Se queda en tu historial para contar lo que ahorras.</string>
+    <string name="registrar_pago">Registrar pago</string>
+    <string name="monto_cobrado">Monto que te cobraron</string>
+
+    <!-- Calendario -->
+    <string name="mes_anterior">Mes anterior</string>
+    <string name="mes_siguiente">Mes siguiente</string>
+    <string name="total_x">Total %1$s</string>
+    <string name="total_mes_x">Total del mes: %1$s</string>
+    <string name="sin_cobros_dia">No hay cobros este día.</string>
+
+    <!-- Resumen -->
+    <string name="por_mes">Por mes</string>
+    <string name="por_anio">Por año</string>
+    <string name="total_mensual_x">Total al mes: %1$s</string>
+    <string name="total_anual_x">Total al año: %1$s</string>
+    <string name="vacio_resumen">Cuando agregues servicios verás aquí en qué se va tu dinero.</string>
+    <string name="llevas_ahorrados">Llevas %1$s ahorrados</string>
+    <plurals name="cancelaste">
+        <item quantity="one">Cancelaste %1$d servicio y ya no se cobra. Ahorras %2$s al año.</item>
+        <item quantity="many">Cancelaste %1$d servicios y ya no se cobran. Ahorras %2$s al año.</item>
+        <item quantity="other">Cancelaste %1$d servicios y ya no se cobran. Ahorras %2$s al año.</item>
+    </plurals>
+
+    <!-- Compras a meses -->
+    <string name="tarjetas_credito">Tarjetas de crédito</string>
+    <string name="compras_a_meses">Compras a meses</string>
+    <string name="este_mes_pagas_meses">Este mes pagas a meses</string>
+    <plurals name="te_faltan">
+        <item quantity="one">Te faltan %1$s en %2$d compra</item>
+        <item quantity="many">Te faltan %1$s en %2$d compras</item>
+        <item quantity="other">Te faltan %1$s en %2$d compras</item>
+    </plurals>
+    <string name="liberacion">En %1$s pagas %2$s menos porque termina: %3$s</string>
+    <string name="vacio_meses">Registra tus compras a meses para saber cuánto te queda comprometido cada mes.</string>
+    <string name="agregar_compra">Agregar compra a meses</string>
+    <string name="sin_intereses_n">%1$d meses sin intereses</string>
+    <string name="con_intereses_n">%1$d meses con intereses</string>
+    <string name="liquidada">Liquidada</string>
+    <string name="terminada">Terminada</string>
+    <string name="termina_este_mes">Termina este mes</string>
+    <string name="termina_en">Termina en %1$s %2$d</string>
+    <string name="restante_x">Te falta pagar %1$s</string>
+    <string name="costo_intereses_x">Pagas %1$s de intereses</string>
+    <string name="registrar_pago_adelantado">Registrar pago adelantado</string>
+    <string name="liquidar">Liquidar</string>
+    <string name="liquidar_texto">Los pagos que faltan desaparecen de Inicio y del calendario.</string>
+    <string name="eliminar_compra_texto">Se borra la compra y todos sus pagos.</string>
+    <string name="que_compraste">Qué compraste</string>
+    <string name="precio_total">Precio total</string>
+    <string name="a_cuantos_meses">A cuántos meses</string>
+    <string name="numero_meses">Número de meses</string>
+    <string name="sin_intereses">Sin intereses</string>
+    <string name="con_intereses">Con intereses</string>
+    <string name="pago_mensual_banco">Pago mensual que te dio el banco</string>
+    <string name="sin_tarjetas_credito">Primero agrega una tarjeta de crédito con su día de corte y de pago.</string>
+    <string name="pago_dia">Pago día %1$d</string>
+    <string name="fecha_compra">Fecha de compra</string>
+    <string name="guardar_compra">Guardar compra</string>
+    <string name="n_pagos_de">%1$d pagos de %2$s</string>
+    <string name="n_pagos_de_ultimo">%1$d pagos de %2$s y uno de %3$s</string>
+    <string name="primero_ultimo">El primero el %1$s y el último el %2$s</string>
+    <string name="financiado_intereses">Total financiado %1$s, intereses %2$s</string>
+    <string name="pagos_pasados_hechos">Los pagos con fecha anterior a hoy se guardan como hechos.</string>
+    <string name="error_descripcion">Escribe qué compraste</string>
+    <string name="error_meses">Elige de 1 a 120 meses</string>
+    <string name="error_pago_mensual">Escribe el pago mensual que te dio el banco</string>
+    <string name="error_tarjeta">Elige una tarjeta de crédito</string>
+
+    <!-- Tarjetas y categorías -->
+    <string name="tarjetas_metodos">Tarjetas y métodos de pago</string>
+    <string name="tarjetas_privacidad">Usa un alias como \"Crédito azul\". Nunca escribas el número completo de tu tarjeta.</string>
+    <string name="agregar_tarjeta">Agregar tarjeta</string>
+    <string name="nueva_tarjeta">Nueva tarjeta</string>
+    <string name="editar_tarjeta">Editar tarjeta</string>
+    <string name="alias">Alias</string>
+    <string name="ultimos4">Últimos 4 dígitos (opcional)</string>
+    <string name="dia_corte">Día de corte</string>
+    <string name="dia_limite">Día límite de pago</string>
+    <string name="corte_pago">Corte día %1$d, pago día %2$d</string>
+    <string name="corte_dias">Corte día %1$d · %2$d días para pagar</string>
+    <string name="dias_para_pagar">Días para pagar después del corte</string>
+    <string name="dias_para_pagar_ayuda">Viene en tu estado de cuenta. En México casi siempre son 20.</string>
+    <string name="dias_para_pagar_n">%1$d días para pagar</string>
+    <string name="n_dias">%1$d días</string>
+    <string name="otro_dias">Otra cantidad</string>
+    <string name="cuantos_dias">¿Cuántos días? (1 a 28)</string>
+    <string name="error_dias_pagar">Escribe de 1 a 28 días</string>
+    <string name="vista_limite">Con corte el %1$s, pagas a más tardar el %2$s</string>
+    <string name="tarjeta_en_uso">No se puede eliminar: tiene compras a meses.</string>
+    <string name="error_alias">Escribe un alias</string>
+    <string name="error_alias_largo">Máximo 30 caracteres</string>
+    <string name="error_ultimos4">Deben ser exactamente 4 dígitos</string>
+    <string name="error_dias">Los días van del 1 al 31</string>
+    <string name="nueva_categoria">Nueva categoría</string>
+    <string name="editar_categoria">Editar categoría</string>
+    <string name="predeterminada">Predeterminada</string>
+    <string name="propia">Creada por ti</string>
+    <string name="reasignar_a">¿A qué categoría pasan los servicios de %1$s?</string>
+
+    <!-- Ajustes -->
+    <string name="apariencia">APARIENCIA</string>
+    <string name="tema_claro">Claro</string>
+    <string name="tema_oscuro">Oscuro</string>
+    <string name="tema_automatico">Automático</string>
+    <string name="avisos">AVISOS</string>
+    <string name="hora_avisos">Hora de los avisos</string>
+    <string name="aviso_meses">Avisar pagos de tarjeta</string>
+    <string name="resumen_semanal">Resumen de los lunes</string>
+    <string name="resumen_semanal_desc">Cuántos cobros tienes en la semana y cuánto suman</string>
+    <string name="seguridad">SEGURIDAD</string>
+    <string name="bloqueo">Bloquear con huella o PIN</string>
+    <string name="bloqueo_desc">Se pide al abrir la app y al volver a ella</string>
+    <string name="bloqueo_no_disponible">Configura una huella, rostro o PIN en tu teléfono para usarlo</string>
+    <string name="tus_datos">TUS DATOS</string>
+    <string name="exportar_respaldo">Exportar respaldo</string>
+    <string name="exportar_respaldo_desc">Archivo cifrado con una contraseña que tú eliges</string>
+    <string name="importar_respaldo">Importar respaldo</string>
+    <string name="importar_respaldo_desc">Reemplaza todos los datos de este teléfono</string>
+    <string name="importar">Importar</string>
+    <string name="importar_confirmar">Se borrarán los datos actuales y se reemplazarán por los del respaldo.</string>
+    <string name="borrar_todo">Borrar todos mis datos</string>
+    <string name="borrar_todo_desc">Suscripciones, compras, gastos, tarjetas y categorías propias</string>
+    <string name="borrar_todo_confirmar">Esto no se puede deshacer. Si quieres conservar algo, exporta un respaldo primero.</string>
+    <string name="datos_ilegibles">No se pudieron abrir tus datos en este teléfono. Si tienes un respaldo, impórtalo desde Ajustes.</string>
+    <string name="datos_borrados">Tus datos se borraron</string>
+    <string name="legal">LEGAL</string>
+    <string name="aviso_privacidad">Aviso de privacidad</string>
+    <string name="terminos">Términos y condiciones</string>
+    <string name="licencias">Licencias de terceros</string>
+    <string name="version_x">Versión %1$s</string>
+    <string name="actualizaciones">ACTUALIZACIONES</string>
+    <string name="buscar_actualizaciones">Buscar actualizaciones</string>
+    <string name="buscar_actualizaciones_desc">Una vez al día pregunta a GitHub si hay versión nueva. No envía tus datos.</string>
+    <string name="buscar_ahora">Buscar ahora</string>
+    <string name="buscando">Buscando…</string>
+    <string name="ya_mas_nueva">Tienes la versión más nueva (%1$s)</string>
+    <string name="sin_conexion_github">No se pudo revisar. Revisa tu conexión e inténtalo otra vez.</string>
+    <string name="hay_version">Hay una versión nueva: %1$s</string>
+    <string name="descargar">Descargar</string>
+    <string name="canal_actualizaciones">Actualizaciones</string>
+    <string name="notif_actualizacion_titulo">Hay una versión nueva de Mis Pagos (%1$s)</string>
+    <string name="notif_actualizacion_texto">Toca para descargarla e instalarla encima.</string>
+    <string name="contrasena">Contraseña</string>
+    <string name="repetir_contrasena">Repite la contraseña</string>
+    <string name="contrasena_respaldo">Contraseña para el respaldo</string>
+    <string name="contrasena_del_respaldo">Contraseña del respaldo</string>
+    <string name="contrasena_aviso">Si la olvidas, nadie podrá abrir el respaldo. Guárdala en un lugar seguro.</string>
+    <string name="contrasena_corta">Mínimo %1$d caracteres</string>
+    <string name="respaldo_exportado">Respaldo exportado</string>
+    <string name="respaldo_importado">Respaldo importado</string>
+    <string name="respaldo_contrasena_incorrecta">La contraseña no es correcta o el archivo está dañado</string>
+    <string name="respaldo_invalido">El archivo no es un respaldo válido de Mis Pagos</string>
+    <string name="error_respaldo">No se pudo completar. Intenta de nuevo.</string>
+
+    <!-- Bienvenida y legal -->
+    <string name="saltar">Saltar</string>
+    <string name="siguiente">Siguiente</string>
+    <string name="bienvenida_1_titulo">Todo lo que se cobra, en un solo lugar</string>
+    <string name="bienvenida_1_texto">Suscripciones, servicios, compras a meses y tus gastos del día. Ve cuánto pagas al mes y al año.</string>
+    <string name="bienvenida_2_titulo">Te avisamos antes de cada cobro</string>
+    <string name="bienvenida_2_texto">Elige con cuántos días de anticipación. También te avisamos cuando termina una prueba gratis o sube un precio.</string>
+    <string name="bienvenida_3_titulo">Tus datos no salen de tu teléfono</string>
+    <string name="bienvenida_3_texto">Sin cuentas y sin conectarte a tu banco. Tus datos nunca salen del teléfono.</string>
+    <string name="privacidad_titulo">Tu privacidad</string>
+    <string name="privacidad_punto_1">Todo se guarda cifrado solo en este teléfono. La app solo usa internet para revisar si hay una versión nueva.</string>
+    <string name="privacidad_punto_2">Nadie más, ni quien hizo la app, puede ver tus datos.</string>
+    <string name="privacidad_punto_3">Nunca te pediremos números de tarjeta, CVV ni contraseñas del banco.</string>
+    <string name="privacidad_punto_4">Los cálculos son informativos y no son asesoría financiera.</string>
+    <string name="leer_aviso">Leer aviso de privacidad</string>
+    <string name="leer_terminos">Leer términos y condiciones</string>
+    <string name="acepto_legal">He leído y acepto el aviso de privacidad y los términos, y doy mi consentimiento para que la app guarde mis datos financieros en este teléfono.</string>
+    <string name="aceptar_continuar">Aceptar y continuar</string>
+    <string name="bloqueada">La app está bloqueada</string>
+    <string name="desbloquear">Desbloquear</string>
+    <string name="desbloquear_titulo">Desbloquear Mis Pagos</string>
+    <string name="desbloquear_sub">Usa tu huella, rostro o PIN</string>
+
+    <!-- Notificaciones -->
+    <string name="canal_cobros">Avisos de cobro</string>
+    <string name="canal_cobros_desc">Te avisa antes de cada cobro y pago a meses</string>
+    <string name="canal_resumen">Resumen semanal</string>
+    <string name="canal_resumen_desc">Cobros de la semana, cada lunes</string>
+    <string name="notif_publica">Tienes un cobro próximo</string>
+    <string name="notif_cobro_titulo">%1$s se cobra %2$s</string>
+    <string name="notif_cobro_texto">%1$s a %2$s el %3$s</string>
+    <string name="tu_metodo">tu método de pago</string>
+    <string name="notif_prueba">Tu prueba de %1$s termina el %2$s; si no la cancelas se cobrarán %3$s.</string>
+    <plurals name="notif_varios_titulo">
+        <item quantity="one">%1$s tienes %2$d cobro</item>
+        <item quantity="many">%1$s tienes %2$d cobros</item>
+        <item quantity="other">%1$s tienes %2$d cobros</item>
+    </plurals>
+    <string name="notif_varios_texto">Suman %1$s</string>
+    <string name="notif_meses_titulo">%1$s pagas tus meses</string>
+    <string name="notif_meses">El %1$d pagas %2$s de meses en %3$s</string>
+    <plurals name="notif_semana_titulo">
+        <item quantity="one">Esta semana tienes %d cobro</item>
+        <item quantity="many">Esta semana tienes %d cobros</item>
+        <item quantity="other">Esta semana tienes %d cobros</item>
+    </plurals>
+    <string name="notif_semana_texto">Suman %1$s. El más alto es %2$s por %3$s.</string>
+    <string name="ver_detalle">Ver detalle</string>
+    <string name="marcado_pagado">Marcado como pagado</string>
+    <!-- ================= 1.1: gastos del día y efectivo ================= -->
+    <string name="nav_gastos">Gastos</string>
+    <string name="gastos_grupo">GASTOS DEL DÍA</string>
+    <string name="llevas_gastado">Llevas gastado</string>
+    <string name="sin_comparacion">Primer mes con gastos registrados</string>
+    <string name="menos_que">%1$s menos que a estas alturas de %2$s</string>
+    <string name="mas_que">%1$s más que a estas alturas de %2$s</string>
+    <string name="efectivo">Efectivo</string>
+    <string name="efectivo_bolsa">Efectivo en tu bolsa</string>
+    <string name="efectivo_hablado">Efectivo en tu bolsa, %1$s. Toca para ajustar</string>
+    <string name="ajustar">Ajustar</string>
+    <string name="ajustar_efectivo">¿Cuánto efectivo tienes?</string>
+    <string name="ajustar_efectivo_desc">Si no cuadra, escribe lo que tienes de verdad. Guardamos la diferencia como ajuste.</string>
+    <string name="efectivo_real">Efectivo que tienes</string>
+    <string name="ajuste_manual">Ajuste a mano</string>
+    <string name="ajuste_sin_retiro">Gasto sin retiro registrado</string>
+    <plurals name="meses_resumen">
+        <item quantity="one">%d activa · este mes</item>
+        <item quantity="other">%d activas · este mes</item>
+    </plurals>
+    <string name="sin_compras_meses">Sin compras a meses</string>
+    <string name="filtrar">Filtrar</string>
+    <string name="filtrar_n">Filtrar · %1$d</string>
+    <string name="origen">Origen</string>
+    <string name="ajustar_flecha">Ajustar ›</string>
+    <string name="resumen_sub">Servicios y compras a meses</string>
+    <string name="pendientes_n">Por confirmar (%1$d)</string>
+    <string name="todos">Todos</string>
+    <string name="todo_medio">Tarjeta y efectivo</string>
+    <string name="todas_categorias">Todas las categorías</string>
+    <string name="detectado">Detectado</string>
+    <string name="a_mano">A mano</string>
+    <string name="ticket">Ticket</string>
+    <string name="hoy_dia">Hoy, %1$s</string>
+    <string name="ayer_dia">Ayer, %1$s</string>
+    <string name="vacio_gastos">Sin gastos con estos filtros. Agrégalos con el botón + o activa la detección.</string>
+    <string name="retiro_cajero">Retiro en cajero</string>
+    <string name="a_tu_efectivo">A tu efectivo</string>
+    <string name="marcar_como_pagado">Cobro programado</string>
+    <string name="comercio_desconocido">Comercio sin nombre</string>
+    <string name="movimiento_sin_leer">Movimiento sin leer</string>
+    <string name="ensenar_app">Enseñarle a la app</string>
+    <string name="ensenar">Enseñar</string>
+    <string name="cual_monto">¿Cuál es el monto? Escríbelo igual que en el texto</string>
+    <string name="cual_comercio">¿Cuál es el comercio? (opcional)</string>
+    <string name="ensenar_error">No encontramos ese monto en el texto</string>
+    <string name="texto_borrado">El texto ya se borró (se guarda 30 días)</string>
+    <string name="no_es_gasto">No es un gasto</string>
+    <string name="gasto_eliminado">Gasto eliminado</string>
+    <string name="aviso_ignorado">Ya no te mostraré avisos como este</string>
+    <string name="olvidar">Olvidar</string>
+    <plurals name="n_ignorados">
+        <item quantity="one">%d tipo de aviso ignorado</item>
+        <item quantity="other">%d tipos de aviso ignorados</item>
+    </plurals>
+    <string name="gasto_guardado">Gasto guardado</string>
+    <string name="retiro_guardado">Retiro guardado</string>
+    <string name="activa_deteccion">Activa la detección</string>
+    <string name="activa_deteccion_desc">Registra tus compras con un toque leyendo los avisos de tu banco.</string>
+    <string name="deteccion_pausada">Detección en pausa</string>
+    <string name="deteccion_pausada_desc">No se están leyendo los avisos del banco.</string>
+
+    <string name="gasto">Gasto</string>
+    <string name="gasto_desc">Algo que pagaste con tarjeta o efectivo</string>
+    <string name="retiro_efectivo">Retiro de efectivo</string>
+    <string name="retiro_efectivo_desc">Lo que sacaste del cajero; no cuenta como gasto</string>
+    <string name="escanear_ticket">Escanear ticket</string>
+    <string name="escanear_ticket_desc">Lee el total con la cámara, sin internet</string>
+    <string name="nuevo_gasto">Nuevo gasto</string>
+    <string name="editar_gasto">Editar gasto</string>
+    <string name="detectamos_gasto">Detectamos un gasto</string>
+    <string name="comercio">Comercio</string>
+    <string name="categoria_sugerida">Categoría sugerida</string>
+    <string name="sin_categoria">Sin categoría</string>
+    <string name="medio">Medio</string>
+    <string name="fecha">Fecha</string>
+    <string name="corresponde_a">Corresponde a tu cobro de %1$s: al registrarlo se marca como pagado</string>
+    <string name="notificacion_banco">Notificación de tu banco</string>
+    <string name="registrar_gasto">Registrar gasto</string>
+    <string name="guardar_gasto">Guardar gasto</string>
+    <string name="guardar_retiro">Guardar retiro</string>
+    <string name="hubo_otro_retiro">¿Hubo otro retiro?</string>
+    <string name="hubo_otro_retiro_desc">Con este gasto tu efectivo quedaría %1$s abajo de cero.</string>
+    <string name="si_registrar_retiro">Sí, registrar retiro de %1$s</string>
+    <string name="no_guardar_igual">No, guardar así</string>
+
+    <string name="deteccion_titulo">Detección de gastos</string>
+    <string name="deteccion_ajustes_desc">Lee los avisos de las apps de banco que elijas</string>
+    <string name="deteccion_explica">Casi todos los bancos mandan una notificación en cada compra. Mis Pagos la lee, saca el monto y el comercio, y te pregunta si la registras. Nada se guarda sin que lo confirmes.</string>
+    <string name="deteccion_privacidad">Solo las apps que elijas</string>
+    <string name="deteccion_privacidad_desc">Las notificaciones de otras apps se ignoran sin leerse. Todo se procesa en este teléfono y el texto del banco se borra a los 30 días, sin saldos ni códigos.</string>
+    <string name="paso_permiso">Permite el acceso a notificaciones</string>
+    <string name="abrir_permiso">Abrir ajustes del teléfono</string>
+    <string name="permiso_activo">Acceso activado</string>
+    <string name="paso_bancos">Elige tus apps de banco</string>
+    <string name="buscar_app">Buscar app</string>
+    <string name="confirmar_automatico">Registrar sin preguntar</string>
+    <string name="confirmar_automatico_desc">Solo si ya confías en cómo se lee este banco</string>
+    <string name="pausar_deteccion">Pausar detección</string>
+    <string name="pausar_deteccion_desc">No lee nada, pero conserva el permiso</string>
+    <string name="sin_lecturas">Todavía no se ha leído ninguna notificación.</string>
+    <string name="ultima_lectura_hoy">Última notificación leída: hoy.</string>
+    <string name="ultima_lectura_dias">Última notificación leída: hace %1$d días.</string>
+    <string name="revisar_bateria">Si sí has comprado, revisa que la optimización de batería del teléfono no esté cerrando Mis Pagos.</string>
+    <string name="deteccion_limites">Solo se detectan los bancos que avisan en su app. Si tu banco solo manda SMS o correo, registra esos gastos a mano o con ticket.</string>
+
+    <string name="acomoda_ticket">Acomoda el ticket dentro del recuadro</string>
+    <string name="usar">Usar</string>
+    <string name="no_se_ve_total">No se ve el total. Acerca el ticket o pon más luz.</string>
+    <string name="escribir_a_mano">Escribir a mano</string>
+    <string name="camara_negada">Sin permiso de cámara no se puede leer el ticket.</string>
+
+    <string name="canal_gastos">Gastos detectados</string>
+    <string name="canal_gastos_desc">Pregunta si registras una compra que avisó tu banco</string>
+    <string name="notif_registrar_gasto">¿Registrar %1$s en %2$s?</string>
+    <string name="notif_registrar_retiro">¿Registrar retiro de %1$s a tu efectivo?</string>
+    <string name="notif_marcar_pagado">¿Marcar %1$s como pagado?</string>
+    <string name="notif_gasto_texto">Lo leímos del aviso de tu banco</string>
+    <string name="notif_sin_leer">Movimiento sin leer</string>
+    <string name="notif_sin_leer_texto">No entendimos un aviso de tu banco. Toca para enseñarle a la app.</string>
+
+    <!-- 1.4: fecha límite de pago de las tarjetas -->
+    <string name="pagar_tarjeta">Pagar %1$s</string>
+    <string name="ya_la_pague">Ya la pagué</string>
+    <string name="limite_en">Fecha límite · %1$s</string>
+    <string name="limite_hoy">Hoy es el último día para pagar</string>
+    <string name="limite_vencida">Se pasó la fecha. ¿Ya pagaste?</string>
+    <string name="incluye_meses">Incluye %1$s de meses</string>
+    <string name="ventana_por_pagar">Cortó el %1$s · paga a más tardar el %2$s (%3$s)</string>
+    <string name="ventana_hoy">Cortó el %1$s · hoy es el último día para pagar</string>
+    <string name="ventana_vencida">Se pasó la fecha de pago (%1$s)</string>
+    <string name="ventana_pagada">Pagada · próximo corte el %1$s</string>
+    <string name="avisar_limite">Avisarme la fecha límite</string>
+    <string name="avisar_limite_desc">Antes del día límite y otra vez ese día si no la has pagado</string>
+    <string name="tarjeta_pagada">Tarjeta marcada como pagada</string>
+    <string name="tarjeta_hablada">Pagar %1$s, %2$s, fecha límite %3$s</string>
+    <string name="notif_tarjeta_titulo">Paga %1$s antes del %2$s</string>
+    <string name="notif_tarjeta_hoy">Hoy es el último día para pagar %1$s</string>
+    <string name="notif_tarjeta_texto">Paga al menos lo necesario para no generar intereses.</string>
+    <string name="notif_tarjeta_meses">Incluye %1$s de meses. Paga al menos lo necesario para no generar intereses.</string>
+</resources>

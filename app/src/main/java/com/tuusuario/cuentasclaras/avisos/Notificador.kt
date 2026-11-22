@@ -1,0 +1,217 @@
+package com.tuusuario.cuentasclaras.avisos
+
+import com.tuusuario.cuentasclaras.datos.repositorio.PagoTarjetaVista
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.tuusuario.cuentasclaras.MainActivity
+import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.datos.local.Gasto
+import com.tuusuario.cuentasclaras.datos.repositorio.CobroVista
+import com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto
+import com.tuusuario.cuentasclaras.dominio.modelo.TipoMovimiento
+import com.tuusuario.cuentasclaras.gastos.AccionGastoReceiver
+import kotlinx.coroutines.flow.first
+import com.tuusuario.cuentasclaras.dominio.Dinero
+import com.tuusuario.cuentasclaras.ui.componentes.Formato
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class Notificador @Inject constructor(@ApplicationContext private val ctx: Context) {
+    private val r get() = ctx.resources
+
+    fun crearCanales() {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CANAL_COBROS, r.getString(R.string.canal_cobros), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = r.getString(R.string.canal_cobros_desc)
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
+        })
+        nm.createNotificationChannel(NotificationChannel(CANAL_GASTOS, r.getString(R.string.canal_gastos), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = r.getString(R.string.canal_gastos_desc)
+            // Comercio y monto de cada compra: nunca en la pantalla bloqueada, aunque el teléfono muestre todo
+            lockscreenVisibility = NotificationCompat.VISIBILITY_SECRET
+        })
+        nm.createNotificationChannel(NotificationChannel(CANAL_RESUMEN, r.getString(R.string.canal_resumen), NotificationManager.IMPORTANCE_LOW).apply {
+            description = r.getString(R.string.canal_resumen_desc)
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
+        })
+        nm.createNotificationChannel(NotificationChannel(CANAL_ACTUALIZACIONES, r.getString(R.string.canal_actualizaciones), NotificationManager.IMPORTANCE_LOW))
+    }
+
+    private fun base(canal: String) = NotificationCompat.Builder(ctx, canal)
+        .setSmallIcon(R.drawable.ic_notificacion)
+        .setColor(ContextCompat.getColor(ctx, R.color.tinta))
+        .setAutoCancel(true)
+        // No se reenvían a relojes ni autos: los datos no salen del teléfono
+        .setLocalOnly(true)
+        // En pantalla bloqueada no se muestran montos ni servicios
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            NotificationCompat.Builder(ctx, canal).setSmallIcon(R.drawable.ic_notificacion).setLocalOnly(true)
+                .setContentTitle(r.getString(R.string.app_name)).setContentText(r.getString(R.string.notif_publica)).build(),
+        )
+
+    private fun abrir(suscripcionId: Long?, codigo: Int): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (suscripcionId != null) i.putExtra(MainActivity.EXTRA_SUSCRIPCION, suscripcionId)
+        return PendingIntent.getActivity(ctx, codigo, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun accionPagar(ids: List<Long>, idNotif: Int): PendingIntent {
+        val i = Intent(ctx, AccionPagoReceiver::class.java)
+            .setAction(AccionPagoReceiver.ACCION_PAGAR)
+            .putExtra(AccionPagoReceiver.EXTRA_COBROS, ids.toLongArray())
+            .putExtra(AccionPagoReceiver.EXTRA_NOTIFICACION, idNotif)
+        return PendingIntent.getBroadcast(ctx, idNotif, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun cuando(fecha: LocalDate, hoy: LocalDate) = Formato.relativo(r, fecha, hoy).replaceFirstChar { it.uppercase() }
+
+    /** RF-07 / RN-07: un aviso por día de cobro; si son varios se agrupan con resumen expandible. */
+    fun avisarCobros(fecha: LocalDate, cobros: List<CobroVista>, hoy: LocalDate, pruebas: Set<Long>) {
+        val id = (fecha.toEpochDay() * 2).toInt()
+        val total = cobros.sumOf { it.montoCentavos }
+        val b = base(CANAL_COBROS)
+        if (cobros.size == 1) {
+            val c = cobros.single()
+            val texto = if (c.suscripcionId in pruebas) {
+                // RF-15
+                r.getString(R.string.notif_prueba, c.nombre, Formato.fechaLarga(r, fecha), Dinero.formatear(c.montoCentavos))
+            } else {
+                r.getString(R.string.notif_cobro_texto, Dinero.formatear(c.montoCentavos), c.metodo ?: r.getString(R.string.tu_metodo), Formato.fechaConDia(r, fecha))
+            }
+            b.setContentTitle(r.getString(R.string.notif_cobro_titulo, cuando(fecha, hoy), c.nombre))
+                .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+                .setContentIntent(abrir(c.suscripcionId, id))
+                .addAction(0, r.getString(R.string.ya_lo_pague), accionPagar(listOfNotNull(c.cobroId), id))
+                .addAction(0, r.getString(R.string.ver_detalle), abrir(c.suscripcionId, id + 1))
+        } else {
+            val estilo = NotificationCompat.InboxStyle()
+            cobros.forEach { estilo.addLine("${it.nombre}  ${Dinero.formatear(it.montoCentavos)}") }
+            b.setContentTitle(r.getQuantityString(R.plurals.notif_varios_titulo, cobros.size, cuando(fecha, hoy), cobros.size))
+                .setContentText(r.getString(R.string.notif_varios_texto, Dinero.formatear(total)))
+                .setStyle(estilo).setContentIntent(abrir(null, id))
+                .addAction(0, r.getString(R.string.ya_los_pague), accionPagar(cobros.mapNotNull { it.cobroId }, id))
+        }
+        publicar(id, b)
+    }
+
+    /** RF-27: los pagos a meses de una tarjeta se avisan juntos. */
+    fun avisarMeses(fecha: LocalDate, tarjeta: String, cobros: List<CobroVista>, hoy: LocalDate) {
+        val id = 1_000_000 + (tarjeta.hashCode() and 0xFFF) * 100_000 + (fecha.toEpochDay() % 100_000).toInt() * 2
+        val texto = r.getString(R.string.notif_meses, fecha.dayOfMonth, Dinero.formatear(cobros.sumOf { it.montoCentavos }), tarjeta)
+        val b = base(CANAL_COBROS)
+            .setContentTitle(r.getString(R.string.notif_meses_titulo, cuando(fecha, hoy)))
+            .setContentText(texto)
+            .setStyle(NotificationCompat.InboxStyle().also { s -> s.setSummaryText(texto); cobros.forEach { s.addLine("${it.nombre}  ${Dinero.formatear(it.montoCentavos)}") } })
+            .setContentIntent(abrir(null, id))
+            .addAction(0, r.getString(R.string.ya_lo_pague), accionPagar(cobros.mapNotNull { it.cobroId }, id))
+        publicar(id, b)
+    }
+
+    /** 1.4: fecha límite de la tarjeta completa. [ultimoDia] cambia el texto a "hoy es el último día". */
+    fun avisarTarjeta(t: PagoTarjetaVista, hoy: LocalDate, ultimoDia: Boolean) {
+        val id = ID_TARJETAS + (t.metodoId.toInt() and 0xFFFF) * 2
+        val titulo = if (ultimoDia) r.getString(R.string.notif_tarjeta_hoy, t.nombre)
+            else r.getString(R.string.notif_tarjeta_titulo, t.nombre, Formato.fechaLarga(r, t.periodo.limite))
+        val texto = if (t.mesesCentavos > 0) r.getString(R.string.notif_tarjeta_meses, Dinero.formatear(t.mesesCentavos)) else r.getString(R.string.notif_tarjeta_texto)
+        val pagar = PendingIntent.getBroadcast(
+            ctx, id,
+            Intent(ctx, AccionPagoReceiver::class.java).setAction(AccionPagoReceiver.ACCION_PAGAR_TARJETA)
+                .putExtra(AccionPagoReceiver.EXTRA_TARJETA, t.metodoId)
+                .putExtra(AccionPagoReceiver.EXTRA_FECHA, t.periodo.limite.toEpochDay())
+                .putExtra(AccionPagoReceiver.EXTRA_NOTIFICACION, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = base(CANAL_COBROS).setContentTitle(titulo).setContentText(texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+            .setContentIntent(abrir(null, id))
+            .addAction(0, r.getString(R.string.ya_la_pague), pagar)
+        if (ultimoDia) b.setPriority(NotificationCompat.PRIORITY_HIGH)
+        publicar(id, b)
+    }
+
+    /** RF-16 */
+    fun resumenSemanal(cobros: List<CobroVista>) {
+        if (cobros.isEmpty()) return
+        val mayor = cobros.maxBy { it.montoCentavos }
+        val texto = r.getString(R.string.notif_semana_texto, Dinero.formatear(cobros.sumOf { it.montoCentavos }), mayor.nombre, Dinero.formatear(mayor.montoCentavos))
+        publicar(
+            ID_SEMANA,
+            base(CANAL_RESUMEN).setContentTitle(r.getQuantityString(R.plurals.notif_semana_titulo, cobros.size, cobros.size))
+                .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(null, ID_SEMANA)),
+        )
+    }
+
+    /** RF-34: "¿Registrar $345 en OXXO?" con Registrar y Editar. Nada se registra sin confirmación. */
+    suspend fun gastoDetectado(g: Gasto, agenda: kotlinx.coroutines.flow.Flow<com.tuusuario.cuentasclaras.datos.repositorio.Agenda>) {
+        val id = AccionGastoReceiver.idNotificacion(g.id)
+        val editar = PendingIntent.getActivity(
+            ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_GASTO, g.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = base(CANAL_GASTOS).setContentIntent(editar).setVisibility(NotificationCompat.VISIBILITY_SECRET)
+        if (g.estado == EstadoGasto.SIN_LEER) {
+            b.setContentTitle(r.getString(R.string.notif_sin_leer)).setContentText(r.getString(R.string.notif_sin_leer_texto))
+        } else {
+            val monto = Dinero.formatear(g.montoCentavos)
+            val titulo = when {
+                g.cobroId != null -> r.getString(R.string.notif_marcar_pagado, agenda.first().nombreCobro(g.cobroId) ?: g.comercio.orEmpty())
+                g.tipo == TipoMovimiento.RETIRO_EFECTIVO -> r.getString(R.string.notif_registrar_retiro, monto)
+                else -> r.getString(R.string.notif_registrar_gasto, monto, g.comercio ?: r.getString(R.string.comercio_desconocido))
+            }
+            val registrar = PendingIntent.getBroadcast(
+                ctx, id, Intent(ctx, AccionGastoReceiver::class.java).setAction(AccionGastoReceiver.ACCION_REGISTRAR).putExtra(AccionGastoReceiver.EXTRA_GASTO, g.id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.setContentTitle(titulo).setContentText(r.getString(R.string.notif_gasto_texto))
+                .addAction(0, r.getString(R.string.registrar), registrar)
+                .addAction(0, r.getString(R.string.editar), editar)
+        }
+        publicar(id, b)
+    }
+
+    fun marcadoPagado(idNotif: Int) {
+        publicar(idNotif, base(CANAL_COBROS).setContentTitle(r.getString(R.string.marcado_pagado)).setTimeoutAfter(5_000).setSilent(true))
+    }
+
+    private fun publicar(id: Int, b: NotificationCompat.Builder) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            android.os.Build.VERSION.SDK_INT >= 33
+        ) return
+        NotificationManagerCompat.from(ctx).notify(id, b.build())
+    }
+
+    /** 1.7: abre la página de la release en el navegador; ahí se baja el APK y se instala encima. */
+    fun avisarActualizacion(v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) {
+        val abrirPagina = PendingIntent.getActivity(ctx, ID_ACTUALIZACION, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(v.enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = base(CANAL_ACTUALIZACIONES).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentTitle(r.getString(R.string.notif_actualizacion_titulo, v.version))
+            .setContentText(r.getString(R.string.notif_actualizacion_texto)).setContentIntent(abrirPagina)
+        publicar(ID_ACTUALIZACION, b)
+    }
+
+    // Ids de suscripciones (día × 2) y de meses (desde 1,000,000) no se cruzan; el +1 queda libre para "Ver detalle"
+
+    companion object {
+        const val ID_TARJETAS = 1_500_000_000
+        const val CANAL_COBROS = "cobros"
+        const val CANAL_RESUMEN = "resumen"
+        const val CANAL_GASTOS = "gastos"
+        const val ID_SEMANA = 7
+        const val ID_ACTUALIZACION = 8
+        const val CANAL_ACTUALIZACIONES = "actualizaciones"
+    }
+}

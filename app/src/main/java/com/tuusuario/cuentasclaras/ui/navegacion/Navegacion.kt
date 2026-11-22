@@ -1,0 +1,315 @@
+package com.tuusuario.cuentasclaras.ui.navegacion
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.ajustes.AjustesScreen
+import com.tuusuario.cuentasclaras.ui.ajustes.CategoriasScreen
+import com.tuusuario.cuentasclaras.ui.ajustes.TarjetasScreen
+import com.tuusuario.cuentasclaras.ui.calendario.CalendarioScreen
+import com.tuusuario.cuentasclaras.ui.detalle.DetalleScreen
+import com.tuusuario.cuentasclaras.ui.editor.EditorScreen
+import com.tuusuario.cuentasclaras.ui.inicio.InicioScreen
+import com.tuusuario.cuentasclaras.ui.legal.Documento
+import com.tuusuario.cuentasclaras.ui.legal.LegalScreen
+import com.tuusuario.cuentasclaras.dominio.Dinero
+import com.tuusuario.cuentasclaras.ui.gastos.DeteccionScreen
+import com.tuusuario.cuentasclaras.ui.gastos.EditorGastoScreen
+import com.tuusuario.cuentasclaras.ui.gastos.GastosScreen
+import com.tuusuario.cuentasclaras.ui.gastos.TicketScreen
+import com.tuusuario.cuentasclaras.ui.meses.EditorCompraScreen
+import com.tuusuario.cuentasclaras.ui.meses.MesesScreen
+import com.tuusuario.cuentasclaras.ui.resumen.ResumenScreen
+import com.tuusuario.cuentasclaras.ui.tema.Espacio
+import com.tuusuario.cuentasclaras.ui.tema.LocalColores
+import com.tuusuario.cuentasclaras.ui.tema.Movimiento
+import com.tuusuario.cuentasclaras.ui.tema.Texto
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+object Rutas {
+    const val INICIO = "inicio"
+    const val MESES = "meses"
+    const val CALENDARIO = "calendario"
+    const val RESUMEN = "resumen"
+    const val AJUSTES = "ajustes"
+    const val EDITOR = "editor?id={id}"
+    const val DETALLE = "detalle/{id}"
+    const val COMPRA = "compra"
+    const val TARJETAS = "tarjetas"
+    const val CATEGORIAS = "categorias"
+    const val LEGAL = "legal/{doc}"
+    const val GASTOS = "gastos"
+    const val GASTO = "gasto?id={id}&retiro={retiro}&monto={monto}&comercio={comercio}&fecha={fecha}&ticket={ticket}"
+    const val TICKET = "ticket"
+    const val DETECCION = "deteccion"
+    fun gasto(id: Long = 0, retiro: Boolean = false, monto: String = "", comercio: String = "", fecha: String = "", ticket: Boolean = false) =
+        "gasto?id=$id&retiro=$retiro&monto=${android.net.Uri.encode(monto)}&comercio=${android.net.Uri.encode(comercio)}&fecha=$fecha&ticket=$ticket"
+    fun editor(id: Long? = null) = if (id == null) "editor" else "editor?id=$id"
+    fun detalle(id: Long) = "detalle/$id"
+    fun legal(d: Documento) = "legal/${d.name}"
+}
+
+private data class Destino(val ruta: String, val etiqueta: Int, val icono: ImageVector)
+
+private val PESTANAS = setOf(Rutas.INICIO, Rutas.GASTOS, Rutas.CALENDARIO, Rutas.RESUMEN, Rutas.MESES)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.entrePestanas() =
+    initialState.destination.route in PESTANAS && targetState.destination.route in PESTANAS
+
+private val destinos = listOf(
+    Destino(Rutas.INICIO, R.string.nav_inicio, Icons.Filled.Home),
+    Destino(Rutas.GASTOS, R.string.nav_gastos, Icons.Filled.ShoppingCart),
+    Destino(Rutas.CALENDARIO, R.string.nav_calendario, Icons.Filled.DateRange),
+    Destino(Rutas.RESUMEN, R.string.nav_resumen, Icons.Filled.List),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppNavegacion(
+    mensajes: Mensajes,
+    abrirSuscripcion: Long?,
+    alAbrirSuscripcion: () -> Unit,
+    abrirGasto: Long? = null,
+    alAbrirGasto: () -> Unit = {},
+    nav: NavHostController = rememberNavController(),
+) {
+    val c = LocalColores.current
+    val snack = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    var hojaAgregar by remember { mutableStateOf(false) }
+    val actual by nav.currentBackStackEntryAsState()
+    val rutaActual = actual?.destination?.route
+    val conBarra = destinos.any { it.ruta == rutaActual }
+
+    LaunchedEffect(Unit) {
+        mensajes.flujo.collect { m ->
+            alcance.launch {
+                // §10.4: "Deshacer" disponible 5 segundos
+                val trabajo = launch { delay(5_000); snack.currentSnackbarData?.dismiss() }
+                val r = snack.showSnackbar(m.texto, m.accion, withDismissAction = false, duration = SnackbarDuration.Indefinite)
+                trabajo.cancel()
+                if (r == SnackbarResult.ActionPerformed) m.alAccion?.invoke()
+            }
+        }
+    }
+    LaunchedEffect(abrirSuscripcion) {
+        if (abrirSuscripcion != null) { nav.navigate(Rutas.detalle(abrirSuscripcion)); alAbrirSuscripcion() }
+    }
+    LaunchedEffect(abrirGasto) {
+        if (abrirGasto != null) { nav.navigate(Rutas.gasto(id = abrirGasto)); alAbrirGasto() }
+    }
+
+    Scaffold(
+        containerColor = c.fondo,
+        snackbarHost = { SnackbarHost(snack) },
+        bottomBar = { if (conBarra) BarraNavegacion(rutaActual, { ir(nav, it) }, hojaAgregar) { hojaAgregar = true } },
+    ) { relleno ->
+        NavHost(
+            nav, startDestination = Rutas.INICIO, modifier = Modifier.padding(relleno).fillMaxSize().background(c.fondo),
+            // Entre pestañas solo fundido; las pantallas que se abren encima entran deslizándose un poco
+            enterTransition = { if (entrePestanas()) fadeIn(tween(180)) else fadeIn(tween(Movimiento.medio, easing = Movimiento.enfatizada)) + slideInHorizontally(tween(Movimiento.medio, easing = Movimiento.enfatizada)) { it / 8 } },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(200)) },
+            popExitTransition = { if (entrePestanas()) fadeOut(tween(160)) else fadeOut(tween(Movimiento.corto)) + slideOutHorizontally(tween(Movimiento.corto)) { it / 8 } },
+        ) {
+            composable(Rutas.INICIO) {
+                InicioScreen(
+                    abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
+                    agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
+                )
+            }
+            composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
+            composable(Rutas.GASTOS) {
+                GastosScreen(
+                    abrirGasto = { nav.navigate(Rutas.gasto(id = it)) }, abrirMeses = { nav.navigate(Rutas.MESES) },
+                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
+                )
+            }
+            composable(
+                Rutas.GASTO,
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                    navArgument("retiro") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("monto") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("comercio") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("fecha") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("ticket") { type = NavType.BoolType; defaultValue = false },
+                ),
+            ) { EditorGastoScreen(cerrar = nav::popBackStack) }
+            composable(Rutas.TICKET) {
+                TicketScreen(
+                    usar = { l ->
+                        nav.navigate(Rutas.gasto(monto = l.totalCentavos?.let(Dinero::paraCampo).orEmpty(), comercio = l.tienda.orEmpty(), fecha = l.fecha?.toString().orEmpty(), ticket = true)) {
+                            popUpTo(Rutas.TICKET) { inclusive = true }
+                        }
+                    },
+                    aMano = { nav.navigate(Rutas.gasto(ticket = true)) { popUpTo(Rutas.TICKET) { inclusive = true } } },
+                    cerrar = nav::popBackStack,
+                )
+            }
+            composable(Rutas.DETECCION) { DeteccionScreen(volver = nav::popBackStack) }
+            composable(Rutas.CALENDARIO) { CalendarioScreen(abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }) }
+            composable(Rutas.RESUMEN) { ResumenScreen() }
+            composable(Rutas.AJUSTES) {
+                AjustesScreen(
+                    volver = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
+                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
+                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
+                )
+            }
+            composable(Rutas.EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) {
+                EditorScreen(cerrar = nav::popBackStack)
+            }
+            composable(Rutas.DETALLE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                DetalleScreen(volver = nav::popBackStack, editar = { nav.navigate(Rutas.editor(it)) })
+            }
+            composable(Rutas.COMPRA) { EditorCompraScreen(cerrar = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }) }
+            composable(Rutas.TARJETAS) { TarjetasScreen(volver = nav::popBackStack) }
+            composable(Rutas.CATEGORIAS) { CategoriasScreen(volver = nav::popBackStack) }
+            composable(Rutas.LEGAL, arguments = listOf(navArgument("doc") { type = NavType.StringType })) { entrada ->
+                val doc = runCatching { Documento.valueOf(entrada.arguments?.getString("doc").orEmpty()) }.getOrDefault(Documento.PRIVACIDAD)
+                LegalScreen(doc, volver = nav::popBackStack)
+            }
+        }
+    }
+
+    if (hojaAgregar) {
+        // RF-44: hoja de opciones del botón central
+        ModalBottomSheet(onDismissRequest = { hojaAgregar = false }, containerColor = c.superficie) {
+            Column(Modifier.padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2)) {
+                Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
+                OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }
+                OpcionHoja(stringResource(R.string.compra_a_meses), stringResource(R.string.compra_a_meses_desc)) { hojaAgregar = false; nav.navigate(Rutas.COMPRA) }
+                OpcionHoja(stringResource(R.string.gasto), stringResource(R.string.gasto_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto()) }
+                OpcionHoja(stringResource(R.string.retiro_efectivo), stringResource(R.string.retiro_efectivo_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto(retiro = true)) }
+                OpcionHoja(stringResource(R.string.escanear_ticket), stringResource(R.string.escanear_ticket_desc)) { hojaAgregar = false; nav.navigate(Rutas.TICKET) }
+            }
+        }
+    }
+}
+
+private fun ir(nav: NavHostController, ruta: String) = nav.navigate(ruta) {
+    popUpTo(Rutas.INICIO) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+@Composable
+private fun OpcionHoja(titulo: String, desc: String, onClick: () -> Unit) {
+    val c = LocalColores.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp).padding(vertical = Espacio.m, horizontal = Espacio.s),
+    ) {
+        Text(titulo, style = Texto.cuerpo, color = c.tinta)
+        Text(desc, style = Texto.secundario, color = c.apagado)
+    }
+}
+
+/** §10.3 BarraNavegacion: Inicio, Meses, botón central, Calendario y Resumen. */
+@Composable
+private fun BarraNavegacion(actual: String?, ir: (String) -> Unit, hojaAbierta: Boolean, agregar: () -> Unit) {
+    val c = LocalColores.current
+    val toque = remember { MutableInteractionSource() }
+    val presionado by toque.collectIsPressedAsState()
+    val escala by animateFloatAsState(if (presionado) 0.9f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "mas")
+    val giro by animateFloatAsState(if (hojaAbierta) 45f else 0f, label = "giro")
+    // Con letra muy grande las etiquetas no se parten: no crecen (los íconos y TalkBack ya las dicen); el resto de la app sí crece
+    val escalaLetra = LocalDensity.current.fontScale
+    val tamEtiqueta = Texto.etiqueta.fontSize * (1f / escalaLetra)
+    val desc = stringResource(R.string.agregar_desc)
+    NavigationBar(containerColor = c.superficie) {
+        destinos.forEachIndexed { i, d ->
+            if (i == 2) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(56.dp).graphicsLayer { scaleX = escala; scaleY = escala }.clip(CircleShape).background(c.marcador)
+                            .clickable(toque, ripple(), role = Role.Button, onClick = agregar)
+                            .semantics { contentDescription = desc },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Add, null, tint = c.sobreMarcador, modifier = Modifier.rotate(giro)) }
+                }
+            }
+            NavigationBarItem(
+                selected = actual == d.ruta, onClick = { ir(d.ruta) },
+                icon = { Icon(d.icono, null) }, label = { Text(stringResource(d.etiqueta), style = Texto.etiqueta.copy(fontSize = tamEtiqueta), maxLines = 1, softWrap = false) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = c.sobreSeleccion, selectedTextColor = c.tinta, indicatorColor = c.seleccion,
+                    unselectedIconColor = c.apagado, unselectedTextColor = c.apagado,
+                ),
+            )
+        }
+    }
+}

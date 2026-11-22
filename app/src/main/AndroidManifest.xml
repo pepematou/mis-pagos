@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RNF-01 (1.7): INTERNET solo para preguntar a GitHub si hay versión nueva (actualizaciones/Actualizaciones.kt).
+     Los datos del usuario nunca salen del teléfono; la telemetría de ML Kit se desactiva abajo. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- 1.1: escanear tickets (se pide al tocar "Escanear ticket" por primera vez) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- RF-32: ver qué apps hay instaladas para que el usuario elija sus bancos (sin QUERY_ALL_PACKAGES) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <!-- 1.7: buscar actualizaciones; ACCESS_NETWORK_STATE es para que WorkManager espere a que haya red -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name=".CuentasClarasApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/reglas_extraccion"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CuentasClaras"
+        android:localeConfig="@xml/locales_config"
+        tools:targetApi="34">
+        <!-- ML Kit (escanear tickets) manda estadísticas de uso a Google cuando hay internet.
+             Sin el "backend" de envío esos registros se descartan en el teléfono. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="merge">
+            <meta-data android:name="backend:com.google.android.datatransport.cct.CctBackendFactory" tools:node="remove" />
+        </service>
+
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".avisos.AccionPagoReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".gastos.AccionGastoReceiver"
+            android:exported="false" />
+
+        <!-- 11.4: solo el sistema puede conectarse (BIND_NOTIFICATION_LISTENER_SERVICE) y el usuario lo activa a mano -->
+        <service
+            android:name=".gastos.DetectorNotificaciones"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Hilt arranca WorkManager con su fábrica; se quita el inicializador por defecto -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
