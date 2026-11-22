@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.ui.componentes.Tarjeta
 import com.tuusuario.cuentasclaras.ui.componentes.BarraLimite
 import com.tuusuario.cuentasclaras.datos.local.Gasto
@@ -226,7 +227,7 @@ fun GastosScreen(
     when (dialogo) {
         "efectivo" -> d?.first?.let { a -> DialogoEfectivo(a.resumenGastos(hoy).efectivo, { vm.ajustarEfectivo(it); dialogo = null }) { dialogo = null } }
         "filtros" -> d?.first?.let { a ->
-            ModalBottomSheet(onDismissRequest = { dialogo = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.fondo) {
+            ModalBottomSheet(onDismissRequest = { dialogo = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (c.vidrio) c.superficieSolida else c.fondo) {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = Espacio.l).padding(bottom = Espacio.l).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
                     GrupoChips(
                         stringResource(R.string.origen),
@@ -257,11 +258,11 @@ fun GastosScreen(
 private fun EnlaceMeses(esteMes: Long, activas: Int, onClick: () -> Unit) {
     val c = LocalColores.current
     Row(
-        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Espacio.l, vertical = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.ShoppingCart, null, tint = c.apagado)
+        Icon(Icons.Filled.ShoppingCart, null, tint = c.apagado, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(Espacio.m))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.compras_a_meses), style = Texto.cuerpo, color = c.tinta)
@@ -278,7 +279,7 @@ fun TarjetaEfectivo(monto: Long, onClick: () -> Unit) {
     val r = LocalContext.current.resources
     val desc = stringResource(R.string.efectivo_hablado, Formato.montoHablado(r, monto))
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .clickable(role = Role.Button, onClick = onClick, onClickLabel = stringResource(R.string.ajustar))
             .heightIn(min = 52.dp).padding(horizontal = Espacio.l, vertical = Espacio.m)
             .clearAndSetSemantics { contentDescription = desc },
@@ -341,7 +342,7 @@ private fun RenglonGasto(g: Gasto, ag: Agenda, pendiente: Boolean, onClick: () -
     }
     val desc = "$titulo, ${if (g.montoCentavos > 0) Formato.montoHablado(r, g.montoCentavos) else ""}, $sub"
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .then(if (pendiente) Modifier.border(1.5.dp, c.marcador, RoundedCornerShape(Espacio.radioM)) else Modifier)
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(Espacio.m)
             .clearAndSetSemantics { contentDescription = desc },

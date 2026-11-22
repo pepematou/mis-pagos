@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.datos.repositorio.Agenda
 import com.tuusuario.cuentasclaras.dominio.Dinero
 import com.tuusuario.cuentasclaras.dominio.modelo.EstadoCompra
@@ -145,7 +146,7 @@ private fun TarjetaCompra(e: Agenda.EstadoCompraVista, hoy: java.time.LocalDate,
     val faltan = compra.meses - e.pagados
     val hablado = stringResource(R.string.tira_hablada, e.pagados, compra.meses, faltan, Formato.montoHablado(r, compra.pagoMensualCentavos))
     Column(
-        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .clickable(role = Role.Button, onClick = onClick).padding(Espacio.l)
             .clearAndSetSemantics { contentDescription = "${compra.descripcion}, $tipo, ${e.metodo.orEmpty()}. $hablado. $fin" },
     ) {

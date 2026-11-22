@@ -34,6 +34,7 @@ data class InicioUiState(
     /** 1.8: versión nueva ya avisada y su APK; vacío si no hay. */
     val versionDisponible: String = "",
     val apkDisponible: String = "",
+    val consejo: Consejo? = null,
 )
 
 @HiltViewModel
@@ -70,6 +71,8 @@ class InicioViewModel @Inject constructor(
             queda = ag.queda(hoy),
             versionDisponible = aj.versionDisponible.takeIf { com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.esMasNueva(it, com.tuusuario.cuentasclaras.BuildConfig.VERSION_NAME) }.orEmpty(),
             apkDisponible = aj.apkDisponible,
+            consejo = Consejo.siguiente(aj.consejosVistos, hayCobros = ag.proximos(hoy).isNotEmpty(), hayIngresos = ag.ingresos.isNotEmpty(),
+                hayLimites = ag.categorias.any { it.limiteCentavos != null }),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
@@ -78,4 +81,5 @@ class InicioViewModel @Inject constructor(
     fun pagarTarjeta(t: PagoTarjetaVista) = viewModelScope.launch { repo.pagarTarjeta(t.metodoId, t.periodo.limite) }
     fun cambiarEstado(id: Long, e: EstadoSuscripcion) = viewModelScope.launch { repo.cambiarEstado(id, e) }
     fun permisoPedido() = viewModelScope.launch { prefs.permisoNotificacionesPedido() }
+    fun consejoVisto(c: Consejo) = viewModelScope.launch { prefs.consejoVisto(c.name) }
 }

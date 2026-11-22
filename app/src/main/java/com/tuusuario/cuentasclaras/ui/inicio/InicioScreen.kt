@@ -42,6 +42,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuusuario.cuentasclaras.R
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
 import com.tuusuario.cuentasclaras.ui.tema.Texto
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +74,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -91,7 +104,8 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             }
         }
         if (!e.cargado) return@LazyColumn
-        if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty()) {
+        // 1.8: con ingresos anotados ya hay algo que mostrar ("te quedan")
+        if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty() && e.queda == null) {
             item { EstadoVacio(stringResource(R.string.vacio_inicio), stringResource(R.string.agregar_suscripcion), agregar) }
             return@LazyColumn
         }
@@ -106,7 +120,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 e.alMes > 0 && e.primerCobro != null -> stringResource(R.string.sin_cobros_aun, Dinero.formatear(e.alMes, conCentavos = false), Formato.fechaLarga(r, e.primerCobro!!))
                 else -> stringResource(R.string.sin_cobros_mes)
             }
-            TarjetaTotal(stringResource(R.string.este_mes_pagas), e.total.totalCentavos, detalle, onClick = { desglose = true })
+            TarjetaTotal(stringResource(R.string.este_mes_pagas), e.total.totalCentavos, detalle, onClick = { desglose = true }, pista = stringResource(R.string.toca_desglose))
         }
         // 1.8: lo que te queda del mes; sin ingresos, una invitación discreta a anotarlos
         item(key = "queda") {
@@ -121,6 +135,35 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 color = when { q == null -> c.apagado; q.queda >= 0 -> c.pagado; else -> c.urgente },
                 modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = abrirIngresos).padding(horizontal = MargenPantalla, vertical = Espacio.s),
             )
+        }
+        // 1.8.1: atajos a lo que antes solo se encontraba en Ajustes o dentro de otras pantallas
+        item(key = "atajos") {
+            val atajos = listOf(
+                Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
+                Triple(R.string.atajo_meses, Icons.Filled.ShoppingCart, abrirMeses),
+                Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
+                Triple(R.string.atajo_limites, Icons.Filled.Warning, abrirCategorias),
+                Triple(R.string.atajo_detectar, Icons.Filled.Notifications, abrirDeteccion),
+            )
+            LazyRow(contentPadding = PaddingValues(horizontal = MargenPantalla), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                items(atajos) { (texto, icono, accion) ->
+                    AssistChip(
+                        onClick = accion, label = { Text(stringResource(texto), style = Texto.secundario.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1) },
+                        leadingIcon = { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(18.dp)) }, shape = CircleShape,
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        colors = AssistChipDefaults.assistChipColors(containerColor = c.superficie, labelColor = c.tinta),
+                        border = BorderStroke(1.dp, c.borde),
+                    )
+                }
+            }
+        }
+        // 1.8.1: un consejo a la vez para descubrir lo que no se ve a simple vista
+        e.consejo?.let { k ->
+            item(key = "consejo") {
+                Column2(Modifier.animateItem()) {
+                    TarjetaAviso(stringResource(k.titulo), stringResource(k.texto), null, accion = stringResource(R.string.entendido) to { vm.consejoVisto(k) }, accionCompacta = true)
+                }
+            }
         }
         // 1.8: versión nueva lista para instalar desde aquí
         if (e.versionDisponible.isNotEmpty()) item(key = "actualizar") {

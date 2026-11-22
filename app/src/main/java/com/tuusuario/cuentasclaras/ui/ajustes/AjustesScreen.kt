@@ -58,6 +58,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuusuario.cuentasclaras.BuildConfig
 import com.tuusuario.cuentasclaras.R
+import androidx.compose.ui.graphics.Brush
+import com.tuusuario.cuentasclaras.dominio.modelo.Estilo
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.dominio.modelo.Tema
 import com.tuusuario.cuentasclaras.seguridad.CifradoRespaldo
 import com.tuusuario.cuentasclaras.ui.componentes.coloresSwitch
@@ -78,7 +81,7 @@ fun puedeBloquear(ctx: Context) = BiometricManager.from(ctx).canAuthenticate(aut
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirMeses: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
     val a by vm.ajustes.collectAsStateWithLifecycle()
     val trabajando by vm.trabajando.collectAsStateWithLifecycle()
     val c = LocalColores.current
@@ -101,8 +104,17 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
         }
         if (trabajando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.marcador)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            // 1.8.1: lo que más se busca va primero
+            Grupo(stringResource(R.string.tu_dinero))
+            Opcion(stringResource(R.string.tarjetas_metodos), null, onClick = abrirTarjetas)
+            Opcion(stringResource(R.string.ingresos), stringResource(R.string.ingresos_ajustes_desc), onClick = abrirIngresos)
+            Opcion(stringResource(R.string.categorias_limites), stringResource(R.string.categorias_limites_desc), onClick = abrirCategorias)
+            Opcion(stringResource(R.string.compras_a_meses), null, onClick = abrirMeses)
+
             Grupo(stringResource(R.string.apariencia))
             SelectorTema(a.tema, vm::tema)
+            Text(stringResource(R.string.estilo), style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(top = Espacio.s))
+            SelectorEstilo(a.estilo, vm::estilo)
 
             Grupo(stringResource(R.string.avisos))
             Opcion(stringResource(R.string.hora_avisos), java.time.LocalTime.of(a.minutoAviso / 60, a.minutoAviso % 60).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.forLanguageTag("es-MX")))) { dialogo = "hora" }
@@ -125,9 +137,6 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Opcion(stringResource(R.string.deteccion_titulo), stringResource(R.string.deteccion_ajustes_desc), onClick = abrirDeteccion)
 
             Grupo(stringResource(R.string.tus_datos))
-            Opcion(stringResource(R.string.tarjetas_metodos), null, onClick = abrirTarjetas)
-            Opcion(stringResource(R.string.categorias), null, onClick = abrirCategorias)
-            Opcion(stringResource(R.string.ingresos), stringResource(R.string.ingresos_ajustes_desc), onClick = abrirIngresos)
             Opcion(stringResource(R.string.exportar_respaldo), stringResource(R.string.exportar_respaldo_desc)) { dialogo = "pw_export" }
             Opcion(stringResource(R.string.importar_respaldo), stringResource(R.string.importar_respaldo_desc)) { abrir.launch(arrayOf("*/*")) }
             Opcion(stringResource(R.string.borrar_todo), stringResource(R.string.borrar_todo_desc), color = c.urgente) { dialogo = "borrar" }
@@ -150,6 +159,8 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
                 if (nueva != null) runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(nueva.enlace))) }
                 else if (busqueda != AjustesViewModel.EstadoBusqueda.Buscando) vm.buscarAhora()
             }
+
+            Opcion(stringResource(R.string.ver_consejos), stringResource(R.string.ver_consejos_desc)) { vm.verConsejos() }
 
             Grupo(stringResource(R.string.legal))
             Opcion(stringResource(R.string.aviso_privacidad), null) { abrirLegal(Documento.PRIVACIDAD) }
@@ -217,7 +228,7 @@ private fun Grupo(t: String) = Text(
 private fun Opcion(titulo: String, sub: String?, color: Color = LocalColores.current.tinta, onClick: () -> Unit) {
     val c = LocalColores.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = Espacio.l, vertical = Espacio.m),
     ) {
         Text(titulo, style = Texto.cuerpo, color = color)
@@ -229,7 +240,7 @@ private fun Opcion(titulo: String, sub: String?, color: Color = LocalColores.cur
 private fun Interruptor(titulo: String, sub: String, valor: Boolean, onCambio: (Boolean) -> Unit, habilitado: Boolean = true) {
     val c = LocalColores.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie).padding(horizontal = Espacio.l, vertical = Espacio.m),
+        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(horizontal = Espacio.l, vertical = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -248,7 +259,7 @@ private fun SelectorTema(actual: Tema, onCambio: (Tema) -> Unit) {
         listOf(Tema.CLARO to R.string.tema_claro, Tema.OSCURO to R.string.tema_oscuro, Tema.AUTOMATICO to R.string.tema_automatico).forEach { (t, nombre) ->
             val sel = t == actual
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+                Modifier.weight(1f).superficie(c, RoundedCornerShape(Espacio.radioM))
                     .border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM))
                     .clickable(role = Role.RadioButton) { onCambio(t) }.padding(Espacio.s),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -258,6 +269,36 @@ private fun SelectorTema(actual: Tema, onCambio: (Tema) -> Unit) {
                         Tema.CLARO -> Miniatura(Claros.fondo, Claros.tarjetaFuerte, Modifier.weight(1f))
                         Tema.OSCURO -> Miniatura(Oscuros.fondo, Oscuros.tarjetaFuerte, Modifier.weight(1f))
                         Tema.AUTOMATICO -> { Miniatura(Claros.fondo, Claros.tarjetaFuerte, Modifier.weight(1f)); Miniatura(Oscuros.fondo, Oscuros.tarjetaFuerte, Modifier.weight(1f)) }
+                    }
+                }
+                Spacer(Modifier.height(Espacio.xs))
+                Text(stringResource(nombre), style = Texto.etiqueta, color = c.tinta)
+            }
+        }
+    }
+}
+
+/** 1.8.1: Clásico (sólido) o Cristal (vidrio sobre luces de color). */
+@Composable
+private fun SelectorEstilo(actual: Estilo, onCambio: (Estilo) -> Unit) {
+    val c = LocalColores.current
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        listOf(Estilo.CLASICO to R.string.estilo_clasico, Estilo.CRISTAL to R.string.estilo_cristal).forEach { (e, nombre) ->
+            val sel = e == actual
+            Column(
+                Modifier.weight(1f).superficie(c, RoundedCornerShape(Espacio.radioM))
+                    .border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM))
+                    .clickable(role = Role.RadioButton) { onCambio(e) }.padding(Espacio.s),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(Espacio.radioS))) {
+                    if (e == Estilo.CRISTAL) {
+                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF93C5FD), Color(0xFFC4B5FD), Color(0xFF99F6E4)))))
+                        Box(Modifier.padding(10.dp).fillMaxSize().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.55f))
+                            .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(8.dp)))
+                    } else {
+                        Box(Modifier.fillMaxSize().background(Claros.fondo))
+                        Box(Modifier.padding(10.dp).fillMaxSize().clip(RoundedCornerShape(8.dp)).background(Color.White))
                     }
                 }
                 Spacer(Modifier.height(Espacio.xs))

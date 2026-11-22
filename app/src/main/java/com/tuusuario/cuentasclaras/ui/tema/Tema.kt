@@ -1,6 +1,8 @@
 package com.tuusuario.cuentasclaras.ui.tema
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.dominio.modelo.Estilo
 import com.tuusuario.cuentasclaras.dominio.modelo.Tema
 
 /**
@@ -44,6 +47,10 @@ data class ColoresExtra(
     /** Estado seleccionado (chips, pestaña activa, día elegido): tono suave de la marca. */
     val seleccion: Color,
     val sobreSeleccion: Color,
+    /** 1.8.1: estilo Cristal. Diálogos, menús y hojas usan [superficieSolida] para leerse bien. */
+    val vidrio: Boolean = false,
+    val bordeVidrio: Color = Color.Transparent,
+    val superficieSolida: Color = superficie,
 )
 
 val Claros = ColoresExtra(
@@ -59,6 +66,39 @@ val Oscuros = ColoresExtra(
     urgente = Color(0xFFF87171), pagado = Color(0xFF34D399), borde = Color(0xFF334155), linea = Color(0xFF22304A), relleno = Color(0xFF22304A),
     seleccion = Color(0xFF1E3A8A), sobreSeleccion = Color(0xFFF1F5F9),
 )
+
+// 1.8.1 Cristal estilo "Liquid Glass" (skill ui-ux-pro-max, glassmorphism): desenfoque real con Haze, tinte translúcido,
+// canto especular y fondo de colores vivos. Colores de texto propios: también van directo sobre las manchas (ContrasteCristalTest).
+val CristalClaro = Claros.copy(
+    fondo = Color.Transparent, superficie = Color.White.copy(alpha = 0.42f), superficieSolida = Color.White,
+    vidrio = true, bordeVidrio = Color.White.copy(alpha = 0.85f), relleno = Color(0xFF0F172A).copy(alpha = 0.08f),
+    linea = Color(0xFF0F172A).copy(alpha = 0.08f),
+    apagado = Color(0xFF334155), pagado = Color(0xFF02543A), urgente = Color(0xFF8A1A1A), marcador = Color(0xFF1E3A8A),
+    seleccion = Color.White.copy(alpha = 0.55f),
+)
+
+val CristalOscuro = Oscuros.copy(
+    fondo = Color.Transparent, superficie = Color(0xFF172036).copy(alpha = 0.5f), superficieSolida = Color(0xFF172036),
+    vidrio = true, bordeVidrio = Color.White.copy(alpha = 0.35f), relleno = Color.White.copy(alpha = 0.08f),
+    linea = Color.White.copy(alpha = 0.08f),
+    apagado = Color(0xFFCBD5E1), pagado = Color(0xFF6EE7B7), urgente = Color(0xFFFCA5A5), marcador = Color(0xFF93C5FD),
+    seleccion = Color.White.copy(alpha = 0.16f),
+)
+
+/** Fondo vivo del estilo Cristal: cuatro manchas grandes que se mueven despacio. */
+object FondoCristal {
+    val baseClaro = listOf(Color(0xFFF5F7FF), Color(0xFFEEF2FF))
+    val baseOscuro = listOf(Color(0xFF05070F), Color(0xFF0B1222))
+    val luces = listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF14B8A6))
+    const val intensidadClaro = 0.45f
+    const val intensidadOscuro = 0.35f
+    /** Desenfoque del vidrio y tinte cuando el teléfono no puede difuminar. */
+    val desenfoque = 28.dp
+    const val tinteSinDesenfoque = 0.78f
+}
+
+/** Estado de Haze compartido: el fondo es la fuente y cada superficie de vidrio lo difumina. */
+val LocalHaze = staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
 
 val LocalColores = staticCompositionLocalOf { Claros }
 
@@ -98,17 +138,19 @@ object Movimiento {
 }
 
 @Composable
-fun TemaCuentasClaras(tema: Tema, contenido: @Composable () -> Unit) {
+fun TemaCuentasClaras(tema: Tema, estilo: Estilo = Estilo.CLASICO, contenido: @Composable () -> Unit) {
     val oscuro = when (tema) { Tema.CLARO -> false; Tema.OSCURO -> true; Tema.AUTOMATICO -> isSystemInDarkTheme() }
-    val c = if (oscuro) Oscuros else Claros
+    val cristal = estilo == Estilo.CRISTAL
+    val c = when { cristal && oscuro -> CristalOscuro; cristal -> CristalClaro; oscuro -> Oscuros; else -> Claros }
+    val s = c.superficieSolida
     val esquema = if (oscuro) {
-        darkColorScheme(primary = c.marcador, onPrimary = c.sobreMarcador, background = c.fondo, onBackground = c.tinta,
-            surface = c.superficie, onSurface = c.tinta, onSurfaceVariant = c.apagado, outline = c.borde, error = c.urgente, secondary = c.tinta,
-            surfaceContainerHigh = c.superficie, surfaceContainerLow = c.superficie, surfaceContainer = c.superficie)
+        darkColorScheme(primary = c.marcador, onPrimary = c.sobreMarcador, background = if (cristal) s else c.fondo, onBackground = c.tinta,
+            surface = s, onSurface = c.tinta, onSurfaceVariant = c.apagado, outline = c.borde, error = c.urgente, secondary = c.tinta,
+            surfaceContainerHigh = s, surfaceContainerLow = s, surfaceContainer = s)
     } else {
-        lightColorScheme(primary = c.marcador, onPrimary = c.sobreMarcador, background = c.fondo, onBackground = c.tinta,
-            surface = c.superficie, onSurface = c.tinta, onSurfaceVariant = c.apagado, outline = c.borde, error = c.urgente, secondary = c.tinta,
-            surfaceContainerHigh = c.superficie, surfaceContainerLow = c.superficie, surfaceContainer = c.superficie)
+        lightColorScheme(primary = c.marcador, onPrimary = c.sobreMarcador, background = if (cristal) s else c.fondo, onBackground = c.tinta,
+            surface = s, onSurface = c.tinta, onSurfaceVariant = c.apagado, outline = c.borde, error = c.urgente, secondary = c.tinta,
+            surfaceContainerHigh = s, surfaceContainerLow = s, surfaceContainer = s)
     }
     // Diálogos, selectores de fecha y menús del sistema también usan Plex
     val base = Typography()
@@ -122,5 +164,41 @@ fun TemaCuentasClaras(tema: Tema, contenido: @Composable () -> Unit) {
     )
     CompositionLocalProvider(LocalColores provides c) {
         MaterialTheme(colorScheme = esquema, typography = tipo, content = contenido)
+    }
+}
+
+/** Fondo de toda la app: color liso en Clásico; manchas vivas que se mueven despacio en Cristal. */
+@Composable
+fun FondoApp(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val c = LocalColores.current
+    if (!c.vidrio) { androidx.compose.foundation.layout.Box(modifier.then(androidx.compose.ui.Modifier.background(c.fondo))); return }
+    val oscuro = c == CristalOscuro
+    val base = if (oscuro) FondoCristal.baseOscuro else FondoCristal.baseClaro
+    val intensidad = if (oscuro) FondoCristal.intensidadOscuro else FondoCristal.intensidadClaro
+    // Si el usuario apagó las animaciones del teléfono, las manchas se quedan quietas
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val mover = androidx.compose.runtime.remember {
+        android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    }
+    val t = if (mover) {
+        val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "fondo")
+        inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(32_000, easing = androidx.compose.animation.core.LinearEasing)), label = "t").value
+    } else 0.25f
+    androidx.compose.foundation.Canvas(modifier) {
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(base))
+        val a = t * 2f * Math.PI.toFloat()
+        // Cada mancha da vueltas lentas alrededor de su lugar, con distinto ritmo
+        val lugares = listOf(
+            0.18f + 0.10f * kotlin.math.cos(a) to 0.14f + 0.06f * kotlin.math.sin(a),
+            0.88f + 0.08f * kotlin.math.sin(a * 2) to 0.38f + 0.08f * kotlin.math.cos(a),
+            0.20f + 0.12f * kotlin.math.sin(a) to 0.70f + 0.06f * kotlin.math.cos(a * 2),
+            0.80f + 0.10f * kotlin.math.cos(a * 3) to 0.95f + 0.05f * kotlin.math.sin(a),
+        )
+        FondoCristal.luces.zip(lugares).forEach { (color, p) ->
+            val centro = androidx.compose.ui.geometry.Offset(size.width * p.first, size.height * p.second)
+            val radio = size.maxDimension * 0.42f
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(color.copy(alpha = intensidad), Color.Transparent), centro, radio), radio, centro)
+        }
     }
 }

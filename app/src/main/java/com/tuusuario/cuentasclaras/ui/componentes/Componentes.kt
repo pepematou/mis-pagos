@@ -45,6 +45,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -60,6 +62,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -123,11 +132,14 @@ fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier
 
 /** RF-09: tarjeta del total con número que rueda (§10.6). Las animaciones respetan la escala de animación del sistema. */
 @Composable
-fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null) {
     val c = LocalColores.current
     val r = LocalContext.current.resources
     Column(
-        modifier.fillMaxWidth().padding(horizontal = Espacio.l).clip(RoundedCornerShape(Espacio.radioL)).background(c.tarjetaFuerte)
+        modifier.fillMaxWidth().padding(horizontal = Espacio.l)
+            // 1.8.1: en Cristal, vidrio azul a índigo (88 %: el texto blanco al 85 % sigue arriba de 4.5:1)
+            .then(if (c.vidrio) Modifier.superficie(c, RoundedCornerShape(Espacio.radioL), Color(0xFF2E3AAE).copy(alpha = 0.88f))
+                else Modifier.clip(RoundedCornerShape(Espacio.radioL)).background(c.tarjetaFuerte))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick, role = Role.Button) else Modifier)
             .padding(Espacio.l)
             .clearAndSetSemantics { contentDescription = "$etiqueta ${Formato.montoHablado(r, montoCentavos)}. $detalle" },
@@ -143,6 +155,8 @@ fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifie
         AnimatedContent(detalle, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "detalle") {
             Text(it, style = Texto.secundario, color = c.sobreFuerte.copy(alpha = 0.85f))
         }
+        // 1.8.1: que se note que la tarjeta se puede tocar
+        if (pista != null) Text(pista, style = Texto.etiqueta, color = c.sobreFuerte, modifier = Modifier.padding(top = Espacio.s))
     }
 }
 
@@ -176,6 +190,8 @@ fun RenglonCobro(
     val pagado = cobro.estado == EstadoCobro.PAGADO
     val proximo = !pagado && !vencido && dias in 0..3
     var menuAbierto by remember { mutableStateOf(false) }
+    // 1.8.1: "Ya lo pagué" también en el menú ⋮, para quien no sabe deslizar
+    val opciones = if (onPagar != null && !pagado && !vencido && cobro.cobroId != null) listOf(stringResource(R.string.ya_lo_pague) to onPagar) + menu else menu
 
     val subtitulo = when {
         vencido -> stringResource(R.string.vencido_confirmar)
@@ -187,8 +203,8 @@ fun RenglonCobro(
 
     val contenido: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
-                .combinedClickable(onClick = onClick, onLongClick = if (menu.isNotEmpty()) ({ menuAbierto = true }) else null, role = Role.Button)
+            Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
+                .combinedClickable(onClick = onClick, onLongClick = if (opciones.isNotEmpty()) ({ menuAbierto = true }) else null, role = Role.Button)
                 .heightIn(min = 64.dp).padding(Espacio.m)
                 .semantics(mergeDescendants = true) { contentDescription = frase },
             verticalAlignment = Alignment.CenterVertically,
@@ -208,8 +224,11 @@ fun RenglonCobro(
             } else {
                 Text(Dinero.formatear(cobro.montoCentavos, conCentavos = cobro.montoCentavos % 100 != 0L), style = Texto.monto, color = c.tinta)
             }
-            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                menu.forEach { (t, a) -> DropdownMenuItem(text = { Text(t) }, onClick = { menuAbierto = false; a() }) }
+            if (opciones.isNotEmpty()) Box {
+                IconButton({ menuAbierto = true }, Modifier.size(40.dp)) { Icon(Icons.Filled.MoreVert, stringResource(R.string.mas_opciones), tint = c.apagado, modifier = Modifier.size(20.dp)) }
+                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                    opciones.forEach { (t, a) -> DropdownMenuItem(text = { Text(t) }, onClick = { menuAbierto = false; a() }) }
+                }
             }
         }
     }
@@ -259,7 +278,7 @@ fun RenglonTarjeta(t: PagoTarjetaVista, hoy: LocalDate, onPagar: () -> Unit, onC
         },
     ) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+            Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
                 .then(if (urgente) Modifier.border(1.5.dp, c.urgente, RoundedCornerShape(Espacio.radioM)) else Modifier)
                 .clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(Espacio.m)
                 .semantics(mergeDescendants = true) { contentDescription = frase },
@@ -341,7 +360,7 @@ fun CampoSelector(etiqueta: String, valor: String, onClick: () -> Unit, modifier
     Column(modifier.fillMaxWidth()) {
         Text(etiqueta, style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(bottom = Espacio.xs))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie).border(1.dp, c.apagado, RoundedCornerShape(Espacio.radioM))
+            Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).border(1.dp, c.apagado, RoundedCornerShape(Espacio.radioM))
                 .clickable(onClick = onClick, role = Role.Button, onClickLabel = accion).heightIn(min = 52.dp).padding(horizontal = Espacio.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -406,14 +425,14 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
 @Composable
 fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     val c = LocalColores.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie).padding(Espacio.l)) { contenido() }
+    Column(modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(Espacio.l)) { contenido() }
 }
 
 /** §10.3 TarjetaAviso: raya izquierda roja (aumento) o verde (ahorro); sin raya si es solo informativa. Puede llevar su botón dentro. */
 @Composable
-fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null) {
+fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null, accionCompacta: Boolean = false) {
     val c = LocalColores.current
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie).height(IntrinsicSize.Min)) {
+    Row(modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).height(IntrinsicSize.Min)) {
         if (color != null) Box(Modifier.width(4.dp).fillMaxHeight().background(color))
         Column(Modifier.padding(Espacio.l)) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
@@ -421,9 +440,37 @@ fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifie
                 Spacer(Modifier.height(Espacio.xs))
                 Text(texto, style = Texto.secundario, color = c.tinta)
             }
-            if (accion != null) BotonSecundario(accion.first, accion.second, Modifier.padding(top = Espacio.m))
+            // 1.8.1: los consejos llevan un botón de texto discreto, no uno a todo lo ancho
+            if (accion != null && accionCompacta) TextButton(accion.second, Modifier.align(Alignment.End).padding(top = Espacio.xs)) {
+                Text(accion.first, style = Texto.cuerpo, color = c.marcador)
+            } else if (accion != null) BotonSecundario(accion.first, accion.second, Modifier.padding(top = Espacio.m))
         }
     }
+}
+
+/**
+ * 1.8.1: superficie de tarjeta. En Clásico es un color sólido. En Cristal ("Liquid Glass"):
+ * desenfoque real del fondo (Haze), tinte translúcido, canto especular y un brillo arriba.
+ */
+@Composable
+fun Modifier.superficie(c: com.tuusuario.cuentasclaras.ui.tema.ColoresExtra, forma: Shape, tinte: Color = c.superficie): Modifier {
+    if (!c.vidrio) return clip(forma).background(c.superficie)
+    val haze = com.tuusuario.cuentasclaras.ui.tema.LocalHaze.current
+    val vidrio = if (haze != null) Modifier.hazeEffect(haze, HazeStyle(
+        tints = listOf(HazeTint(tinte)), blurRadius = com.tuusuario.cuentasclaras.ui.tema.FondoCristal.desenfoque, noiseFactor = 0.03f,
+        // Sin desenfoque (teléfonos que no pueden): tinte casi opaco para que se siga leyendo
+        fallbackTint = HazeTint(tinte.copy(alpha = maxOf(tinte.alpha, com.tuusuario.cuentasclaras.ui.tema.FondoCristal.tinteSinDesenfoque))),
+    )) else Modifier.background(tinte.copy(alpha = maxOf(tinte.alpha, com.tuusuario.cuentasclaras.ui.tema.FondoCristal.tinteSinDesenfoque)))
+    return shadow(10.dp, forma, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f))
+        .clip(forma)
+        .then(vidrio)
+        // Brillo de la luz que entra por arriba
+        .drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.4f to Color.Transparent))
+        }
+        // Canto especular: brilla arriba a la izquierda, casi desaparece al centro y rebota abajo a la derecha
+        .border(1.dp, Brush.linearGradient(listOf(c.bordeVidrio, c.bordeVidrio.copy(alpha = c.bordeVidrio.alpha * 0.15f), c.bordeVidrio.copy(alpha = c.bordeVidrio.alpha * 0.55f))), forma)
 }
 
 /** 1.8: lo gastado contra el límite de una categoría; en rojo al pasarse. */
@@ -496,7 +543,7 @@ fun CalendarioMes(mes: YearMonth, diasConCobro: Set<Int>, seleccionado: LocalDat
     val iniciales = stringArrayResource(R.array.iniciales_semana)
     val desfase = mes.atDay(1).dayOfWeek.value - 1
     val celdas = List(desfase) { null } + (1..mes.lengthOfMonth()).toList()
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie).padding(Espacio.s)) {
+    Column(modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(Espacio.s)) {
         Row(Modifier.fillMaxWidth()) {
             iniciales.forEach { Text(it, style = Texto.etiqueta, color = c.apagado, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(vertical = Espacio.s).clearAndSetSemantics {}) }
         }

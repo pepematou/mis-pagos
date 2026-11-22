@@ -57,6 +57,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.ui.componentes.CampoMonto
 import com.tuusuario.cuentasclaras.dominio.Dinero
 import com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia
@@ -99,7 +100,7 @@ private fun Encabezado(titulo: String, volver: () -> Unit) {
 private fun Renglon(titulo: String, sub: String, onClick: () -> Unit) {
     val c = LocalColores.current
     Column(
-        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(Espacio.m),
     ) {
         Text(titulo, style = Texto.cuerpo, color = c.tinta)
@@ -114,7 +115,7 @@ private fun RenglonCredito(titulo: String, sub: String, v: PagoTarjetaVista, hoy
     val alerta = v.estado == VentanaTarjeta.Estado.Vencida || v.estado == VentanaTarjeta.Estado.UltimoDia ||
         (v.estado as? VentanaTarjeta.Estado.PorPagar)?.let { it.dias <= 3 } == true
     Column(
-        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)
+        Modifier.padding(horizontal = Espacio.l).fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
             .then(if (alerta) Modifier.border(1.5.dp, c.urgente, RoundedCornerShape(Espacio.radioM)) else Modifier),
     ) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(Espacio.m)) {

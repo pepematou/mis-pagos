@@ -75,6 +75,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tuusuario.cuentasclaras.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.foundation.layout.WindowInsets
 import com.tuusuario.cuentasclaras.ui.ajustes.AjustesScreen
 import com.tuusuario.cuentasclaras.ui.ajustes.CategoriasScreen
 import com.tuusuario.cuentasclaras.ui.ajustes.TarjetasScreen
@@ -189,6 +197,7 @@ fun AppNavegacion(
                 InicioScreen(
                     abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
                     agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
+                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
@@ -226,7 +235,7 @@ fun AppNavegacion(
             composable(Rutas.AJUSTES) {
                 AjustesScreen(
                     volver = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
-                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
+                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, abrirMeses = { nav.navigate(Rutas.MESES) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
                     abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
                 )
             }
@@ -249,7 +258,7 @@ fun AppNavegacion(
 
     if (hojaAgregar) {
         // RF-44: hoja de opciones del botón central
-        ModalBottomSheet(onDismissRequest = { hojaAgregar = false }, containerColor = c.superficie) {
+        ModalBottomSheet(onDismissRequest = { hojaAgregar = false }, containerColor = c.superficieSolida) {
             Column(Modifier.padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2)) {
                 Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
                 OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }
@@ -292,6 +301,11 @@ private fun BarraNavegacion(actual: String?, ir: (String) -> Unit, hojaAbierta: 
     val escalaLetra = LocalDensity.current.fontScale
     val tamEtiqueta = Texto.etiqueta.fontSize * (1f / escalaLetra)
     val desc = stringResource(R.string.agregar_desc)
+    // 1.8.1: en Cristal, cápsula de vidrio flotante con cinco espacios iguales
+    if (c.vidrio) {
+        CapsulaNavegacion(actual, ir, agregar, toque, escala, giro, tamEtiqueta.value * 11f / 12f, desc)
+        return
+    }
     NavigationBar(containerColor = c.superficie) {
         destinos.forEachIndexed { i, d ->
             if (i == 2) {
@@ -312,6 +326,48 @@ private fun BarraNavegacion(actual: String?, ir: (String) -> Unit, hojaAbierta: 
                     unselectedIconColor = c.apagado, unselectedTextColor = c.apagado,
                 ),
             )
+        }
+    }
+}
+
+/** Cápsula de Cristal: ícono 22 dp, etiqueta 11 sp y "gota" de vidrio solo detrás del ícono activo; el + de 46 dp no sobresale. */
+@Composable
+private fun CapsulaNavegacion(
+    actual: String?, ir: (String) -> Unit, agregar: () -> Unit,
+    toque: MutableInteractionSource, escala: Float, giro: Float, tamEtiquetaSp: Float, desc: String,
+) {
+    val c = LocalColores.current
+    Row(
+        Modifier.navigationBarsPadding().padding(start = Espacio.l, end = Espacio.l, bottom = Espacio.m)
+            .superficie(c, RoundedCornerShape(32.dp)).fillMaxWidth().height(64.dp).padding(horizontal = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        destinos.forEachIndexed { i, d ->
+            if (i == 2) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(46.dp).graphicsLayer { scaleX = escala; scaleY = escala }
+                        .superficie(c, CircleShape, c.marcador.copy(alpha = 0.9f))
+                        .clickable(toque, ripple(), role = Role.Button, onClick = agregar)
+                        .semantics { contentDescription = desc },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Add, null, tint = c.sobreMarcador, modifier = Modifier.size(24.dp).rotate(giro)) }
+            }
+            val sel = actual == d.ruta
+            val gota by animateColorAsState(if (sel) c.seleccion else Color.Transparent, tween(Movimiento.corto), label = "gota")
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Espacio.radioM))
+                    .selectable(selected = sel, role = Role.Tab) { ir(d.ruta) },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Box(Modifier.size(width = 48.dp, height = 30.dp).clip(CircleShape).background(gota), contentAlignment = Alignment.Center) {
+                    Icon(d.icono, null, tint = if (sel) c.marcador else c.apagado, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(d.etiqueta), maxLines = 1, softWrap = false,
+                    style = Texto.etiqueta.copy(fontSize = tamEtiquetaSp.sp), color = if (sel) c.tinta else c.apagado,
+                )
+            }
         }
     }
 }

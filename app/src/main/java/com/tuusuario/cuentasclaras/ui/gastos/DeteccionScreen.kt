@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.datos.preferencias.Preferencias
 import com.tuusuario.cuentasclaras.datos.repositorio.Repositorio
 import com.tuusuario.cuentasclaras.ui.componentes.coloresSwitch
@@ -122,7 +123,7 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
             item { CampoTexto(stringResource(R.string.buscar_app), buscar, { buscar = it.take(30) }) }
             items(apps.filter { buscar.isBlank() || it.nombre.contains(buscar, ignoreCase = true) }, key = { it.paquete }) { app ->
                 val regla = elegidos[app.paquete]
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.superficie)) {
+                Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))) {
                     Row(
                         Modifier.fillMaxWidth().toggleable(regla != null, role = Role.Checkbox) { vm.elegir(app.paquete, app.nombre, it) }
                             .heightIn(min = 52.dp).padding(horizontal = Espacio.m),

@@ -48,6 +48,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import com.tuusuario.cuentasclaras.dominio.Dinero
 import com.tuusuario.cuentasclaras.dominio.gastos.LectorTicket
 import com.tuusuario.cuentasclaras.ui.tema.Espacio
@@ -88,7 +89,7 @@ fun TicketScreen(usar: (LectorTicket.Lectura) -> Unit, aMano: () -> Unit, cerrar
                 when {
                     negado -> Aviso(stringResource(R.string.camara_negada), stringResource(R.string.escribir_a_mano), aMano)
                     l != null -> Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioL)).background(c.superficie).padding(Espacio.l),
+                        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioL)).padding(Espacio.l),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -107,7 +108,7 @@ fun TicketScreen(usar: (LectorTicket.Lectura) -> Unit, aMano: () -> Unit, cerrar
 @Composable
 private fun Aviso(texto: String, boton: String, accion: () -> Unit) {
     val c = LocalColores.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioL)).background(c.superficie).padding(Espacio.l)) {
+    Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioL)).padding(Espacio.l)) {
         Text(texto, style = Texto.normal, color = c.tinta)
         TextButton(accion) { Text(boton, color = c.tinta) }
     }

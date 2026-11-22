@@ -38,6 +38,7 @@ class AjustesViewModel @Inject constructor(
     val trabajando = MutableStateFlow(false)
 
     fun tema(t: Tema) = viewModelScope.launch { prefs.tema(t) }
+    fun estilo(e: com.tuusuario.cuentasclaras.dominio.modelo.Estilo) = viewModelScope.launch { prefs.estilo(e) }
     fun minutoAviso(m: Int) = viewModelScope.launch { prefs.minutoAviso(m); planificador.programar(m, reemplazar = true) }
     fun diasAvisoMeses(d: Int) = viewModelScope.launch { prefs.diasAvisoMeses(d) }
     fun resumenSemanal(b: Boolean) = viewModelScope.launch { prefs.resumenSemanal(b) }
@@ -51,6 +52,7 @@ class AjustesViewModel @Inject constructor(
         data object SinConexion : EstadoBusqueda
         data class Nueva(val v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) : EstadoBusqueda
     }
+    fun verConsejos() = viewModelScope.launch { prefs.reiniciarConsejos(); aviso(R.string.ver_consejos_desc) }
     fun buscarActualizaciones(b: Boolean) = viewModelScope.launch { prefs.buscarActualizaciones(b); actualizaciones.programar(b) }
     fun buscarAhora() = viewModelScope.launch {
         busqueda.value = EstadoBusqueda.Buscando

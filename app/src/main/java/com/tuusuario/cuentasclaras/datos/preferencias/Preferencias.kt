@@ -36,6 +36,8 @@ data class Ajustes(
     val versionDisponible: String = "",
     val apkDisponible: String = "",
     val limitesAvisados: Set<String> = emptySet(),
+    val consejosVistos: Set<String> = emptySet(),
+    val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
 @Singleton
@@ -57,6 +59,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val versionDisponible = stringPreferencesKey("version_disponible")
         val apkDisponible = stringPreferencesKey("apk_disponible")
         val limitesAvisados = stringSetPreferencesKey("limites_avisados")
+        val consejosVistos = stringSetPreferencesKey("consejos_vistos")
+        val estilo = stringPreferencesKey("estilo")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -76,6 +80,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             versionDisponible = p[K.versionDisponible] ?: "",
             apkDisponible = p[K.apkDisponible] ?: "",
             limitesAvisados = p[K.limitesAvisados] ?: emptySet(),
+            consejosVistos = p[K.consejosVistos] ?: emptySet(),
+            estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
     }
 
@@ -97,6 +103,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun versionAvisada(v: String) = poner(K.versionAvisada, v)
     suspend fun versionDisponible(version: String, apk: String) { context.ajustes.edit { it[K.versionDisponible] = version; it[K.apkDisponible] = apk } }
     suspend fun limitesAvisados(s: Set<String>) = poner(K.limitesAvisados, s)
+    suspend fun consejoVisto(clave: String) { context.ajustes.edit { it[K.consejosVistos] = (it[K.consejosVistos] ?: emptySet()) + clave } }
+    suspend fun reiniciarConsejos() = poner(K.consejosVistos, emptySet())
+    suspend fun estilo(e: com.tuusuario.cuentasclaras.dominio.modelo.Estilo) = poner(K.estilo, e.name)
 
     /** Devuelve true solo la primera vez que se pide para ese día (evita resumen semanal doble). */
     suspend fun marcarResumen(dia: Long): Boolean {

@@ -1,5 +1,6 @@
 package com.tuusuario.cuentasclaras
 
+import dev.chrisbanes.haze.hazeSource
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -102,11 +103,21 @@ class MainActivity : FragmentActivity() {
         setContent {
             val ajustes by prefs.ajustes.collectAsState(initial = null)
             val a = ajustes
-            TemaCuentasClaras(a?.tema ?: Tema.AUTOMATICO) {
+            // Íconos de la barra de estado según el tema elegido en la app, no solo el del teléfono
+            val oscuro = when (a?.tema ?: Tema.AUTOMATICO) { Tema.CLARO -> false; Tema.OSCURO -> true; Tema.AUTOMATICO -> androidx.compose.foundation.isSystemInDarkTheme() }
+            androidx.compose.runtime.SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !oscuro; isAppearanceLightNavigationBars = !oscuro
+                }
+            }
+            TemaCuentasClaras(a?.tema ?: Tema.AUTOMATICO, a?.estilo ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO) {
                 val alcance = rememberCoroutineScope()
                 val tapada = a == null || (a.bloqueo && bloqueada)
+                // 1.8.1: el fondo es la fuente del desenfoque; las superficies de vidrio lo difuminan
+                val haze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
                 Box(Modifier.fillMaxSize().background(LocalColores.current.fondo)) {
-                    if (a != null && desbloqueadaAlgunaVez) {
+                    com.tuusuario.cuentasclaras.ui.tema.FondoApp(Modifier.fillMaxSize().hazeSource(haze))
+                    if (a != null && desbloqueadaAlgunaVez) androidx.compose.runtime.CompositionLocalProvider(com.tuusuario.cuentasclaras.ui.tema.LocalHaze provides haze) {
                         Box(if (tapada) Modifier.clearAndSetSemantics {} else Modifier) {
                             if (a.versionLegalAceptada < VERSION_LEGAL) {
                                 Bienvenida(soloLegal = a.bienvenidaVista) { alcance.launch { prefs.aceptarLegal(VERSION_LEGAL); prefs.bienvenidaVista() } }

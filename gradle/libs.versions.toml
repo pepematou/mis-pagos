@@ -18,6 +18,8 @@ activity = "1.11.0"
 lifecycle = "2.9.4"
 coreKtx = "1.17.0"
 junit = "4.13.2"
+# 1.8.1: desenfoque real para el estilo Cristal (1.7+ exige Compose 1.12)
+haze = "1.6.10"
 coroutines = "1.10.2"
 robolectric = "4.16"
 androidxTestCore = "1.7.0"
@@ -26,6 +28,7 @@ camerax = "1.4.2"
 mlkitTexto = "16.0.1"
 
 [libraries]
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
