@@ -212,6 +212,19 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         publicar(ID_ACTUALIZACION, b)
     }
 
+    /** 1.8.2: Android no dejó instalar desde la app; se ofrece la página de la versión. */
+    fun actualizacionFallida(bloqueada: Boolean) {
+        val pagina = "https://github.com/${com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.REPO}/releases/latest"
+        val abrirPagina = PendingIntent.getActivity(ctx, ID_ACTUALIZACION + 1, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pagina)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = base(CANAL_ACTUALIZACIONES).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentTitle(r.getString(R.string.notif_actualizacion_fallo))
+            .setContentText(r.getString(if (bloqueada) R.string.notif_actualizacion_bloqueada else R.string.notif_actualizacion_fallo_texto))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(r.getString(if (bloqueada) R.string.notif_actualizacion_bloqueada else R.string.notif_actualizacion_fallo_texto)))
+            .setContentIntent(abrirPagina)
+        publicar(ID_ACTUALIZACION + 1, b)
+    }
+
     // Ids de suscripciones (día × 2) y de meses (desde 1,000,000) no se cruzan; el +1 queda libre para "Ver detalle"
 
     companion object {

@@ -366,6 +366,9 @@
     <string name="notif_limite_texto">Llevas %1$s de %2$s este mes</string>
     <string name="notif_actualizacion_titulo">Hay una versión nueva de Mis Pagos (%1$s)</string>
     <string name="notif_actualizacion_texto">Toca para actualizar. Tus datos se conservan.</string>
+    <string name="notif_actualizacion_fallo">No se pudo instalar la actualización</string>
+    <string name="notif_actualizacion_bloqueada">Android (Play Protect) no dejó instalarla desde la app. Toca para bajarla desde el navegador e instalarla encima.</string>
+    <string name="notif_actualizacion_fallo_texto">Toca para bajarla desde el navegador e instalarla encima. Tus datos se conservan.</string>
     <string name="version_lista">Mis Pagos %1$s está lista</string>
     <string name="version_lista_desc">Se instala encima y tus datos se conservan.</string>
     <string name="actualizar">Actualizar</string>

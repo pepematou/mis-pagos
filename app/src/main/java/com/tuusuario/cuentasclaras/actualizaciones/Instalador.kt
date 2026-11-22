@@ -121,13 +121,25 @@ class Instalador @Inject constructor(@ApplicationContext private val ctx: Contex
     }
 }
 
-/** Respuesta de PackageInstaller: si Android pide confirmar, se abre su pantalla. No exportado. */
+/**
+ * Respuesta de PackageInstaller: si Android pide confirmar, se abre su pantalla. No exportado.
+ * 1.8.2: si Android la rechaza (por ejemplo Play Protect) o falla, se avisa con la opción de bajarla desde el navegador.
+ */
+@dagger.hilt.android.AndroidEntryPoint
 class ResultadoInstalacion : BroadcastReceiver() {
+    @javax.inject.Inject lateinit var notificador: com.tuusuario.cuentasclaras.avisos.Notificador
+
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirmar = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
-            context.startActivity(confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        when (val estado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirmar = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
+                context.startActivity(confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            PackageInstaller.STATUS_SUCCESS -> Unit
+            // El usuario tocó "Cancelar" en la pantalla del sistema: no es un error
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
+            else -> notificador.actualizacionFallida(bloqueada = estado == PackageInstaller.STATUS_FAILURE_BLOCKED)
         }
     }
 }

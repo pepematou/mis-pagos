@@ -105,6 +105,35 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
         }
         if (!e.cargado) return@LazyColumn
         // 1.8: con ingresos anotados ya hay algo que mostrar ("te quedan")
+        // 1.8: versión nueva lista para instalar desde aquí (1.8.2: también con la app vacía)
+        if (e.versionDisponible.isNotEmpty()) item(key = "actualizar") {
+            val avance by vm.avance.collectAsStateWithLifecycle()
+            val pagina = "https://github.com/${com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.REPO}/releases/latest"
+            val navegador = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pagina))) }; Unit }
+            Column2(Modifier.animateItem()) {
+                TarjetaAviso(
+                    stringResource(R.string.version_lista, e.versionDisponible),
+                    avance?.let { stringResource(R.string.descargando_n, it) } ?: stringResource(R.string.version_lista_desc), null,
+                    accion = if (avance != null) null else if (e.apkDisponible.isEmpty()) stringResource(R.string.abrir_navegador) to navegador else stringResource(R.string.actualizar) to {
+                        vm.actualizar(e.apkDisponible) { res ->
+                            when (res) {
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FaltaPermiso -> {
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.permitir_instalar), android.widget.Toast.LENGTH_LONG).show()
+                                    runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}"))) }
+                                }
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta ->
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.firma_distinta), android.widget.Toast.LENGTH_LONG).show()
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> {
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.error_actualizar), android.widget.Toast.LENGTH_LONG).show()
+                                    navegador()
+                                }
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
+                            }
+                        }
+                    },
+                )
+            }
+        }
         if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty() && e.queda == null) {
             item { EstadoVacio(stringResource(R.string.vacio_inicio), stringResource(R.string.agregar_suscripcion), agregar) }
             return@LazyColumn
@@ -163,35 +192,6 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 Column2(Modifier.animateItem()) {
                     TarjetaAviso(stringResource(k.titulo), stringResource(k.texto), null, accion = stringResource(R.string.entendido) to { vm.consejoVisto(k) }, accionCompacta = true)
                 }
-            }
-        }
-        // 1.8: versión nueva lista para instalar desde aquí
-        if (e.versionDisponible.isNotEmpty()) item(key = "actualizar") {
-            val avance by vm.avance.collectAsStateWithLifecycle()
-            val pagina = "https://github.com/${com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.REPO}/releases/latest"
-            val navegador = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pagina))) }; Unit }
-            Column2(Modifier.animateItem()) {
-                TarjetaAviso(
-                    stringResource(R.string.version_lista, e.versionDisponible),
-                    avance?.let { stringResource(R.string.descargando_n, it) } ?: stringResource(R.string.version_lista_desc), null,
-                    accion = if (avance != null) null else if (e.apkDisponible.isEmpty()) stringResource(R.string.abrir_navegador) to navegador else stringResource(R.string.actualizar) to {
-                        vm.actualizar(e.apkDisponible) { res ->
-                            when (res) {
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FaltaPermiso -> {
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.permitir_instalar), android.widget.Toast.LENGTH_LONG).show()
-                                    runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}"))) }
-                                }
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta ->
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.firma_distinta), android.widget.Toast.LENGTH_LONG).show()
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> {
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.error_actualizar), android.widget.Toast.LENGTH_LONG).show()
-                                    navegador()
-                                }
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
-                            }
-                        }
-                    },
-                )
             }
         }
         if (!notificaciones) item(key = "notificaciones") {

@@ -1,4 +1,4 @@
-# Mis Pagos 1.8.1
+# Mis Pagos 1.8.2
 
 App Android nativa de uso personal y familiar, construida a partir de `../cuentas-claras-requerimientos.md`:
 
@@ -14,6 +14,7 @@ App Android nativa de uso personal y familiar, construida a partir de `../cuenta
 - **1.7:** la app avisa cuando hay versión nueva. Una vez al día pregunta a GitHub por la última release (no envía datos; se apaga en Ajustes › Actualizaciones). Es lo único que usa internet; la telemetría de ML Kit está desactivada.
 - **1.8:** "Actualizar" desde Inicio (baja el APK de la release, verifica que tenga la misma firma y abre el instalador; permiso `REQUEST_INSTALL_PACKAGES`). Widget de pantalla de inicio (sin montos si el bloqueo está activo). Ingresos y "lo que te queda" en Inicio y Resumen. Límite mensual por categoría con barras en Gastos y aviso al 80 % y al pasarlo.
 - **1.8.1:** más fácil de descubrir (atajos en Inicio, menú ⋮ en cada cobro, consejos de primera vez, grupo "Tu dinero" en Ajustes). Estilo **Cristal** tipo Liquid Glass en Ajustes › Apariencia: fondo de colores que se mueve despacio, vidrio con desenfoque real (librería Haze 1.6.10) y barra flotante. `ContrasteCristalTest` asegura 4.5:1 del texto sobre el vidrio y sobre el fondo.
+- **1.8.2:** la tarjeta "Actualizar" aparece aunque la app esté vacía, y si Android (Play Protect) no deja instalar desde la app, llega un aviso para bajarla desde el navegador.
 
 ## Abrir en Android Studio y sacar el APK firmado
 
