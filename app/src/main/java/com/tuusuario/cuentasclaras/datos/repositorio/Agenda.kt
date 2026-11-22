@@ -62,6 +62,7 @@ data class Agenda(
     val ajustes: List<AjusteEfectivo> = emptyList(),
     val reglas: List<ReglaBanco> = emptyList(),
     val periodos: List<PeriodoTarjeta> = emptyList(),
+    val ingresos: List<com.tuusuario.cuentasclaras.datos.local.Ingreso> = emptyList(),
 ) {
     private val subPorId = suscripciones.associateBy { it.id }
     private val compraPorId = compras.associateBy { it.id }
@@ -221,6 +222,36 @@ data class Agenda(
     /** Cuenta como gasto del día: confirmado, compra o cargo, y no ligado a un cobro programado (RN-14). */
     fun esGastoDelDia(g: Gasto) = g.estado == EstadoGasto.CONFIRMADO && g.cobroId == null &&
         (g.tipo == TipoMovimiento.COMPRA || g.tipo == TipoMovimiento.CARGO_RECURRENTE)
+
+    // ---------- 1.8: lo que te queda y límites por categoría ----------
+
+    data class Queda(val ingresos: Long, val pagos: Long, val gastos: Long) { val queda get() = ingresos - pagos - gastos }
+
+    /** Ingresos del mes (semanal × 52/12, quincenal × 2) menos cobros del mes y gastos del día confirmados. null si no hay ingresos. */
+    fun queda(hoy: LocalDate): Queda? {
+        if (ingresos.isEmpty()) return null
+        return Queda(ingresos.sumOf { it.frecuencia.mensualDe(it.montoCentavos) }, totalDelMes(hoy).totalCentavos, resumenGastos(hoy).totalMes)
+    }
+
+    data class UsoLimite(val categoria: Categoria, val gastado: Long, val limite: Long) {
+        val fraccion get() = gastado / limite.toFloat()
+    }
+
+    /** Por cada categoría con límite: cobros del mes de sus suscripciones y compras más sus gastos del día confirmados. */
+    fun usoCategorias(hoy: LocalDate): List<UsoLimite> {
+        val conLimite = categorias.filter { it.limiteCentavos != null }
+        if (conLimite.isEmpty()) return emptyList()
+        val inicio = hoy.withDayOfMonth(1)
+        val fin = hoy.with(TemporalAdjusters.lastDayOfMonth())
+        val porCat = mutableMapOf<Long, Long>()
+        cobrosEntre(inicio, fin).forEach { c ->
+            val cat = c.suscripcionId?.let { subPorId[it]?.categoriaId } ?: c.compraId?.let { compraPorId[it]?.categoriaId } ?: return@forEach
+            porCat.merge(cat, c.montoCentavos, Long::plus)
+        }
+        gastos.filter { esGastoDelDia(it) && it.categoriaId != null && !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(fin) }
+            .forEach { porCat.merge(it.categoriaId!!, it.montoCentavos, Long::plus) }
+        return conLimite.map { UsoLimite(it, porCat[it.id] ?: 0, it.limiteCentavos!!) }.sortedByDescending { it.fraccion }
+    }
 
     data class ResumenGastos(val totalMes: Long, val mesAnteriorMismoDia: Long, val efectivo: Long)
 

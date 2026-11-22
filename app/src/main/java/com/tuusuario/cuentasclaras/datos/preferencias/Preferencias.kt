@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.tuusuario.cuentasclaras.dominio.modelo.Tema
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,6 +33,9 @@ data class Ajustes(
     // 1.7: revisar en GitHub si hay versión nueva; se puede apagar
     val buscarActualizaciones: Boolean = true,
     val versionAvisada: String = "",
+    val versionDisponible: String = "",
+    val apkDisponible: String = "",
+    val limitesAvisados: Set<String> = emptySet(),
 )
 
 @Singleton
@@ -50,6 +54,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val ultimaLectura = longPreferencesKey("ultima_lectura")
         val buscarActualizaciones = booleanPreferencesKey("buscar_actualizaciones")
         val versionAvisada = stringPreferencesKey("version_avisada")
+        val versionDisponible = stringPreferencesKey("version_disponible")
+        val apkDisponible = stringPreferencesKey("apk_disponible")
+        val limitesAvisados = stringSetPreferencesKey("limites_avisados")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -66,6 +73,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             ultimaLectura = p[K.ultimaLectura] ?: 0,
             buscarActualizaciones = p[K.buscarActualizaciones] ?: true,
             versionAvisada = p[K.versionAvisada] ?: "",
+            versionDisponible = p[K.versionDisponible] ?: "",
+            apkDisponible = p[K.apkDisponible] ?: "",
+            limitesAvisados = p[K.limitesAvisados] ?: emptySet(),
         )
     }
 
@@ -85,6 +95,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun ultimaLectura(millis: Long) = poner(K.ultimaLectura, millis)
     suspend fun buscarActualizaciones(b: Boolean) = poner(K.buscarActualizaciones, b)
     suspend fun versionAvisada(v: String) = poner(K.versionAvisada, v)
+    suspend fun versionDisponible(version: String, apk: String) { context.ajustes.edit { it[K.versionDisponible] = version; it[K.apkDisponible] = apk } }
+    suspend fun limitesAvisados(s: Set<String>) = poner(K.limitesAvisados, s)
 
     /** Devuelve true solo la primera vez que se pide para ese día (evita resumen semanal doble). */
     suspend fun marcarResumen(dia: Long): Boolean {

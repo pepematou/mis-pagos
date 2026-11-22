@@ -4,6 +4,8 @@ import com.tuusuario.cuentasclaras.dominio.fechas.ReglaPago
 import androidx.room.withTransaction
 import com.tuusuario.cuentasclaras.datos.local.BaseDatos
 import com.tuusuario.cuentasclaras.datos.local.AvisoIgnorado
+import com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia
+import com.tuusuario.cuentasclaras.datos.local.Ingreso
 import com.tuusuario.cuentasclaras.datos.local.PeriodoTarjeta
 import com.tuusuario.cuentasclaras.datos.local.AjusteEfectivo
 import com.tuusuario.cuentasclaras.datos.local.CambioPrecio
@@ -50,12 +52,12 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     val agenda: Flow<Agenda> = combine(
         dao.suscripciones(), dao.compras(), dao.cobros(), dao.metodos(),
         combine(dao.categorias(), dao.cambios(), dao.gastos(), dao.ajustes(), dao.reglas()) { cat, cam, g, a, r -> Agenda(categorias = cat, cambios = cam, gastos = g, ajustes = a, reglas = r) },
-        dao.periodos(),
+        dao.periodos(), dao.ingresos(),
     ) { arr ->
         @Suppress("UNCHECKED_CAST")
         (arr[4] as Agenda).copy(
             suscripciones = arr[0] as List<Suscripcion>, compras = arr[1] as List<CompraMeses>, cobros = arr[2] as List<Cobro>,
-            metodos = arr[3] as List<MetodoPago>, periodos = arr[5] as List<PeriodoTarjeta>,
+            metodos = arr[3] as List<MetodoPago>, periodos = arr[5] as List<PeriodoTarjeta>, ingresos = arr[6] as List<Ingreso>,
         )
     }
 
@@ -289,6 +291,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
 
     suspend fun guardarCategoria(c: Categoria): Long {
         require(c.nombre.isNotBlank() && c.nombre.length <= MAX_NOMBRE) { "nombre" }
+        require(c.limiteCentavos == null || c.limiteCentavos in 1..Dinero.MAXIMO) { "límite" }
         return dao.guardarCategoria(c.copy(nombre = c.nombre.trim()))
     }
 
@@ -305,6 +308,17 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         dao.borrarCategoria(c)
     }
 
+    // ---------- Ingresos (1.8) ----------
+
+    suspend fun guardarIngreso(i: Ingreso): Long {
+        require(i.nombre.isNotBlank() && i.nombre.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(i.nombre) == null) { "nombre" }
+        require(i.montoCentavos in 1..Dinero.MAXIMO) { "monto" }
+        require(i.frecuencia in FRECUENCIAS_INGRESO) { "frecuencia" }
+        return dao.guardarIngreso(i)
+    }
+
+    suspend fun borrarIngreso(i: Ingreso) = dao.borrarIngreso(i)
+
     // ---------- Respaldo ----------
 
     suspend fun exportar(): Respaldo = db.withTransaction {
@@ -312,7 +326,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             exportadoEn = ahora(),
             categorias = dao.categoriasLista(), metodos = dao.metodosLista(), suscripciones = dao.suscripcionesLista(),
             compras = dao.comprasLista(), cobros = dao.cobrosLista(), cambios = dao.cambiosLista(),
-            gastos = dao.gastosLista(), reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(),
+            gastos = dao.gastosLista(), reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
         )
     }
 
@@ -328,10 +342,11 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         dao.insertarGastos(r.gastos); dao.insertarReglas(r.reglas); dao.insertarAprendidas(r.aprendidas); dao.insertarAjustes(r.ajustes)
         r.periodos.forEach { dao.guardarPeriodo(it) }
         r.ignorados.forEach { dao.ignorar(it) }
+        dao.insertarIngresos(r.ingresos)
     }
 
     private suspend fun vaciar() {
-        dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
+        dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
         dao.vaciarCobros(); dao.vaciarCambios(); dao.vaciarSuscripciones(); dao.vaciarCompras(); dao.vaciarMetodos(); dao.vaciarCategorias()
     }
 
@@ -489,5 +504,6 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     companion object {
         const val MAX_NOMBRE = 40
         const val MAX_NOTAS = 500
+        val FRECUENCIAS_INGRESO = setOf(Frecuencia.SEMANAL, Frecuencia.QUINCENAL, Frecuencia.MENSUAL)
     }
 }

@@ -25,6 +25,7 @@ class DetectorNotificaciones : NotificationListenerService() {
     @Inject lateinit var repo: Repositorio
     @Inject lateinit var prefs: Preferencias
     @Inject lateinit var notificador: Notificador
+    @Inject lateinit var limites: com.tuusuario.cuentasclaras.avisos.RevisorLimites
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var elegidos: Set<String> = emptySet()
@@ -52,7 +53,7 @@ class DetectorNotificaciones : NotificationListenerService() {
         alcance.launch {
             prefs.ultimaLectura(System.currentTimeMillis())
             val g = repo.registrarDeteccion(paquete, texto) ?: return@launch
-            if (g.estado != EstadoGasto.CONFIRMADO) notificador.gastoDetectado(g, repo.agenda)
+            if (g.estado != EstadoGasto.CONFIRMADO) notificador.gastoDetectado(g, repo.agenda) else runCatching { limites.revisar() }
         }
     }
 

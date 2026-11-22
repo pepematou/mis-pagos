@@ -72,4 +72,14 @@ class MigracionTest {
         val db = ayudante.runMigrationsAndValidate("prueba6", 6, true, BaseDatos.MIGRACION_5_6)
         db.query("SELECT COUNT(*) FROM aviso_ignorado").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
     }
+
+    @Test fun de6a7AgregaIngresosYLimite() {
+        ayudante.createDatabase("prueba7", 6).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Otros', '#687089', 1)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba7", 7, true, BaseDatos.MIGRACION_6_7)
+        db.query("SELECT nombre, limite_centavos FROM categoria").use { it.moveToFirst(); assertEquals("Otros", it.getString(0)); assertTrue(it.isNull(1)) }
+        db.query("SELECT COUNT(*) FROM ingreso").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
 }

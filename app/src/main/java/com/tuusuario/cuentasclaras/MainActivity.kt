@@ -66,6 +66,8 @@ class MainActivity : FragmentActivity() {
     private val observadorProceso = object : DefaultLifecycleObserver {
         // Se marca al instante con el valor en memoria: volver rápido a la app no se salta el bloqueo
         override fun onStop(owner: LifecycleOwner) {
+            // 1.8: al salir de la app el widget refleja lo que se acaba de capturar
+            com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(this@MainActivity)
             // En API 26-29 el PIN del sistema es otra app y su ON_STOP llega tarde, justo después de desbloquear
             if (bloqueoActivo && System.currentTimeMillis() - ultimoDesbloqueo > 2_000) bloqueada = true
         }

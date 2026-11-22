@@ -19,7 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Una versión publicada en GitHub: "1.7.1" y la página de la release. */
-data class VersionNueva(val version: String, val enlace: String)
+data class VersionNueva(val version: String, val enlace: String, val apk: String? = null)
 
 /**
  * 1.7: lo ÚNICO que la app hace con internet. Pregunta a GitHub cuál es la última release del repositorio público.
@@ -54,12 +54,19 @@ class Actualizaciones @Inject constructor(@ApplicationContext private val ctx: C
     }
 
     @Serializable
-    private data class Release(@SerialName("tag_name") val etiqueta: String, @SerialName("html_url") val enlace: String, val draft: Boolean = false, val prerelease: Boolean = false)
+    private data class Archivo(val name: String = "", @SerialName("browser_download_url") val url: String = "")
+
+    @Serializable
+    private data class Release(
+        @SerialName("tag_name") val etiqueta: String, @SerialName("html_url") val enlace: String,
+        val draft: Boolean = false, val prerelease: Boolean = false, val assets: List<Archivo> = emptyList(),
+    )
 
     companion object {
         const val REPO = "pepematou/mis-pagos"
         private const val API = "https://api.github.com/repos/$REPO/releases/latest"
         private const val PAGINA = "https://github.com/$REPO/"
+        const val DESCARGAS = "https://github.com/$REPO/releases/download/"
         private const val NOMBRE = "buscar_actualizaciones"
         private const val LIMITE = 256 * 1024
         private val json = Json { ignoreUnknownKeys = true }
@@ -69,7 +76,9 @@ class Actualizaciones @Inject constructor(@ApplicationContext private val ctx: C
         fun leer(texto: String): VersionNueva? {
             val r = runCatching { json.decodeFromString(Release.serializer(), texto) }.getOrNull() ?: return null
             if (r.draft || r.prerelease || !r.enlace.startsWith(PAGINA) || NUMEROS.matchEntire(r.etiqueta) == null) return null
-            return VersionNueva(r.etiqueta.removePrefix("v"), r.enlace)
+            // 1.8: el APK solo se acepta si se descarga del propio repositorio
+            val apk = r.assets.firstOrNull { it.name.endsWith(".apk") && it.url.startsWith(DESCARGAS) }?.url
+            return VersionNueva(r.etiqueta.removePrefix("v"), r.enlace, apk)
         }
 
         /** "1.10.0" es más nueva que "1.9.9"; se compara número por número. Una etiqueta rara nunca es más nueva. */

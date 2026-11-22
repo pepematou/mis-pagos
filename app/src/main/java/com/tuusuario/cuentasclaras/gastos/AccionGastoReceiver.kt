@@ -16,6 +16,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class AccionGastoReceiver : BroadcastReceiver() {
     @Inject lateinit var repo: Repositorio
+    @Inject lateinit var limites: com.tuusuario.cuentasclaras.avisos.RevisorLimites
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACCION_REGISTRAR) return
@@ -25,6 +26,7 @@ class AccionGastoReceiver : BroadcastReceiver() {
             try {
                 repo.confirmarGasto(id)
                 NotificationManagerCompat.from(context).cancel(idNotificacion(id))
+                runCatching { limites.revisar() }
             } finally { pendiente.finish() }
         }
     }

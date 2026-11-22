@@ -61,6 +61,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.Tarjeta
+import com.tuusuario.cuentasclaras.ui.componentes.BarraLimite
 import com.tuusuario.cuentasclaras.datos.local.Gasto
 import com.tuusuario.cuentasclaras.datos.preferencias.Ajustes
 import com.tuusuario.cuentasclaras.datos.preferencias.Preferencias
@@ -164,6 +166,14 @@ fun GastosScreen(
             val meses = ag.cobros.filter { it.compraMesesId != null && YearMonth.from(it.fecha) == mes }.sumOf { it.montoCentavos }
             val activas = ag.compras.count { it.estado == EstadoCompra.ACTIVA }
             EnlaceMeses(meses, activas, abrirMeses)
+        }
+        // 1.8: límites por categoría (se ponen en Ajustes › Categorías)
+        val usos = ag.usoCategorias(hoy)
+        if (usos.isNotEmpty()) item(key = "limites") {
+            Tarjeta(Modifier.padding(horizontal = Espacio.l)) {
+                Text(stringResource(R.string.limites_del_mes), style = Texto.subtitulo, color = c.tinta)
+                usos.forEach { BarraLimite(it.categoria.nombre, it.gastado, it.limite) }
+            }
         }
         item { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
 

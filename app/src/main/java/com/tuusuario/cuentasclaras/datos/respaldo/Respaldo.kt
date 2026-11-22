@@ -41,6 +41,8 @@ data class Respaldo(
     val periodos: List<PeriodoTarjeta> = emptyList(),
     // 1.6: avisos que el usuario enseñó a ignorar; vacío en respaldos anteriores
     val ignorados: List<AvisoIgnorado> = emptyList(),
+    // 1.8
+    val ingresos: List<com.tuusuario.cuentasclaras.datos.local.Ingreso> = emptyList(),
 ) {
     fun aJson(): ByteArray = json.encodeToString(serializer(), this).toByteArray()
 
@@ -65,7 +67,7 @@ data class Respaldo(
         ok(idsCat.size == categorias.size && idsMet.size == metodos.size && idsSub.size == suscripciones.size && idsCom.size == compras.size, "ids repetidos")
         ok(cobros.map { it.id }.toSet().size == cobros.size, "ids repetidos")
 
-        categorias.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && COLOR.matches(it.colorHex), "categoría") }
+        categorias.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && COLOR.matches(it.colorHex) && (it.limiteCentavos == null || monto(it.limiteCentavos)), "categoría") }
         metodos.forEach {
             ok(ValidadorTarjeta.errorAlias(it.alias) == null && ValidadorTarjeta.errorUltimos4(it.ultimos4.orEmpty()) == null, "tarjeta")
             ok(it.diaCorte == null || it.diaCorte in 1..31, "tarjeta"); ok(it.diaLimitePago == null || it.diaLimitePago in 1..31, "tarjeta")
@@ -111,12 +113,14 @@ data class Respaldo(
         periodos.forEach { ok(it.metodoId in idsMet && fecha(it.fechaLimite), "pago de tarjeta") }
         ok(ignorados.size <= MAX_ELEMENTOS * 10 && ignorados.toSet().size == ignorados.size, "avisos ignorados")
         ignorados.forEach { ok(PAQUETE.matches(it.paqueteApp) && it.plantilla.length in 1..500, "aviso ignorado") }
+        ok(ingresos.size <= MAX_ELEMENTOS && ingresos.map { it.id }.toSet().size == ingresos.size, "ingresos")
+        ingresos.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.montoCentavos) && it.frecuencia in Repositorio.FRECUENCIAS_INGRESO, "ingreso") }
         ajustes.forEach { ok(Math.abs(it.montoCentavos) <= Dinero.MAXIMO && fecha(it.fecha.toLocalDate()) && texto(it.motivo, Repositorio.MAX_NOMBRE), "ajuste") }
     }
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 5
+        const val VERSION = 6
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

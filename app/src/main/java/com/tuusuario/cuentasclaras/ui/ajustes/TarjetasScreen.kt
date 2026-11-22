@@ -57,6 +57,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.componentes.CampoMonto
+import com.tuusuario.cuentasclaras.dominio.Dinero
+import com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia
+import com.tuusuario.cuentasclaras.datos.local.Ingreso
 import com.tuusuario.cuentasclaras.datos.local.Categoria
 import com.tuusuario.cuentasclaras.datos.local.MetodoPago
 import com.tuusuario.cuentasclaras.datos.repositorio.Agenda
@@ -263,7 +267,8 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
         Encabezado(stringResource(R.string.categorias), volver)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             items(ag.categorias, key = { it.id }) { cat ->
-                Renglon(cat.nombre, stringResource(if (cat.predeterminada) R.string.predeterminada else R.string.propia)) { editando = cat }
+                val tipo = stringResource(if (cat.predeterminada) R.string.predeterminada else R.string.propia)
+                Renglon(cat.nombre, cat.limiteCentavos?.let { tipo + " · " + stringResource(R.string.limite_n, Dinero.formatear(it, conCentavos = false)) } ?: tipo) { editando = cat }
             }
         }
         BotonPrincipal(stringResource(R.string.nueva_categoria), { editando = Categoria(nombre = "", colorHex = "#687089") }, Modifier.padding(Espacio.l))
@@ -271,6 +276,8 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
 
     editando?.let { cat ->
         var nombre by remember(cat) { mutableStateOf(cat.nombre) }
+        var limite by remember(cat) { mutableStateOf(cat.limiteCentavos?.let(Dinero::paraCampo).orEmpty()) }
+        val limiteCentavos = Dinero.leer(limite)
         val error = when {
             nombre.isBlank() -> R.string.error_nombre
             ValidadorTarjeta.errorTextoLibre(nombre) != null -> R.string.error_dato_tarjeta
@@ -282,13 +289,15 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
             text = {
                 Column {
                     CampoTexto(stringResource(R.string.nombre), nombre, { nombre = it.take(40) }, error = error?.takeIf { nombre.isNotEmpty() }?.let { stringResource(it) })
+                    CampoMonto(stringResource(R.string.limite_mes), limite, { limite = it }, null, Modifier.padding(top = Espacio.m))
+                    Text(stringResource(R.string.limite_mes_desc), style = Texto.secundario, color = LocalColores.current.apagado)
                     if (cat.id != 0L && !cat.predeterminada) TextButton({
                         if (cat.id in enUso) reasignar = cat else alcance.launch { vm.repo.borrarCategoria(cat, null) }
                         editando = null
                     }) { Text(stringResource(R.string.eliminar), color = LocalColores.current.urgente) }
                 }
             },
-            confirmButton = { TextButton({ alcance.launch { vm.repo.guardarCategoria(cat.copy(nombre = nombre)) }; editando = null }, enabled = error == null) { Text(stringResource(R.string.guardar)) } },
+            confirmButton = { TextButton({ alcance.launch { vm.repo.guardarCategoria(cat.copy(nombre = nombre, limiteCentavos = limiteCentavos?.takeIf { it > 0 })) }; editando = null }, enabled = error == null) { Text(stringResource(R.string.guardar)) } },
             dismissButton = { TextButton({ editando = null }) { Text(stringResource(R.string.cancelar)) } },
         )
     }
@@ -297,5 +306,55 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
             stringResource(R.string.reasignar_a, cat.nombre), ag.categorias.filter { it.id != cat.id }.map { it.id to it.nombre },
             { destino -> alcance.launch { vm.repo.borrarCategoria(cat, destino) } },
         ) { reasignar = null }
+    }
+}
+
+/** 1.8: lo que gana la familia, para "lo que te queda". */
+@Composable
+fun IngresosScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
+    val ag by vm.agenda.collectAsStateWithLifecycle()
+    val alcance = rememberCoroutineScope()
+    val r = LocalContext.current.resources
+    var editando by remember { mutableStateOf<Ingreso?>(null) }
+    val frecuencias = listOf(Frecuencia.SEMANAL to stringResource(R.string.semanal), Frecuencia.QUINCENAL to stringResource(R.string.quincenal), Frecuencia.MENSUAL to stringResource(R.string.mensual))
+
+    Column(Modifier.fillMaxSize()) {
+        Encabezado(stringResource(R.string.ingresos), volver)
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            item { Text(stringResource(R.string.ingresos_desc), style = Texto.secundario, color = LocalColores.current.apagado, modifier = Modifier.padding(horizontal = Espacio.l)) }
+            items(ag.ingresos, key = { it.id }) { i ->
+                Renglon(i.nombre, Dinero.formatear(i.montoCentavos) + " · " + frecuencias.first { it.first == i.frecuencia }.second.lowercase()) { editando = i }
+            }
+            if (ag.ingresos.isNotEmpty()) item {
+                val mensual = ag.ingresos.sumOf { it.frecuencia.mensualDe(it.montoCentavos) }
+                Text(stringResource(R.string.ingresos_al_mes, Dinero.formatear(mensual, conCentavos = false)), style = Texto.cuerpo, color = LocalColores.current.tinta, modifier = Modifier.padding(horizontal = Espacio.l, vertical = Espacio.s))
+            }
+        }
+        BotonPrincipal(stringResource(R.string.agregar_ingreso), { editando = Ingreso(nombre = "", montoCentavos = 0, frecuencia = Frecuencia.QUINCENAL) }, Modifier.padding(Espacio.l))
+    }
+
+    editando?.let { ing ->
+        var nombre by remember(ing) { mutableStateOf(ing.nombre) }
+        var monto by remember(ing) { mutableStateOf(if (ing.montoCentavos > 0) Dinero.paraCampo(ing.montoCentavos) else "") }
+        var frecuencia by remember(ing) { mutableStateOf(ing.frecuencia) }
+        val centavos = Dinero.leer(monto)
+        val errNombre = when { nombre.isBlank() -> R.string.error_nombre; ValidadorTarjeta.errorTextoLibre(nombre) != null -> R.string.error_dato_tarjeta; else -> null }
+        AlertDialog(
+            onDismissRequest = { editando = null },
+            title = { Text(stringResource(if (ing.id == 0L) R.string.agregar_ingreso else R.string.editar_ingreso)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+                    CampoTexto(stringResource(R.string.nombre_ingreso), nombre, { nombre = it.take(Repositorio.MAX_NOMBRE) }, error = errNombre?.takeIf { nombre.isNotEmpty() }?.let { stringResource(it) })
+                    CampoMonto(stringResource(R.string.cuanto_ganas), monto, { monto = it }, null)
+                    GrupoChips(stringResource(R.string.cada_cuando), frecuencias, frecuencia, { frecuencia = it })
+                    if (ing.id != 0L) TextButton({ alcance.launch { vm.repo.borrarIngreso(ing) }; editando = null }) { Text(stringResource(R.string.eliminar), color = LocalColores.current.urgente) }
+                }
+            },
+            confirmButton = {
+                TextButton({ alcance.launch { runCatching { vm.repo.guardarIngreso(ing.copy(nombre = nombre.trim(), montoCentavos = centavos ?: 0, frecuencia = frecuencia)) } }; editando = null },
+                    enabled = errNombre == null && centavos != null && centavos > 0) { Text(stringResource(R.string.guardar)) }
+            },
+            dismissButton = { TextButton({ editando = null }) { Text(stringResource(R.string.cancelar)) } },
+        )
     }
 }

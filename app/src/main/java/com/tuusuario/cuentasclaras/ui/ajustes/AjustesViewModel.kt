@@ -41,7 +41,7 @@ class AjustesViewModel @Inject constructor(
     fun minutoAviso(m: Int) = viewModelScope.launch { prefs.minutoAviso(m); planificador.programar(m, reemplazar = true) }
     fun diasAvisoMeses(d: Int) = viewModelScope.launch { prefs.diasAvisoMeses(d) }
     fun resumenSemanal(b: Boolean) = viewModelScope.launch { prefs.resumenSemanal(b) }
-    fun bloqueo(b: Boolean) = viewModelScope.launch { prefs.bloqueo(b) }
+    fun bloqueo(b: Boolean) = viewModelScope.launch { prefs.bloqueo(b); com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(ctx) }
 
     /** 1.7: null = todavía no se ha buscado. */
     val busqueda = MutableStateFlow<EstadoBusqueda?>(null)
@@ -61,6 +61,8 @@ class AjustesViewModel @Inject constructor(
             com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.esMasNueva(nueva.version, com.tuusuario.cuentasclaras.BuildConfig.VERSION_NAME) -> EstadoBusqueda.Nueva(nueva)
             else -> EstadoBusqueda.AlDia
         }
+        // 1.8: Inicio muestra la tarjeta "Actualizar" con esto
+        (busqueda.value as? EstadoBusqueda.Nueva)?.v?.let { prefs.versionDisponible(it.version, it.apk.orEmpty()) }
     }
 
     private fun aviso(id: Int) = mensajes.mostrar(Mensajes.Mensaje(ctx.getString(id)))

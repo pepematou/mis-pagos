@@ -110,6 +110,7 @@ object Rutas {
     const val COMPRA = "compra"
     const val TARJETAS = "tarjetas"
     const val CATEGORIAS = "categorias"
+    const val INGRESOS = "ingresos"
     const val LEGAL = "legal/{doc}"
     const val GASTOS = "gastos"
     const val GASTO = "gasto?id={id}&retiro={retiro}&monto={monto}&comercio={comercio}&fecha={fecha}&ticket={ticket}"
@@ -187,7 +188,7 @@ fun AppNavegacion(
             composable(Rutas.INICIO) {
                 InicioScreen(
                     abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
-                    agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
+                    agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
@@ -225,7 +226,7 @@ fun AppNavegacion(
             composable(Rutas.AJUSTES) {
                 AjustesScreen(
                     volver = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
-                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
+                    abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
                     abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
                 )
             }
@@ -238,6 +239,7 @@ fun AppNavegacion(
             composable(Rutas.COMPRA) { EditorCompraScreen(cerrar = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }) }
             composable(Rutas.TARJETAS) { TarjetasScreen(volver = nav::popBackStack) }
             composable(Rutas.CATEGORIAS) { CategoriasScreen(volver = nav::popBackStack) }
+            composable(Rutas.INGRESOS) { com.tuusuario.cuentasclaras.ui.ajustes.IngresosScreen(volver = nav::popBackStack) }
             composable(Rutas.LEGAL, arguments = listOf(navArgument("doc") { type = NavType.StringType })) { entrada ->
                 val doc = runCatching { Documento.valueOf(entrada.arguments?.getString("doc").orEmpty()) }.getOrDefault(Documento.PRIVACIDAD)
                 LegalScreen(doc, volver = nav::popBackStack)

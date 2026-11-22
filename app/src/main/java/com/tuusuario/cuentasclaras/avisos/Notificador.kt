@@ -193,10 +193,19 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         NotificationManagerCompat.from(ctx).notify(id, b.build())
     }
 
+    /** 1.8: canal de gastos (montos ocultos en pantalla bloqueada). Un aviso por categoría: el 100 % reemplaza al 80 %. */
+    fun avisarLimite(u: com.tuusuario.cuentasclaras.datos.repositorio.Agenda.UsoLimite, pasado: Boolean) {
+        val titulo = if (pasado) r.getString(R.string.notif_limite_pasado, u.categoria.nombre) else r.getString(R.string.notif_limite_80, u.categoria.nombre)
+        val texto = r.getString(R.string.notif_limite_texto, Dinero.formatear(u.gastado), Dinero.formatear(u.limite))
+        publicar(ID_LIMITES + u.categoria.id.toInt(), base(CANAL_GASTOS).setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setContentTitle(titulo).setContentText(texto).setContentIntent(abrir(null, ID_LIMITES + u.categoria.id.toInt())))
+    }
+
     /** 1.7: abre la página de la release en el navegador; ahí se baja el APK y se instala encima. */
     fun avisarActualizacion(v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) {
-        val abrirPagina = PendingIntent.getActivity(ctx, ID_ACTUALIZACION, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(v.enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // 1.8: con APK se abre la app (Inicio tiene "Actualizar"); sin APK, la página de la release
+        val abrirPagina = if (v.apk != null) abrir(null, ID_ACTUALIZACION) else PendingIntent.getActivity(ctx, ID_ACTUALIZACION,
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(v.enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = base(CANAL_ACTUALIZACIONES).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentTitle(r.getString(R.string.notif_actualizacion_titulo, v.version))
             .setContentText(r.getString(R.string.notif_actualizacion_texto)).setContentIntent(abrirPagina)
@@ -212,6 +221,7 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val CANAL_GASTOS = "gastos"
         const val ID_SEMANA = 7
         const val ID_ACTUALIZACION = 8
+        const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"
     }
 }

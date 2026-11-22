@@ -77,6 +77,14 @@ fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
                     stringResource(if (anual) R.string.total_anual_x else R.string.total_mensual_x, Dinero.formatear(montoAnimado(barras.sumOf { it.montoCentavos }), false)),
                     style = Texto.cuerpo, color = c.tinta,
                 )
+                // 1.8: lo que te queda (solo en la vista por mes y si hay ingresos)
+                a.queda(vm.hoy()).takeIf { !anual }?.let { q ->
+                    Text(
+                        if (q.queda >= 0) stringResource(R.string.ganas_quedan, Dinero.formatear(q.ingresos, false), Dinero.formatear(q.queda, false))
+                        else stringResource(R.string.ganas_pasas, Dinero.formatear(q.ingresos, false), Dinero.formatear(-q.queda, false)),
+                        style = Texto.cuerpo, color = if (q.queda >= 0) c.pagado else c.urgente,
+                    )
+                }
             }
         }
         items(aumentos, key = { it.cambio.id }) { av ->

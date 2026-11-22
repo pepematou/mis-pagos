@@ -18,8 +18,8 @@ android {
         applicationId = "com.tuusuario.cuentasclaras"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.7.0"
+        versionCode = 14
+        versionName = "1.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Teléfonos reales (64 y 32 bits). ML Kit y SQLCipher traen código nativo por arquitectura.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

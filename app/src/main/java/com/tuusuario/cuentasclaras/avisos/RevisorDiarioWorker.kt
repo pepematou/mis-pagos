@@ -81,6 +81,9 @@ class RevisorDiarioWorker @AssistedInject constructor(
         if (hoy.dayOfWeek == DayOfWeek.MONDAY && ajustes.resumenSemanal && prefs.marcarResumen(hoy.toEpochDay())) {
             notificador.resumenSemanal(ag.cobrosEntre(hoy, hoy.plusDays(6)))
         }
+        // 1.8: los cobros del día también cuentan para los límites; y el widget se pone al día
+        RevisorLimites(repo, prefs, notificador).revisar()
+        com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(applicationContext)
         return Result.success()
     }
 }

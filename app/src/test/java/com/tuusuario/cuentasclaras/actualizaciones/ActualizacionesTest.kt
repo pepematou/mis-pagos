@@ -86,4 +86,36 @@ class ActualizacionesTest {
         assertFalse(pregunto)
         assertEquals(0, notificaciones())
     }
+
+    @Test fun leeElApkSoloDelRepositorio() {
+        fun conApk(url: String) = """{"tag_name":"v1.8.1","html_url":"https://github.com/pepematou/mis-pagos/releases/tag/v1.8.1","assets":[{"name":"mis-pagos-1.8.1.apk","browser_download_url":"$url"}]}"""
+        assertEquals("https://github.com/pepematou/mis-pagos/releases/download/v1.8.1/mis-pagos-1.8.1.apk",
+            Actualizaciones.leer(conApk("https://github.com/pepematou/mis-pagos/releases/download/v1.8.1/mis-pagos-1.8.1.apk"))?.apk)
+        assertNull(Actualizaciones.leer(conApk("https://malo.com/mis-pagos.apk"))?.apk)
+        assertNull(Actualizaciones.leer(release("v1.8.1"))?.apk)
+    }
+
+    @Test fun firmaDistintaNoSeInstala() {
+        assertTrue(Instalador.mismaFirma(setOf("be59"), setOf("be59")))
+        assertFalse(Instalador.mismaFirma(setOf("be59"), setOf("otra")))
+        assertFalse(Instalador.mismaFirma(emptySet(), emptySet()))
+    }
+
+    @Test fun elWorkerGuardaLaVersionParaInicio() = runTest {
+        respuesta = """{"tag_name":"v99.0.0","html_url":"https://github.com/pepematou/mis-pagos/releases/tag/v99.0.0","assets":[{"name":"a.apk","browser_download_url":"https://github.com/pepematou/mis-pagos/releases/download/v99.0.0/a.apk"}]}"""
+        worker().doWork()
+        assertEquals("99.0.0", prefs.actual().versionDisponible)
+        assertTrue(prefs.actual().apkDisponible.endsWith("/a.apk"))
+    }
+
+    @Test fun widgetSinMontosSiEstaBloqueado() {
+        val hoy = java.time.LocalDate.of(2026, 11, 21)
+        val bloqueado = com.tuusuario.cuentasclaras.widget.WidgetPagos.vistas(ctx, null, hoy)
+        val abierto = com.tuusuario.cuentasclaras.widget.WidgetPagos.vistas(ctx, com.tuusuario.cuentasclaras.datos.repositorio.Agenda(), hoy)
+        val padre = android.widget.FrameLayout(ctx)
+        val v1 = bloqueado.apply(ctx, padre); val v2 = abierto.apply(ctx, padre)
+        val monto = com.tuusuario.cuentasclaras.R.id.widget_monto
+        assertEquals(android.view.View.GONE, v1.findViewById<android.view.View>(monto).visibility)
+        assertEquals("$0", v2.findViewById<android.widget.TextView>(monto).text.toString())
+    }
 }

@@ -28,6 +28,8 @@ data class Categoria(
     val nombre: String,
     @ColumnInfo(name = "color_hex") val colorHex: String,
     val predeterminada: Boolean = false,
+    /** 1.8: tope mensual opcional; avisa al 80 % y al pasarlo. */
+    @ColumnInfo(name = "limite_centavos") val limiteCentavos: Long? = null,
 )
 
 @Serializable
@@ -224,4 +226,14 @@ data class PeriodoTarjeta(
 data class AvisoIgnorado(
     @ColumnInfo(name = "paquete_app") val paqueteApp: String,
     val plantilla: String,
+)
+
+/** 1.8: lo que gana la familia, para calcular "lo que te queda". Solo SEMANAL, QUINCENAL o MENSUAL. */
+@Serializable
+@Entity(tableName = "ingreso")
+data class Ingreso(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    @ColumnInfo(name = "monto_centavos") val montoCentavos: Long,
+    val frecuencia: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia,
 )

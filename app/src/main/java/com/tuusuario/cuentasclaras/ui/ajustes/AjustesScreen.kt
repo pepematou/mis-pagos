@@ -78,7 +78,7 @@ fun puedeBloquear(ctx: Context) = BiometricManager.from(ctx).canAuthenticate(aut
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
     val a by vm.ajustes.collectAsStateWithLifecycle()
     val trabajando by vm.trabajando.collectAsStateWithLifecycle()
     val c = LocalColores.current
@@ -127,6 +127,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Grupo(stringResource(R.string.tus_datos))
             Opcion(stringResource(R.string.tarjetas_metodos), null, onClick = abrirTarjetas)
             Opcion(stringResource(R.string.categorias), null, onClick = abrirCategorias)
+            Opcion(stringResource(R.string.ingresos), stringResource(R.string.ingresos_ajustes_desc), onClick = abrirIngresos)
             Opcion(stringResource(R.string.exportar_respaldo), stringResource(R.string.exportar_respaldo_desc)) { dialogo = "pw_export" }
             Opcion(stringResource(R.string.importar_respaldo), stringResource(R.string.importar_respaldo_desc)) { abrir.launch(arrayOf("*/*")) }
             Opcion(stringResource(R.string.borrar_todo), stringResource(R.string.borrar_todo_desc), color = c.urgente) { dialogo = "borrar" }

@@ -12,7 +12,7 @@ Mis Pagos funciona completamente dentro de tu teléfono. No tiene servidores, no
 
 ## 2b. Búsqueda de actualizaciones (internet)
 
-Desde la versión 1.7 la app usa internet para una sola cosa: preguntar una vez al día a GitHub (github.com, el sitio donde se publica la app) si hay una versión nueva. Esa consulta no lleva ninguno de tus datos: es la misma petición que haría tu navegador al abrir la página de la app. Como en cualquier página web, GitHub puede ver la dirección IP de tu conexión. Si hay versión nueva, recibes un aviso que abre la página de descarga.
+Desde la versión 1.7 la app usa internet para una sola cosa: preguntar una vez al día a GitHub (github.com, el sitio donde se publica la app) si hay una versión nueva. Esa consulta no lleva ninguno de tus datos: es la misma petición que haría tu navegador al abrir la página de la app. Como en cualquier página web, GitHub puede ver la dirección IP de tu conexión. Si hay versión nueva, recibes un aviso. Solo cuando tocas "Actualizar", la app descarga el archivo de la nueva versión desde esa misma página de GitHub, revisa que esté firmado por Mis Pagos y abre el instalador de Android; nada se instala sin que lo confirmes.
 
 Puedes apagarlo en Ajustes › Actualizaciones › Buscar actualizaciones; apagado, la app no se conecta a nada. Las estadísticas de uso que la librería de lectura de tickets (ML Kit de Google) intentaría enviar se desactivan dentro de la app.
 
@@ -25,6 +25,7 @@ Solo se guarda lo que tú escribes:
 - Alias de tus tarjetas o cuentas (por ejemplo "Crédito azul"), los últimos 4 dígitos si decides escribirlos, y el día de corte y de pago.
 - Categorías, notas y tus ajustes (tema, hora de avisos, bloqueo).
 - Gastos del día y efectivo que registras a mano, con un ticket o que confirmas desde un aviso de tu banco.
+- Tus ingresos (nombre, monto y cada cuándo) y los límites por categoría, si decides anotarlos.
 
 ## 3b. Lectura de avisos del banco (opcional)
 

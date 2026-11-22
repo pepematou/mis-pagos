@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.8: widget de pantalla de inicio. RemoteViews solo admite vistas sencillas. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fondo"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/widget_titulo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_500"
+        android:text="@string/widget_este_mes"
+        android:textColor="@color/widget_apagado"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_monto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_600"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/widget_texto"
+        android:textSize="26sp" />
+
+    <TextView
+        android:id="@+id/widget_proximo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/plex_sans_400"
+        android:maxLines="1"
+        android:textColor="@color/widget_apagado"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_queda"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_500"
+        android:maxLines="1"
+        android:textColor="@color/widget_marca"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

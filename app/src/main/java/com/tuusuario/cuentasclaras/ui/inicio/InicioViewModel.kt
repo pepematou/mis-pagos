@@ -30,6 +30,10 @@ data class InicioUiState(
     val alMes: Long = 0,
     val primerCobro: LocalDate? = null,
     val tarjetas: List<PagoTarjetaVista> = emptyList(),
+    val queda: Agenda.Queda? = null,
+    /** 1.8: versión nueva ya avisada y su APK; vacío si no hay. */
+    val versionDisponible: String = "",
+    val apkDisponible: String = "",
 )
 
 @HiltViewModel
@@ -37,7 +41,20 @@ class InicioViewModel @Inject constructor(
     private val repo: Repositorio,
     private val prefs: Preferencias,
     private val mensajes: Mensajes,
+    private val instalador: com.tuusuario.cuentasclaras.actualizaciones.Instalador,
 ) : ViewModel() {
+    /** 1.8: null = sin descargar; 0..100 = avance. */
+    val avance = MutableStateFlow<Int?>(null)
+
+    /** Devuelve el resultado para que la pantalla abra el permiso o el navegador si hace falta. */
+    fun actualizar(apk: String, alTerminar: (com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado) -> Unit) = viewModelScope.launch {
+        if (avance.value != null) return@launch
+        avance.value = 0
+        val r = instalador.actualizar(apk) { avance.value = it }
+        avance.value = null
+        alTerminar(r)
+    }
+
     // Se incrementa al volver a la app: si pasó la medianoche, "hoy" y los textos relativos se recalculan
     private val refresco = MutableStateFlow(0)
 
@@ -50,6 +67,9 @@ class InicioViewModel @Inject constructor(
             alMes = ag.porCategoria(false).sumOf { it.montoCentavos },
             primerCobro = ag.proximos(hoy, 366).firstOrNull()?.fecha,
             tarjetas = ag.pagosTarjeta(hoy).filter { it.estado != VentanaTarjeta.Estado.Pagada },
+            queda = ag.queda(hoy),
+            versionDisponible = aj.versionDisponible.takeIf { com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.esMasNueva(it, com.tuusuario.cuentasclaras.BuildConfig.VERSION_NAME) }.orEmpty(),
+            apkDisponible = aj.apkDisponible,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 

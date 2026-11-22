@@ -103,6 +103,7 @@ class EditorGastoViewModel @Inject constructor(
     private val mensajes: Mensajes,
     @ApplicationContext private val ctx: Context,
     h: SavedStateHandle,
+    private val limites: com.tuusuario.cuentasclaras.avisos.RevisorLimites,
 ) : ViewModel() {
     val estado = MutableStateFlow(
         EditorGastoUiState(
@@ -181,6 +182,7 @@ class EditorGastoViewModel @Inject constructor(
                     repo.guardarGasto(g.copy(categoriaId = g.categoriaId ?: repo.categoriaAprendida(g.comercio)))
                 }
                 if (resolver == "ajuste") repo.ajustarEfectivo(0, ctx.getString(R.string.ajuste_sin_retiro))
+                runCatching { limites.revisar() }
                 mensajes.mostrar(Mensajes.Mensaje(ctx.getString(if (e.retiro) R.string.retiro_guardado else R.string.gasto_guardado)))
                 true
             }.onSuccess { guardado -> if (guardado) estado.update { it.copy(guardando = false, faltaEfectivo = null, listo = true) } }

@@ -24,6 +24,8 @@ class ActualizacionWorker @AssistedInject constructor(
         val a = prefs.actual()
         if (!a.buscarActualizaciones) return Result.success()
         val nueva = actualizaciones.buscar(BuildConfig.VERSION_NAME) ?: return Result.success()
+        // 1.8: Inicio muestra "Actualizar" con esto, aunque ya se haya avisado
+        prefs.versionDisponible(nueva.version, nueva.apk.orEmpty())
         if (nueva.version == a.versionAvisada) return Result.success()
         notificador.avisarActualizacion(nueva)
         prefs.versionAvisada(nueva.version)

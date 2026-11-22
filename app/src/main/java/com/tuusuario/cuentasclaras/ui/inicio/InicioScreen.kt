@@ -42,6 +42,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tuusuario.cuentasclaras.R
+import com.tuusuario.cuentasclaras.ui.tema.Texto
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import com.tuusuario.cuentasclaras.dominio.Dinero
 import com.tuusuario.cuentasclaras.dominio.modelo.EstadoSuscripcion
 import com.tuusuario.cuentasclaras.ui.componentes.BotonSecundario
@@ -57,7 +61,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -103,6 +107,49 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 else -> stringResource(R.string.sin_cobros_mes)
             }
             TarjetaTotal(stringResource(R.string.este_mes_pagas), e.total.totalCentavos, detalle, onClick = { desglose = true })
+        }
+        // 1.8: lo que te queda del mes; sin ingresos, una invitación discreta a anotarlos
+        item(key = "queda") {
+            val q = e.queda
+            val texto = when {
+                q == null -> stringResource(R.string.agrega_ingresos)
+                q.queda >= 0 -> stringResource(R.string.ganas_quedan, Dinero.formatear(q.ingresos, conCentavos = false), Dinero.formatear(q.queda, conCentavos = false))
+                else -> stringResource(R.string.ganas_pasas, Dinero.formatear(q.ingresos, conCentavos = false), Dinero.formatear(-q.queda, conCentavos = false))
+            }
+            Text(
+                texto, style = if (q == null) Texto.secundario else Texto.cuerpo,
+                color = when { q == null -> c.apagado; q.queda >= 0 -> c.pagado; else -> c.urgente },
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = abrirIngresos).padding(horizontal = MargenPantalla, vertical = Espacio.s),
+            )
+        }
+        // 1.8: versión nueva lista para instalar desde aquí
+        if (e.versionDisponible.isNotEmpty()) item(key = "actualizar") {
+            val avance by vm.avance.collectAsStateWithLifecycle()
+            val pagina = "https://github.com/${com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.REPO}/releases/latest"
+            val navegador = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pagina))) }; Unit }
+            Column2(Modifier.animateItem()) {
+                TarjetaAviso(
+                    stringResource(R.string.version_lista, e.versionDisponible),
+                    avance?.let { stringResource(R.string.descargando_n, it) } ?: stringResource(R.string.version_lista_desc), null,
+                    accion = if (avance != null) null else if (e.apkDisponible.isEmpty()) stringResource(R.string.abrir_navegador) to navegador else stringResource(R.string.actualizar) to {
+                        vm.actualizar(e.apkDisponible) { res ->
+                            when (res) {
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FaltaPermiso -> {
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.permitir_instalar), android.widget.Toast.LENGTH_LONG).show()
+                                    runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}"))) }
+                                }
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta ->
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.firma_distinta), android.widget.Toast.LENGTH_LONG).show()
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> {
+                                    android.widget.Toast.makeText(ctx, r.getString(R.string.error_actualizar), android.widget.Toast.LENGTH_LONG).show()
+                                    navegador()
+                                }
+                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
+                            }
+                        }
+                    },
+                )
+            }
         }
         if (!notificaciones) item(key = "notificaciones") {
             Column2(Modifier.animateItem()) {

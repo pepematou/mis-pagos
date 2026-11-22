@@ -221,4 +221,38 @@ class GastosRepositorioTest {
         ahora = ahora.plusHours(1)
         assertNotNull(repo.registrarDeteccion(banco, "Ganaste 70 puntos"))
     }
+
+    @Test fun limiteAvisaUnaVezAl80YAl100() = runTest {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val notificador = com.tuusuario.cuentasclaras.avisos.Notificador(ctx).also { it.crearCanales() }
+        val prefs = com.tuusuario.cuentasclaras.datos.preferencias.Preferencias(ctx)
+        prefs.limitesAvisados(emptySet())
+        val revisor = com.tuusuario.cuentasclaras.avisos.RevisorLimites(repo, prefs, notificador)
+        val nm = org.robolectric.Shadows.shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        val cat = db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(limiteCentavos = 100_000)); it.id }
+        suspend fun gastar(monto: Long) = repo.confirmarGasto(repo.registrarDeteccion(banco, "Compra aprobada por $${monto / 100}.00 en OXXO")!!.copy(categoriaId = cat))
+
+        gastar(50_000); revisor.revisar()
+        assertEquals(0, nm.allNotifications.size)
+        ahora = ahora.plusHours(1); gastar(35_000); revisor.revisar()   // 85 %
+        assertEquals(1, nm.allNotifications.size)
+        revisor.revisar()                                                 // no se repite
+        assertEquals(1, prefs.actual().limitesAvisados.size)
+        ahora = ahora.plusHours(1); gastar(20_000); revisor.revisar()   // 105 %
+        assertEquals(2, prefs.actual().limitesAvisados.size)
+    }
+
+    @Test fun ingresosYLimiteViajanEnElRespaldo() = runTest {
+        repo.guardarIngreso(com.tuusuario.cuentasclaras.datos.local.Ingreso(nombre = "Sueldo", montoCentavos = 1_000_000, frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.QUINCENAL))
+        db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(limiteCentavos = 300_000)) }
+        val r = Respaldo.deJson(repo.exportar().aJson()).also { it.validar() }
+        repo.importar(r)
+        assertEquals(1, db.dao().ingresosLista().size)
+        assertEquals(300_000L, db.dao().categoriasLista().first { it.limiteCentavos != null }.limiteCentavos)
+        // Un ingreso con frecuencia rara se rechaza
+        val malo = r.copy(ingresos = r.ingresos.map { it.copy(frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.ANUAL) })
+        assertTrue(runCatching { malo.validar() }.isFailure)
+        assertTrue(runCatching { repo.guardarIngreso(com.tuusuario.cuentasclaras.datos.local.Ingreso(nombre = "X", montoCentavos = 0, frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.MENSUAL)) }.isFailure)
+    }
 }

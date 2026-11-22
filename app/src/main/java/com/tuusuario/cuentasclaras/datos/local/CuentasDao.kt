@@ -129,6 +129,13 @@ interface CuentasDao {
     @Query("SELECT * FROM aviso_ignorado") suspend fun ignoradosLista(): List<AvisoIgnorado>
     @Query("DELETE FROM aviso_ignorado") suspend fun vaciarIgnorados()
 
+    @Query("SELECT * FROM ingreso ORDER BY nombre") fun ingresos(): Flow<List<Ingreso>>
+    @Query("SELECT * FROM ingreso") suspend fun ingresosLista(): List<Ingreso>
+    @Upsert suspend fun guardarIngreso(i: Ingreso): Long
+    @Delete suspend fun borrarIngreso(i: Ingreso)
+    @Insert suspend fun insertarIngresos(i: List<Ingreso>)
+    @Query("DELETE FROM ingreso") suspend fun vaciarIngresos()
+
     @Query("SELECT * FROM periodo_tarjeta") fun periodos(): Flow<List<PeriodoTarjeta>>
     @Query("SELECT * FROM periodo_tarjeta") suspend fun periodosLista(): List<PeriodoTarjeta>
     @Query("SELECT * FROM periodo_tarjeta WHERE metodo_id = :metodoId AND fecha_limite = :limite") suspend fun periodo(metodoId: Long, limite: LocalDate): PeriodoTarjeta?

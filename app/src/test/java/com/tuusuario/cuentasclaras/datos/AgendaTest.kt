@@ -52,4 +52,38 @@ class AgendaTest {
         assertEquals(listOf(75, 25), m.map { it.porcentaje })
         assertEquals(listOf(360_000L, 120_000L), ag.porCategoria(anual = true).map { it.montoCentavos })
     }
+
+    private fun gasto(id: Long, monto: Long, cat: Long?, estado: com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto = com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto.CONFIRMADO) =
+        com.tuusuario.cuentasclaras.datos.local.Gasto(id = id, montoCentavos = monto, fecha = hoy.atTime(12, 0), tipo = com.tuusuario.cuentasclaras.dominio.modelo.TipoMovimiento.COMPRA,
+            medio = com.tuusuario.cuentasclaras.dominio.modelo.Medio.TARJETA, origen = com.tuusuario.cuentasclaras.dominio.modelo.OrigenGasto.MANUAL, estado = estado, categoriaId = cat)
+
+    @Test fun quedaRestaPagosYGastos() {
+        val s = sub(1, Frecuencia.MENSUAL, LocalDate.of(2026, 11, 20), 50_000)
+        val ingresos = listOf(
+            com.tuusuario.cuentasclaras.datos.local.Ingreso(1, "Sueldo", 1_000_000, Frecuencia.QUINCENAL),  // 20,000 al mes
+            com.tuusuario.cuentasclaras.datos.local.Ingreso(2, "Extra", 120_000, Frecuencia.SEMANAL),       // 5,200 al mes
+        )
+        val cobro = listOf(Cobro(1, 1, null, 0, s.proximoCobro, 50_000, EstadoCobro.PROGRAMADO))
+        val ag = Agenda(listOf(s), cobros = cobro, ingresos = ingresos, gastos = listOf(gasto(1, 30_000, 1), gasto(2, 99_999, 1, com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto.PENDIENTE)))
+        val q = ag.queda(hoy)!!
+        assertEquals(2_520_000L, q.ingresos)
+        assertEquals(2_520_000L - 50_000 - 30_000, q.queda)  // el pendiente no cuenta
+        assertEquals(null, Agenda(listOf(s)).queda(hoy))
+        // Negativo: se gasta más de lo que entra
+        assertEquals(-10_000L, Agenda(listOf(s), cobros = cobro, ingresos = listOf(com.tuusuario.cuentasclaras.datos.local.Ingreso(1, "S", 40_000, Frecuencia.MENSUAL))).queda(hoy)!!.queda)
+    }
+
+    @Test fun usoCategoriasSumaCobrosYGastos() {
+        val cats = listOf(
+            com.tuusuario.cuentasclaras.datos.local.Categoria(1, "Comida", "#000000", limiteCentavos = 100_000),
+            com.tuusuario.cuentasclaras.datos.local.Categoria(2, "Otros", "#000000"),
+        )
+        val s = sub(1, Frecuencia.MENSUAL, LocalDate.of(2026, 11, 20), 50_000, cat = 1)
+        val ag = Agenda(listOf(s), cobros = listOf(Cobro(1, 1, null, 0, s.proximoCobro, 50_000, EstadoCobro.PROGRAMADO)), categorias = cats, gastos = listOf(gasto(1, 30_000, 1), gasto(2, 70_000, 2),
+            gasto(3, 99_999, 1, com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto.DESCARTADO)))
+        val uso = ag.usoCategorias(hoy)
+        assertEquals(1, uso.size)
+        assertEquals(80_000L, uso[0].gastado)
+        assertEquals(100_000L, uso[0].limite)
+    }
 }

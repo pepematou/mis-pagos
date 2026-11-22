@@ -426,6 +426,26 @@ fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifie
     }
 }
 
+/** 1.8: lo gastado contra el límite de una categoría; en rojo al pasarse. */
+@Composable
+fun BarraLimite(nombre: String, gastado: Long, limite: Long) {
+    val c = LocalColores.current
+    val r = LocalContext.current.resources
+    val fraccion = gastado / limite.toFloat()
+    val color = if (fraccion > 1f) c.urgente else c.marcador
+    val uso = r.getString(R.string.limite_uso, Dinero.formatear(gastado, conCentavos = false), Dinero.formatear(limite, conCentavos = false))
+    Column(Modifier.fillMaxWidth().padding(vertical = Espacio.s).clearAndSetSemantics { contentDescription = "$nombre, $uso" }) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(nombre, style = Texto.normal, color = c.tinta, modifier = Modifier.weight(1f))
+            Text(uso, style = Texto.monto, color = if (fraccion > 1f) c.urgente else c.tinta)
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.relleno)) {
+            Box(Modifier.fillMaxWidth(fraccion.coerceIn(0.02f, 1f)).height(8.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
 /** §10.3 BarraCategoria: la más grande ocupa el 100 %. */
 @Composable
 fun BarraCategoria(nombre: String, montoCentavos: Long, porcentaje: Int, fraccion: Float) {

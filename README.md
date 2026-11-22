@@ -1,4 +1,4 @@
-# Mis Pagos 1.7
+# Mis Pagos 1.8
 
 App Android nativa de uso personal y familiar, construida a partir de `../cuentas-claras-requerimientos.md`:
 
@@ -12,6 +12,7 @@ App Android nativa de uso personal y familiar, construida a partir de `../cuenta
 - **1.6.1:** un aviso de compra que dice "retiro" (por ejemplo "Retiro/Compra con tarjeta") ya no se toma como retiro de cajero; solo cuenta como retiro si habla de cajero o efectivo. Las compras a meses muestran lo pagado: "0 de 12 pagados".
 - **1.6.2:** devoluciones, reembolsos, compras canceladas y pagos a tu tarjeta ya no se cuentan como gasto; "Pago de servicio" y "Pago en…" sí se reconocen como compra. Compras a meses tiene botón para volver y para agregar.
 - **1.7:** la app avisa cuando hay versión nueva. Una vez al día pregunta a GitHub por la última release (no envía datos; se apaga en Ajustes › Actualizaciones). Es lo único que usa internet; la telemetría de ML Kit está desactivada.
+- **1.8:** "Actualizar" desde Inicio (baja el APK de la release, verifica que tenga la misma firma y abre el instalador; permiso `REQUEST_INSTALL_PACKAGES`). Widget de pantalla de inicio (sin montos si el bloqueo está activo). Ingresos y "lo que te queda" en Inicio y Resumen. Límite mensual por categoría con barras en Gastos y aviso al 80 % y al pasarlo.
 
 ## Abrir en Android Studio y sacar el APK firmado
 
@@ -34,7 +35,7 @@ App Android nativa de uso personal y familiar, construida a partir de `../cuenta
 ## Compilar y probar desde la terminal
 
 ```bash
-./gradlew :app:testDebugUnitTest        # 181 pruebas (dominio, gastos, repositorio, migración, lector de notificaciones, worker, respaldo, seguridad)
+./gradlew :app:testDebugUnitTest        # 190 pruebas (dominio, gastos, repositorio, migración, lector de notificaciones, worker, respaldo, seguridad)
 ./gradlew :app:koverVerifyDebug         # cobertura ≥ 80 % en dominio, seguridad y respaldo
 ./gradlew :app:assembleDebug            # APK debug (incluye x86_64 para el emulador)
 ./gradlew :app:assembleRelease          # APK release firmado (arm64-v8a y armeabi-v7a)
