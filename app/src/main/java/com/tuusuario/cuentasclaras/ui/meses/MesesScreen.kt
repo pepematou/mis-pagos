@@ -69,9 +69,10 @@ fun MesesScreen(agregar: () -> Unit, volver: () -> Unit = {}, vm: MesesViewModel
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         // Se abre desde Gastos o Inicio sin barra de abajo: hace falta volver y un botón para agregar
         item {
-            IconButton(volver, Modifier.padding(start = Espacio.xs, top = Espacio.xs)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-            TituloPantalla(stringResource(R.string.tarjetas_credito), stringResource(R.string.compras_a_meses)) {
-                IconButton(agregar) { Icon(Icons.Filled.Add, stringResource(R.string.agregar_compra), tint = c.tinta) }
+            // 1.9.0 Sunbringer: la flecha va dentro de la barra negra
+            if (!c.sunbringer) IconButton(volver, Modifier.padding(start = Espacio.xs, top = Espacio.xs)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
+            TituloPantalla(stringResource(R.string.tarjetas_credito), stringResource(R.string.compras_a_meses), volver = volver.takeIf { c.sunbringer }) {
+                IconButton(agregar) { Icon(Icons.Filled.Add, stringResource(R.string.agregar_compra), tint = LocalColores.current.tinta) }
             }
         }
         if (a == null) return@LazyColumn

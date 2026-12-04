@@ -11,3 +11,6 @@ keystore.properties
 firma/
 *.apk
 *.aab
+
+# 1.9.0: fan art del estilo Sunbringer, solo local (no subir al repo público)
+app/src/main/assets/sunbringer/

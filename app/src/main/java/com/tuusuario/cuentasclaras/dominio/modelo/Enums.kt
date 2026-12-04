@@ -20,7 +20,7 @@ enum class EstadoCobro { PROGRAMADO, AVISADO, PAGADO, VENCIDO }
 enum class TipoMetodo { CREDITO, DEBITO, EFECTIVO, TRANSFERENCIA, OTRO }
 enum class Tema { AUTOMATICO, CLARO, OSCURO }
 /** 1.8.1: aparte de claro/oscuro. CRISTAL = fondo con luces de color y superficies de vidrio. */
-enum class Estilo { CLASICO, CRISTAL }
+enum class Estilo { CLASICO, CRISTAL, SUNBRINGER }
 
 enum class TipoMovimiento { COMPRA, CARGO_RECURRENTE, RETIRO_EFECTIVO, IGNORAR, DESCONOCIDO }
 enum class Medio { TARJETA, EFECTIVO }

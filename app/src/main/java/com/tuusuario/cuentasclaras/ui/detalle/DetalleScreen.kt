@@ -59,10 +59,10 @@ fun DetalleScreen(volver: () -> Unit, editar: (Long) -> Unit, vm: DetalleViewMod
     val s = e.s
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-            Text(s?.nombre.orEmpty(), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.weight(1f).semantics { heading() })
-            if (s != null) TextButton({ editar(s.id) }) { Text(stringResource(R.string.editar), color = c.tinta) }
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = LocalColores.current.tinta) }
+            Text(s?.nombre.orEmpty(), style = Texto.subtitulo, color = LocalColores.current.tinta, modifier = Modifier.weight(1f).semantics { heading() })
+            if (s != null) TextButton({ editar(s.id) }) { Text(stringResource(R.string.editar), color = LocalColores.current.tinta) }
         }
         if (e.cargado && s == null) { Text(stringResource(R.string.no_existe), Modifier.padding(Espacio.l), color = c.apagado); return@Column }
         if (s == null) return@Column

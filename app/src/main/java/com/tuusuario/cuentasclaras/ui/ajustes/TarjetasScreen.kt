@@ -90,9 +90,9 @@ class DatosViewModel @Inject constructor(val repo: Repositorio, val mensajes: Me
 @Composable
 private fun Encabezado(titulo: String, volver: () -> Unit) {
     val c = LocalColores.current
-    Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-        Text(titulo, style = Texto.titulo, color = c.tinta, modifier = Modifier.semantics { heading() })
+    com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+        IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = LocalColores.current.tinta) }
+        Text(titulo, style = Texto.titulo, color = LocalColores.current.tinta, modifier = Modifier.semantics { heading() })
     }
 }
 

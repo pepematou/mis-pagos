@@ -97,12 +97,16 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
 
     val proximos = if (verTodos) e.proximos else e.proximos.take(8)
 
+    val sun = LocalColores.current.sunbringer
+    // 1.9.0 Sunbringer: ticker de noticias con lo que viene
+    val noticias = if (sun) e.proximos.take(6).map { "✦ " + it.nombre.uppercase() + " · " + Formato.relativo(r, it.fecha, e.hoy) + " · " + com.tuusuario.cuentasclaras.dominio.Dinero.formatear(it.montoCentavos) } else emptyList()
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         item {
             TituloPantalla(null, Formato.mesTitulo(r, e.hoy)) {
-                IconButton(onClick = abrirAjustes) { Icon(Icons.Filled.Settings, stringResource(R.string.ajustes), tint = c.tinta) }
+                IconButton(onClick = abrirAjustes) { Icon(Icons.Filled.Settings, stringResource(R.string.ajustes), tint = LocalColores.current.tinta) }
             }
         }
+        if (noticias.isNotEmpty()) item(key = "ticker") { com.tuusuario.cuentasclaras.ui.componentes.Ticker(noticias, Modifier.padding(bottom = Espacio.s)) }
         if (!e.cargado) return@LazyColumn
         // 1.8: con ingresos anotados ya hay algo que mostrar ("te quedan")
         // 1.8: versión nueva lista para instalar desde aquí (1.8.2: también con la app vacía)

@@ -51,6 +51,17 @@ data class ColoresExtra(
     val vidrio: Boolean = false,
     val bordeVidrio: Color = Color.Transparent,
     val superficieSolida: Color = superficie,
+    /** 1.9.0: estilo Sunbringer (Pagos/assets/css/zzz.css): stickers con anillo y contorno, cortes inclinados y detalles dorados. */
+    val sunbringer: Boolean = false,
+    val dorado: Color = Color(0xFFE8B931),
+    val cian: Color = Color(0xFF3FB6E8),
+    val ambar: Color = Color(0xFFF2A51A),
+    /** Barras superior e inferior (el "cuerno" negro del CSS) y su texto. */
+    val barra: Color = Color(0xFF15161C),
+    val sobreBarra: Color = Color.White,
+    /** Anillo del sticker (5 dp) y su contorno exterior (7 dp). */
+    val anillo: Color = Color.White,
+    val contorno: Color = Color(0xFF15161C),
 )
 
 val Claros = ColoresExtra(
@@ -85,6 +96,24 @@ val CristalOscuro = Oscuros.copy(
     seleccion = Color.White.copy(alpha = 0.16f),
 )
 
+// 1.9.0 Sunbringer: colores de zzz.css (--azul, --cuerno, --plata, --dorado, --cian, --ambar). Verde y rojo un poco
+// más oscuros que el CSS para pasar 4.5:1 también sobre el fondo plata (ContrasteSunbringerTest).
+val SunClaro = Claros.copy(
+    tinta = Color(0xFF15161C), apagado = Color(0xFF555A66), fondo = Color(0xFFE6E8EE), superficie = Color.White,
+    tarjetaFuerte = Color(0xFF1F3FAF), sobreFuerte = Color.White, marcador = Color(0xFF1F3FAF), sobreMarcador = Color.White,
+    urgente = Color(0xFFB81E25), pagado = Color(0xFF166B3A), borde = Color(0xFF15161C), linea = Color(0xFFE1E4EB), relleno = Color(0xFFCDD1DB),
+    seleccion = Color(0xFF1F3FAF), sobreSeleccion = Color.White, sunbringer = true,
+)
+
+// El CSS no trae modo oscuro: plata sobre casi negro, el azul se aclara para leerse como texto
+val SunOscuro = Oscuros.copy(
+    tinta = Color(0xFFE6E8EE), apagado = Color(0xFFA9ADBA), fondo = Color(0xFF0E0F14), superficie = Color(0xFF1C1E26),
+    tarjetaFuerte = Color(0xFF1F3FAF), sobreFuerte = Color.White, marcador = Color(0xFF7C96FF), sobreMarcador = Color(0xFF15161C),
+    urgente = Color(0xFFFF8A8F), pagado = Color(0xFF6EE7A8), borde = Color(0xFFA9ADBA), linea = Color(0xFF2A2C36), relleno = Color(0xFF2A2C36),
+    seleccion = Color(0xFF1F3FAF), sobreSeleccion = Color.White, sunbringer = true,
+    barra = Color(0xFF050608), anillo = Color(0xFF2A2C36), contorno = Color(0xFFA9ADBA),
+)
+
 /** Fondo vivo del estilo Cristal: cuatro manchas grandes que se mueven despacio. */
 object FondoCristal {
     val baseClaro = listOf(Color(0xFFF5F7FF), Color(0xFFEEF2FF))
@@ -102,6 +131,25 @@ val LocalHaze = staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null 
 
 val LocalColores = staticCompositionLocalOf { Claros }
 
+/** 1.9.0: letra del texto y de títulos/montos según el estilo (Sunbringer: Barlow y Big Shoulders). */
+val LocalFuente = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+val LocalFuenteTitulo = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+
+val Barlow = FontFamily(
+    Font(R.font.barlow_400, FontWeight.Normal),
+    Font(R.font.barlow_600, FontWeight.Medium),
+    Font(R.font.barlow_600, FontWeight.SemiBold),
+    Font(R.font.barlow_600, FontWeight.Bold),
+)
+
+// Big Shoulders es variable (wght 100–900): cada peso se pide con su eje
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val BigShoulders = FontFamily(
+    listOf(300, 600, 700, 800, 900).map { w ->
+        Font(R.font.big_shoulders, FontWeight(w), variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
+    },
+)
+
 val Plex = FontFamily(
     Font(R.font.plex_sans_400, FontWeight.Normal),
     Font(R.font.plex_sans_500, FontWeight.Medium),
@@ -112,15 +160,21 @@ val Plex = FontFamily(
 // Cifras tabulares: los montos se alinean y no "bailan" al animarse
 private const val CIFRAS = "tnum"
 
+// Sunbringer: títulos y montos en Big Shoulders 800–900 y más grandes (es una letra angosta, como en zzz.css)
+@Composable
+private fun TextStyle.titular(peso: FontWeight, tam: Int, alto: Int, pesoSun: Int, tamSun: Int, altoSun: Int): TextStyle =
+    if (LocalColores.current.sunbringer) copy(fontWeight = FontWeight(pesoSun), fontSize = tamSun.sp, lineHeight = altoSun.sp)
+    else copy(fontWeight = peso, fontSize = tam.sp, lineHeight = alto.sp)
+
 object Texto {
-    val montoXl = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 52.sp, fontFeatureSettings = CIFRAS, letterSpacing = (-0.5).sp)
-    val titulo = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.25).sp)
-    val subtitulo = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp)
-    val monto = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = CIFRAS)
-    val cuerpo = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
-    val normal = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp)
-    val secundario = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
-    val etiqueta = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
+    val montoXl: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuenteTitulo.current, fontFeatureSettings = CIFRAS, letterSpacing = (-0.5).sp).titular(FontWeight.SemiBold, 44, 52, 900, 58, 60)
+    val titulo: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuenteTitulo.current, letterSpacing = (-0.25).sp).titular(FontWeight.SemiBold, 26, 32, 800, 34, 36)
+    val subtitulo: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuenteTitulo.current).titular(FontWeight.SemiBold, 18, 24, 800, 22, 26)
+    val monto: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuenteTitulo.current, fontFeatureSettings = CIFRAS).titular(FontWeight.SemiBold, 16, 22, 800, 20, 24)
+    val cuerpo: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuente.current, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
+    val normal: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuente.current, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp)
+    val secundario: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuente.current, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
+    val etiqueta: TextStyle @Composable get() = TextStyle(fontFamily = LocalFuente.current, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp)
 }
 
 /** Ritmo de 4/8 dp y radios de contenedor M3 Expressive (16–24). */
@@ -141,7 +195,11 @@ object Movimiento {
 fun TemaCuentasClaras(tema: Tema, estilo: Estilo = Estilo.CLASICO, contenido: @Composable () -> Unit) {
     val oscuro = when (tema) { Tema.CLARO -> false; Tema.OSCURO -> true; Tema.AUTOMATICO -> isSystemInDarkTheme() }
     val cristal = estilo == Estilo.CRISTAL
-    val c = when { cristal && oscuro -> CristalOscuro; cristal -> CristalClaro; oscuro -> Oscuros; else -> Claros }
+    val c = when (estilo) {
+        Estilo.CRISTAL -> if (oscuro) CristalOscuro else CristalClaro
+        Estilo.SUNBRINGER -> if (oscuro) SunOscuro else SunClaro
+        Estilo.CLASICO -> if (oscuro) Oscuros else Claros
+    }
     val s = c.superficieSolida
     val esquema = if (oscuro) {
         darkColorScheme(primary = c.marcador, onPrimary = c.sobreMarcador, background = if (cristal) s else c.fondo, onBackground = c.tinta,
@@ -152,7 +210,18 @@ fun TemaCuentasClaras(tema: Tema, estilo: Estilo = Estilo.CLASICO, contenido: @C
             surface = s, onSurface = c.tinta, onSurfaceVariant = c.apagado, outline = c.borde, error = c.urgente, secondary = c.tinta,
             surfaceContainerHigh = s, surfaceContainerLow = s, surfaceContainer = s)
     }
-    // Diálogos, selectores de fecha y menús del sistema también usan Plex
+    val sun = c.sunbringer
+    CompositionLocalProvider(
+        LocalColores provides c,
+        LocalFuente provides if (sun) Barlow else Plex,
+        LocalFuenteTitulo provides if (sun) BigShoulders else Plex,
+    ) { TemaInterno(c, esquema, contenido) }
+}
+
+@Composable
+private fun TemaInterno(c: ColoresExtra, esquema: androidx.compose.material3.ColorScheme, contenido: @Composable () -> Unit) {
+    val Plex = LocalFuenteTitulo.current
+    // Diálogos, selectores de fecha y menús del sistema también usan la letra del estilo
     val base = Typography()
     val tipo = base.copy(
         displayLarge = base.displayLarge.copy(fontFamily = Plex), displayMedium = base.displayMedium.copy(fontFamily = Plex),
@@ -162,9 +231,12 @@ fun TemaCuentasClaras(tema: Tema, estilo: Estilo = Estilo.CLASICO, contenido: @C
         bodyLarge = Texto.normal, bodyMedium = Texto.normal, bodySmall = Texto.secundario,
         labelLarge = Texto.cuerpo, labelMedium = Texto.etiqueta, labelSmall = Texto.etiqueta,
     )
-    CompositionLocalProvider(LocalColores provides c) {
-        MaterialTheme(colorScheme = esquema, typography = tipo, content = contenido)
-    }
+    // Sunbringer: esquinas de 14 como los stickers
+    val formas = if (c.sunbringer) androidx.compose.material3.Shapes(
+        small = androidx.compose.foundation.shape.RoundedCornerShape(6.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+    ) else MaterialTheme.shapes
+    MaterialTheme(colorScheme = esquema, typography = tipo, shapes = formas, content = contenido)
 }
 
 /** Fondo de toda la app: color liso en Clásico; manchas vivas que se mueven despacio en Cristal. */

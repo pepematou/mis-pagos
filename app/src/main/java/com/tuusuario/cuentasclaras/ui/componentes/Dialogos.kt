@@ -65,6 +65,8 @@ fun <T> DialogoLista(titulo: String, opciones: List<Pair<T, String>>, onElegir: 
 @Composable
 fun DialogoConfirmar(titulo: String, texto: String, confirmar: String, onConfirmar: () -> Unit, onCerrar: () -> Unit) {
     val c = LocalColores.current
+    // 1.9.0 Sunbringer: ventana sticker con chibi y botón rojo
+    if (c.sunbringer) return VentanaSun(titulo, texto, stringResource(R.string.cancelar), confirmar, onConfirmar, onCerrar)
     AlertDialog(
         onDismissRequest = onCerrar, title = { Text(titulo) }, text = { Text(texto) },
         confirmButton = { TextButton({ onConfirmar(); onCerrar() }) { Text(confirmar, color = c.urgente) } },

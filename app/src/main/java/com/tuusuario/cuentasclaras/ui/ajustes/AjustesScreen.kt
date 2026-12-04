@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,12 +97,18 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
         if (uri != null && pw != null) vm.exportar(uri, pw)
         contrasenaExport = null
     }
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    var hayPropias by remember { mutableStateOf(com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.propias(ctx).isNotEmpty()) }
+    val elegirFotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.MAXIMO)) { uris ->
+        if (uris.isNotEmpty()) alcance.launch { if (com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.guardar(ctx, uris) > 0) hayPropias = true }
+    }
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { uriPendiente = uri; dialogo = "pw_import" } }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-            Text(stringResource(R.string.ajustes), style = Texto.titulo, color = c.tinta, modifier = Modifier.semantics { heading() })
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            val cb = LocalColores.current
+            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = cb.tinta) }
+            Text(stringResource(R.string.ajustes), style = Texto.titulo, color = cb.tinta, modifier = Modifier.semantics { heading() })
         }
         if (trabajando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.marcador)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -115,6 +123,15 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             SelectorTema(a.tema, vm::tema)
             Text(stringResource(R.string.estilo), style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(top = Espacio.s))
             SelectorEstilo(a.estilo, vm::estilo)
+            if (a.estilo == Estilo.SUNBRINGER) {
+                // 1.9.0: hasta 5 fotos propias; el selector de fotos del sistema no pide permisos
+                Opcion(stringResource(R.string.tema_cambiar_imagenes), stringResource(R.string.tema_cambiar_imagenes_desc)) {
+                    elegirFotos.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (hayPropias) Opcion(stringResource(R.string.tema_imagenes_fabrica), null) {
+                    alcance.launch { com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.restaurar(ctx); hayPropias = false }
+                }
+            }
 
             Grupo(stringResource(R.string.avisos))
             Opcion(stringResource(R.string.hora_avisos), java.time.LocalTime.of(a.minutoAviso / 60, a.minutoAviso % 60).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.forLanguageTag("es-MX")))) { dialogo = "hora" }
@@ -255,12 +272,14 @@ private fun Interruptor(titulo: String, sub: String, valor: Boolean, onCambio: (
 @Composable
 private fun SelectorTema(actual: Tema, onCambio: (Tema) -> Unit) {
     val c = LocalColores.current
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(if (c.sunbringer) Espacio.l else Espacio.s)) {
         listOf(Tema.CLARO to R.string.tema_claro, Tema.OSCURO to R.string.tema_oscuro, Tema.AUTOMATICO to R.string.tema_automatico).forEach { (t, nombre) ->
             val sel = t == actual
             Column(
                 Modifier.weight(1f).superficie(c, RoundedCornerShape(Espacio.radioM))
-                    .border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM))
+                    // Sunbringer: el sticker ya trae contorno; el elegido se marca en azul
+                    .then(if (c.sunbringer) (if (sel) Modifier.border(3.dp, c.marcador, RoundedCornerShape(14.dp)) else Modifier)
+                        else Modifier.border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM)))
                     .clickable(role = Role.RadioButton) { onCambio(t) }.padding(Espacio.s),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -278,16 +297,18 @@ private fun SelectorTema(actual: Tema, onCambio: (Tema) -> Unit) {
     }
 }
 
-/** 1.8.1: Clásico (sólido) o Cristal (vidrio sobre luces de color). */
+/** 1.8.1: Clásico (sólido) o Cristal (vidrio sobre luces de color). 1.9.0: Sunbringer (zzz.css). */
 @Composable
 private fun SelectorEstilo(actual: Estilo, onCambio: (Estilo) -> Unit) {
     val c = LocalColores.current
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        listOf(Estilo.CLASICO to R.string.estilo_clasico, Estilo.CRISTAL to R.string.estilo_cristal).forEach { (e, nombre) ->
+    Row(horizontalArrangement = Arrangement.spacedBy(if (c.sunbringer) Espacio.l else Espacio.s)) {
+        listOf(Estilo.CLASICO to R.string.estilo_clasico, Estilo.CRISTAL to R.string.estilo_cristal, Estilo.SUNBRINGER to R.string.estilo_sunbringer).forEach { (e, nombre) ->
             val sel = e == actual
             Column(
                 Modifier.weight(1f).superficie(c, RoundedCornerShape(Espacio.radioM))
-                    .border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM))
+                    // Sunbringer: el sticker ya trae contorno; el elegido se marca en azul
+                    .then(if (c.sunbringer) (if (sel) Modifier.border(3.dp, c.marcador, RoundedCornerShape(14.dp)) else Modifier)
+                        else Modifier.border(if (sel) 2.dp else 1.dp, if (sel) c.tinta else c.borde, RoundedCornerShape(Espacio.radioM)))
                     .clickable(role = Role.RadioButton) { onCambio(e) }.padding(Espacio.s),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -296,6 +317,16 @@ private fun SelectorEstilo(actual: Estilo, onCambio: (Estilo) -> Unit) {
                         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF93C5FD), Color(0xFFC4B5FD), Color(0xFF99F6E4)))))
                         Box(Modifier.padding(10.dp).fillMaxSize().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.55f))
                             .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(8.dp)))
+                    } else if (e == Estilo.SUNBRINGER) {
+                        // Barra negra con cinta, banner azul y pestaña dorada
+                        Column(Modifier.fillMaxSize().background(Color(0xFFE6E8EE))) {
+                            Box(Modifier.fillMaxWidth().height(12.dp).background(Color(0xFF15161C)))
+                            Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(List(12) { if (it % 2 == 0) Color(0xFFE8B931) else Color(0xFF15161C) })))
+                            Box(Modifier.padding(6.dp).fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF142C80), Color(0xFF1F3FAF), Color(0xFF2B52D6))))) {
+                                Box(Modifier.align(Alignment.BottomStart).padding(4.dp).size(width = 26.dp, height = 10.dp)
+                                    .clip(com.tuusuario.cuentasclaras.ui.componentes.FormaInclinada(4.dp, soloIzquierda = true)).background(Color(0xFFE8B931)))
+                            }
+                        }
                     } else {
                         Box(Modifier.fillMaxSize().background(Claros.fondo))
                         Box(Modifier.padding(10.dp).fillMaxSize().clip(RoundedCornerShape(8.dp)).background(Color.White))

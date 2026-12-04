@@ -89,8 +89,8 @@ fun CalendarioScreen(abrirDetalle: (Long) -> Unit, abrirTarjetas: () -> Unit = {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         item {
             TituloPantalla(null, "${Formato.mesTitulo(r, mes.atDay(1))} ${mes.year}") {
-                IconButton({ cambiarMes(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.mes_anterior), tint = c.tinta) }
-                IconButton({ cambiarMes(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.mes_siguiente), tint = c.tinta) }
+                IconButton({ cambiarMes(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.mes_anterior), tint = LocalColores.current.tinta) }
+                IconButton({ cambiarMes(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.mes_siguiente), tint = LocalColores.current.tinta) }
             }
         }
         item {

@@ -81,6 +81,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.tuusuario.cuentasclaras.ui.componentes.superficie
 import androidx.compose.ui.graphics.Color
+import com.tuusuario.cuentasclaras.ui.componentes.flotar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.foundation.layout.WindowInsets
 import com.tuusuario.cuentasclaras.ui.ajustes.AjustesScreen
@@ -260,6 +261,11 @@ fun AppNavegacion(
         // RF-44: hoja de opciones del botón central
         ModalBottomSheet(onDismissRequest = { hojaAgregar = false }, containerColor = c.superficieSolida) {
             Column(Modifier.padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2)) {
+                // 1.9.0 Sunbringer: los chibis saludan arriba del menú
+                if (c.sunbringer) com.tuusuario.cuentasclaras.ui.componentes.ImagenSun(
+                    com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.Papel.HOJA,
+                    Modifier.align(Alignment.CenterHorizontally).size(140.dp).flotar(),
+                )
                 Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
                 OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }
                 OpcionHoja(stringResource(R.string.compra_a_meses), stringResource(R.string.compra_a_meses_desc)) { hojaAgregar = false; nav.navigate(Rutas.COMPRA) }
@@ -306,22 +312,36 @@ private fun BarraNavegacion(actual: String?, ir: (String) -> Unit, hojaAbierta: 
         CapsulaNavegacion(actual, ir, agregar, toque, escala, giro, tamEtiqueta.value * 11f / 12f, desc)
         return
     }
-    NavigationBar(containerColor = c.superficie) {
+    // 1.9.0 Sunbringer: barra negra (.barra/.pie), elegido en blanco con raya cian, + en paralelogramo azul
+    val sun = c.sunbringer
+    NavigationBar(containerColor = if (sun) c.barra else c.superficie) {
         destinos.forEachIndexed { i, d ->
             if (i == 2) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.size(56.dp).graphicsLayer { scaleX = escala; scaleY = escala }.clip(CircleShape).background(c.marcador)
+                        Modifier.then(if (sun) Modifier.size(width = 64.dp, height = 50.dp) else Modifier.size(56.dp)).graphicsLayer { scaleX = escala; scaleY = escala }
+                            .clip(if (sun) com.tuusuario.cuentasclaras.ui.componentes.FormaInclinada(10.dp) else CircleShape)
+                            .background(if (sun) (if (presionado) Color(0xFF142C80) else c.tarjetaFuerte) else c.marcador)
                             .clickable(toque, ripple(), role = Role.Button, onClick = agregar)
                             .semantics { contentDescription = desc },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Filled.Add, null, tint = c.sobreMarcador, modifier = Modifier.rotate(giro)) }
+                    ) { Icon(Icons.Filled.Add, null, tint = if (sun) c.sobreFuerte else c.sobreMarcador, modifier = Modifier.rotate(giro)) }
                 }
             }
+            val elegido = actual == d.ruta
             NavigationBarItem(
-                selected = actual == d.ruta, onClick = { ir(d.ruta) },
-                icon = { Icon(d.icono, null) }, label = { Text(stringResource(d.etiqueta), style = Texto.etiqueta.copy(fontSize = tamEtiqueta), maxLines = 1, softWrap = false) },
-                colors = NavigationBarItemDefaults.colors(
+                selected = elegido, onClick = { ir(d.ruta) },
+                icon = { Icon(d.icono, null) },
+                label = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(d.etiqueta), style = Texto.etiqueta.copy(fontSize = tamEtiqueta), maxLines = 1, softWrap = false)
+                        if (sun && elegido) Box(Modifier.padding(top = 2.dp).size(width = 28.dp, height = 2.dp).background(c.cian))
+                    }
+                },
+                colors = if (sun) NavigationBarItemDefaults.colors(
+                    selectedIconColor = c.sobreBarra, selectedTextColor = c.sobreBarra, indicatorColor = Color.Transparent,
+                    unselectedIconColor = Color(0xFFA9ADBA), unselectedTextColor = Color(0xFFA9ADBA),
+                ) else NavigationBarItemDefaults.colors(
                     selectedIconColor = c.sobreSeleccion, selectedTextColor = c.tinta, indicatorColor = c.seleccion,
                     unselectedIconColor = c.apagado, unselectedTextColor = c.apagado,
                 ),

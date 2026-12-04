@@ -337,6 +337,10 @@
     <string name="estilo">Estilo</string>
     <string name="estilo_clasico">Clásico</string>
     <string name="estilo_cristal">Cristal</string>
+    <string name="estilo_sunbringer">Sunbringer</string>
+    <string name="tema_cambiar_imagenes">Cambiar imágenes</string>
+    <string name="tema_cambiar_imagenes_desc">Hasta 5 fotos: banner, bloqueo, pantallas vacías, ventanas y menú +</string>
+    <string name="tema_imagenes_fabrica">Usar las imágenes de fábrica</string>
     <string name="categorias_limites">Categorías y límites</string>
     <string name="categorias_limites_desc">Ponle tope al mes a cada categoría</string>
     <string name="ver_consejos">Ver consejos otra vez</string>

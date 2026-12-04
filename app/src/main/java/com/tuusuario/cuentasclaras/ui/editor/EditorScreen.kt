@@ -55,11 +55,11 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
     LaunchedEffect(e.guardado) { if (e.guardado) cerrar() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.s, vertical = Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = c.apagado) }
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = LocalColores.current.apagado) }
             Text(
                 stringResource(if (e.id == 0L) R.string.nueva_suscripcion else R.string.editar_suscripcion),
-                style = Texto.subtitulo, color = c.tinta, modifier = Modifier.weight(1f).semantics { heading() },
+                style = Texto.subtitulo, color = LocalColores.current.tinta, modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
         Column(

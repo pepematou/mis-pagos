@@ -49,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -71,6 +72,7 @@ import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
@@ -81,6 +83,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -119,8 +122,19 @@ fun coloresSwitch() = LocalColores.current.let { c ->
 }
 
 @Composable
-fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier, accion: @Composable (() -> Unit)? = null) {
+fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier, volver: (() -> Unit)? = null, accion: @Composable (() -> Unit)? = null) {
     val c = LocalColores.current
+    // 1.9.0 Sunbringer: barra negra con ✦ dorado y cinta de precaución
+    if (c.sunbringer) return BarraSun(modifier) {
+        if (volver != null) IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = LocalColores.current.tinta) }
+        else Destello(Modifier.padding(horizontal = Espacio.s), tam = 24)
+        Column(Modifier.weight(1f)) {
+            val cb = LocalColores.current
+            if (sobre != null) Text(sobre, style = Texto.secundario, color = cb.apagado)
+            Text(titulo, style = Texto.titulo, color = cb.tinta, modifier = Modifier.semantics { heading() })
+        }
+        accion?.invoke()
+    }
     Row(modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             if (sobre != null) Text(sobre, style = Texto.secundario, color = c.apagado)
@@ -135,6 +149,7 @@ fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier
 fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null) {
     val c = LocalColores.current
     val r = LocalContext.current.resources
+    if (c.sunbringer) return BannerTotal(etiqueta, montoCentavos, detalle, "$etiqueta ${Formato.montoHablado(r, montoCentavos)}. $detalle", modifier, onClick, pista)
     Column(
         modifier.fillMaxWidth().padding(horizontal = Espacio.l)
             // 1.8.1: en Cristal, vidrio azul a índigo (88 %: el texto blanco al 85 % sigue arriba de 4.5:1)
@@ -222,7 +237,8 @@ fun RenglonCobro(
             if (vencido && onPagar != null) {
                 TextButton(onClick = onPagar) { Text(stringResource(R.string.confirmar), style = Texto.etiqueta) }
             } else {
-                Text(Dinero.formatear(cobro.montoCentavos, conCentavos = cobro.montoCentavos % 100 != 0L), style = Texto.monto, color = c.tinta)
+                val monto = Dinero.formatear(cobro.montoCentavos, conCentavos = cobro.montoCentavos % 100 != 0L)
+                if (c.sunbringer) PestanaPrecio(monto) else Text(monto, style = Texto.monto, color = c.tinta)
             }
             if (opciones.isNotEmpty()) Box {
                 IconButton({ menuAbierto = true }, Modifier.size(40.dp)) { Icon(Icons.Filled.MoreVert, stringResource(R.string.mas_opciones), tint = c.apagado, modifier = Modifier.size(20.dp)) }
@@ -331,13 +347,14 @@ fun CampoTexto(
         Text(etiqueta, style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(bottom = Espacio.xs))
         OutlinedTextField(
             value = valor, onValueChange = onCambio, singleLine = maxLineas == 1, maxLines = maxLineas, textStyle = estilo,
-            isError = error != null, shape = RoundedCornerShape(Espacio.radioM),
+            isError = error != null, shape = RoundedCornerShape(if (c.sunbringer) 6.dp else Espacio.radioM),
             // Sin autocorrector: el teclado no debe aprender nombres de servicios, alias ni notas
             keyboardOptions = KeyboardOptions(keyboardType = teclado, autoCorrectEnabled = false),
             suffix = sufijo?.let { { Text(it, style = Texto.etiqueta, color = c.apagado) } },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = c.superficie, unfocusedContainerColor = c.superficie, errorContainerColor = c.superficie,
-                focusedBorderColor = c.tinta, unfocusedBorderColor = c.apagado, errorBorderColor = c.urgente,
+                focusedContainerColor = c.superficie, unfocusedContainerColor = c.superficie,
+                errorContainerColor = if (c.sunbringer && !c.contorno.esClaro()) Color(0xFFFFF4F4) else c.superficie,
+                focusedBorderColor = if (c.sunbringer) c.marcador else c.tinta, unfocusedBorderColor = if (c.sunbringer) c.contorno else c.apagado, errorBorderColor = c.urgente,
                 focusedTextColor = c.tinta, unfocusedTextColor = c.tinta,
             ),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = etiqueta; if (error != null) error(error) },
@@ -360,7 +377,9 @@ fun CampoSelector(etiqueta: String, valor: String, onClick: () -> Unit, modifier
     Column(modifier.fillMaxWidth()) {
         Text(etiqueta, style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(bottom = Espacio.xs))
         Row(
-            Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).border(1.dp, c.apagado, RoundedCornerShape(Espacio.radioM))
+            Modifier.fillMaxWidth()
+                .then(if (c.sunbringer) Modifier.clip(RoundedCornerShape(6.dp)).background(c.superficie).border(2.dp, c.contorno, RoundedCornerShape(6.dp))
+                    else Modifier.superficie(c, RoundedCornerShape(Espacio.radioM)).border(1.dp, c.apagado, RoundedCornerShape(Espacio.radioM)))
                 .clickable(onClick = onClick, role = Role.Button, onClickLabel = accion).heightIn(min = 52.dp).padding(horizontal = Espacio.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -380,7 +399,14 @@ fun <T> GrupoChips(etiqueta: String?, opciones: List<Pair<T, String>>, seleccion
                 val sel = valor == seleccionada
                 val fondo by animateColorAsState(if (sel) c.seleccion else c.superficie, tween(Movimiento.corto), label = "chip")
                 val letra by animateColorAsState(if (sel) c.sobreSeleccion else c.tinta, tween(Movimiento.corto), label = "chipTexto")
-                FilterChip(
+                if (c.sunbringer) Box(
+                    // .chip inclinado: elegido azul, el resto plata
+                    Modifier.heightIn(min = 48.dp).semantics { selected = sel }
+                        .clickable(role = Role.RadioButton) { onSeleccion(valor) }, contentAlignment = Alignment.Center,
+                ) {
+                    Text(texto, style = Texto.secundario.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (sel) c.sobreSeleccion else c.tinta,
+                        modifier = Modifier.clip(FormaInclinada(8.dp)).background(if (sel) c.seleccion else c.relleno).padding(horizontal = 18.dp, vertical = 8.dp))
+                } else FilterChip(
                     selected = sel, onClick = { onSeleccion(valor) },
                     label = { Text(texto, style = Texto.secundario) }, shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -399,6 +425,7 @@ fun <T> GrupoChips(etiqueta: String?, opciones: List<Pair<T, String>>, seleccion
 @Composable
 fun BotonPrincipal(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true, cargando: Boolean = false) {
     val c = LocalColores.current
+    if (c.sunbringer) return BotonSun(texto, onClick, modifier.fillMaxWidth(), habilitado = habilitado, cargando = cargando)
     Button(
         onClick = { if (!cargando) onClick() }, enabled = habilitado,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(999.dp),
@@ -416,6 +443,7 @@ fun BotonPrincipal(texto: String, onClick: () -> Unit, modifier: Modifier = Modi
 @Composable
 fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = LocalColores.current.tinta) {
     val c = LocalColores.current
+    if (c.sunbringer) return BotonSun(texto, onClick, modifier.fillMaxWidth(), fondo = c.barra, colorTexto = c.sobreBarra)
     OutlinedButton(
         onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(999.dp),
         border = BorderStroke(1.dp, c.apagado.copy(alpha = 0.6f)), colors = ButtonDefaults.outlinedButtonColors(containerColor = c.superficie, contentColor = color),
@@ -432,8 +460,10 @@ fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
 @Composable
 fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null, accionCompacta: Boolean = false) {
     val c = LocalColores.current
-    Row(modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).height(IntrinsicSize.Min)) {
-        if (color != null) Box(Modifier.width(4.dp).fillMaxHeight().background(color))
+    // 1.9.0 Sunbringer: .aviso blanco con raya de 6; las alertas llevan cinta de precaución arriba
+    if (c.sunbringer && color == c.urgente) CintaPrecaucion(modifier.padding(horizontal = 0.dp), alto = 8.dp)
+    Row(modifier.fillMaxWidth().then(if (c.sunbringer) Modifier.background(c.superficie) else Modifier.superficie(c, RoundedCornerShape(Espacio.radioM))).height(IntrinsicSize.Min)) {
+        if (color != null) Box(Modifier.width(if (c.sunbringer) 6.dp else 4.dp).fillMaxHeight().background(color))
         Column(Modifier.padding(Espacio.l)) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
                 Text(titulo, style = Texto.cuerpo, color = c.tinta)
@@ -454,6 +484,8 @@ fun TarjetaAviso(titulo: String, texto: String, color: Color?, modifier: Modifie
  */
 @Composable
 fun Modifier.superficie(c: com.tuusuario.cuentasclaras.ui.tema.ColoresExtra, forma: Shape, tinte: Color = c.superficie): Modifier {
+    // 1.9.0 Sunbringer: sticker; el margen deja lugar al anillo para que no choque con el vecino
+    if (c.sunbringer) return padding(vertical = 8.dp).sticker(c, fondo = tinte)
     if (!c.vidrio) return clip(forma).background(c.superficie)
     val haze = com.tuusuario.cuentasclaras.ui.tema.LocalHaze.current
     val vidrio = if (haze != null) Modifier.hazeEffect(haze, HazeStyle(
@@ -580,6 +612,7 @@ fun CalendarioMes(mes: YearMonth, diasConCobro: Set<Int>, seleccionado: LocalDat
 @Composable
 fun EstadoVacio(texto: String, boton: String?, onBoton: () -> Unit, modifier: Modifier = Modifier, icono: ImageVector = Icons.Filled.Add) {
     val c = LocalColores.current
+    if (c.sunbringer) return VacioSun(texto, boton, onBoton, modifier)
     Column(modifier.fillMaxWidth().padding(Espacio.l * 2), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(72.dp).clip(CircleShape).background(c.relleno), contentAlignment = Alignment.Center) {
             Icon(icono, null, tint = c.apagado, modifier = Modifier.size(32.dp))
@@ -603,3 +636,6 @@ fun Seccion(titulo: String, modifier: Modifier = Modifier, accion: Pair<String, 
 }
 
 val MargenPantalla: Dp = Espacio.l
+
+/** ¿Color claro? (decide el fondo rosado de error solo en modo claro). */
+internal fun Color.esClaro() = luminance() > 0.5f

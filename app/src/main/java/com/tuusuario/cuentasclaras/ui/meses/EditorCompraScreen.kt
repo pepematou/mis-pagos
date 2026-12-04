@@ -61,9 +61,9 @@ fun EditorCompraScreen(cerrar: () -> Unit, abrirTarjetas: () -> Unit, vm: Editor
     LaunchedEffect(e.guardado) { if (e.guardado) cerrar() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = c.apagado) }
-            Text(stringResource(R.string.compra_a_meses), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.weight(1f).semantics { heading() })
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = LocalColores.current.apagado) }
+            Text(stringResource(R.string.compra_a_meses), style = Texto.subtitulo, color = LocalColores.current.tinta, modifier = Modifier.weight(1f).semantics { heading() })
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
             CampoTexto(stringResource(R.string.que_compraste), e.descripcion, { t -> vm.cambiar { it.copy(descripcion = t.take(40)) } })

@@ -217,9 +217,9 @@ fun EditorGastoScreen(cerrar: () -> Unit, vm: EditorGastoViewModel = hiltViewMod
         else -> R.string.nuevo_gasto
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = c.apagado) }
-            Text(stringResource(titulo), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.weight(1f).semantics { heading() })
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = LocalColores.current.apagado) }
+            Text(stringResource(titulo), style = Texto.subtitulo, color = LocalColores.current.tinta, modifier = Modifier.weight(1f).semantics { heading() })
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
             // §10.7: primero monto y comercio; el texto original del banco va después para que el usuario confíe en lo leído

@@ -23,6 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tuusuario.cuentasclaras.R
 import com.tuusuario.cuentasclaras.ui.componentes.BotonPrincipal
+import com.tuusuario.cuentasclaras.ui.componentes.flotar
+import com.tuusuario.cuentasclaras.ui.componentes.sticker
 import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 import com.tuusuario.cuentasclaras.ui.tema.Texto
@@ -30,6 +32,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Texto
 @Composable
 fun PantallaBloqueo(onDesbloquear: () -> Unit) {
     val c = LocalColores.current
+    if (c.sunbringer) return BloqueoSun(onDesbloquear)
     Column(
         Modifier.fillMaxSize().background(c.fondo).systemBarsPadding().padding(Espacio.l * 2),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
@@ -40,5 +43,30 @@ fun PantallaBloqueo(onDesbloquear: () -> Unit) {
         Text(stringResource(R.string.bloqueada), style = Texto.normal, color = c.apagado)
         Spacer(Modifier.height(Espacio.l * 2))
         BotonPrincipal(stringResource(R.string.desbloquear), onDesbloquear)
+    }
+}
+
+/** 1.9.0 Sunbringer: el póster del login (fondo azul con líneas de velocidad, personaje y tarjeta sticker). */
+@Composable
+private fun BloqueoSun(onDesbloquear: () -> Unit) {
+    val c = LocalColores.current
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF1F3FAF))) {
+        com.tuusuario.cuentasclaras.ui.componentes.LineasVelocidad()
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(Espacio.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+            com.tuusuario.cuentasclaras.ui.componentes.ImagenSun(
+                com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.Papel.BLOQUEO,
+                Modifier.weight(1f, fill = false).flotar().padding(bottom = Espacio.l),
+            )
+            Column(
+                Modifier.padding(8.dp).sticker(c).padding(Espacio.l * 1.5f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                com.tuusuario.cuentasclaras.ui.componentes.TextoGlitch(stringResource(R.string.app_name).uppercase(), Texto.titulo, c.tinta)
+                Spacer(Modifier.height(Espacio.s))
+                Text(stringResource(R.string.bloqueada), style = Texto.normal, color = c.apagado)
+                Spacer(Modifier.height(Espacio.l))
+                BotonPrincipal(stringResource(R.string.desbloquear), onDesbloquear)
+            }
+        }
     }
 }

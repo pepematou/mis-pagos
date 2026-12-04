@@ -45,9 +45,9 @@ fun LegalScreen(doc: Documento, volver: () -> Unit) {
     val ctx = LocalContext.current
     val lineas = remember(doc) { ctx.resources.openRawResource(doc.archivo).bufferedReader().use { it.readLines() } }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-            Text(stringResource(doc.titulo), style = Texto.subtitulo, color = c.tinta)
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = LocalColores.current.tinta) }
+            Text(stringResource(doc.titulo), style = Texto.subtitulo, color = LocalColores.current.tinta)
         }
         LazyColumn(Modifier.padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             items(lineas.filter { it.isNotBlank() }) { l ->

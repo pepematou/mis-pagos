@@ -107,9 +107,9 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
     val elegidos = ag?.reglas?.filter { it.activa }?.associateBy { it.paqueteApp }.orEmpty()
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = c.tinta) }
-            Text(stringResource(R.string.deteccion_titulo), style = Texto.titulo, color = c.tinta, modifier = Modifier.semantics { heading() })
+        com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
+            IconButton(volver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.volver), tint = LocalColores.current.tinta) }
+            Text(stringResource(R.string.deteccion_titulo), style = Texto.titulo, color = LocalColores.current.tinta, modifier = Modifier.semantics { heading() })
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             item { Text(stringResource(R.string.deteccion_explica), style = Texto.normal, color = c.tinta) }
