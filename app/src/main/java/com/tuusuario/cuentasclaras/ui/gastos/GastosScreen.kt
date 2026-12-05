@@ -340,6 +340,7 @@ fun EtiquetaOrigen(origen: OrigenGasto) {
         OrigenGasto.NOTIFICACION -> Triple(R.string.detectado, c.marcador, c.sobreMarcador)
         OrigenGasto.MANUAL -> Triple(R.string.a_mano, c.relleno, c.tinta)
         OrigenGasto.TICKET -> Triple(R.string.ticket, c.relleno, c.tinta)
+        OrigenGasto.ESTADO_CUENTA -> Triple(R.string.etiqueta_estado, c.relleno, c.tinta)
     }
     Text(stringResource(texto), style = Texto.etiqueta, color = color,
         modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(fondo).padding(horizontal = 6.dp, vertical = 1.dp))

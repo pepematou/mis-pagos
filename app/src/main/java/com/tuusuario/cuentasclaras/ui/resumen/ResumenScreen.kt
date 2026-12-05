@@ -103,6 +103,25 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
             )
             androidx.compose.material3.TextButton({ vm.descartar(s.clave) }, Modifier.padding(start = Espacio.l)) { Text(stringResource(R.string.no_es_suscripcion), color = c.apagado) }
         }
+        // 1.14: regla 50/30/20 (solo con ingresos y categorías agrupadas)
+        a.presupuesto(vm.hoy()).takeIf { !anual }?.let { p ->
+            item(key = "503020") {
+                Tarjeta(M) {
+                    Text(stringResource(R.string.regla_503020), style = Texto.subtitulo, color = c.tinta)
+                    Text(stringResource(R.string.regla_503020_desc), style = Texto.secundario, color = c.apagado)
+                    Spacer(Modifier.height(Espacio.s))
+                    com.tuusuario.cuentasclaras.ui.componentes.BarraLimite(stringResource(R.string.necesidades_50), p.necesidades, p.ingreso / 2)
+                    com.tuusuario.cuentasclaras.ui.componentes.BarraLimite(stringResource(R.string.gustos_30), p.gustos, p.ingreso * 3 / 10)
+                    val meta = p.ingreso / 5
+                    Text(
+                        if (p.ahorro >= meta) stringResource(R.string.ahorro_bien, Dinero.formatear(p.ahorro, false), Dinero.formatear(meta, false))
+                        else stringResource(R.string.ahorro_falta, Dinero.formatear(p.ahorro, false), Dinero.formatear(meta, false)),
+                        style = Texto.cuerpo, color = if (p.ahorro >= meta) c.pagado else c.urgente,
+                    )
+                    if (p.otros > 0) Text(stringResource(R.string.sin_grupo_n, Dinero.formatear(p.otros, false)), style = Texto.secundario, color = c.apagado)
+                }
+            }
+        }
         // 1.12: por persona (solo si hay personas)
         val porPersona = a.porPersona(vm.hoy())
         if (!anual && porPersona.isNotEmpty()) item(key = "personas") {

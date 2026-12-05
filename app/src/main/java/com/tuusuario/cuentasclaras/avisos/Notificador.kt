@@ -184,6 +184,13 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(a.suscripcion.id, id)))
     }
 
+    /** 1.14: el respaldo automático no se pudo escribir; abre la app para revisarlo en Ajustes. */
+    fun respaldoFallo() {
+        val texto = r.getString(R.string.respaldo_auto_fallo_desc)
+        publicar(ID_RESPALDO, base(CANAL_COBROS).setContentTitle(r.getString(R.string.respaldo_auto_fallo)).setContentText(texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(null, ID_RESPALDO)))
+    }
+
     /** 1.13: gasto fuera de lo normal o posible doble cobro; abre el gasto. */
     fun gastoRaro(rr: com.tuusuario.cuentasclaras.dominio.Analisis.GastoRaro) {
         val id = ID_RARO + rr.gasto.id.toInt()
@@ -296,6 +303,7 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val ID_GARANTIA = 1_900_000_000
         const val ID_RETO = 2_000_000_000
         const val ID_RARO = 1_400_000_000
+        const val ID_RESPALDO = 1_399_999_999
         const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"

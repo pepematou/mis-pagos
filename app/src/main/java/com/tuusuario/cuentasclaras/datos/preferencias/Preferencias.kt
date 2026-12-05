@@ -47,6 +47,9 @@ data class Ajustes(
     val rarosDescartados: Set<String> = emptySet(),
     val rarosAvisados: Set<String> = emptySet(),
     val sugerenciasDescartadas: Set<String> = emptySet(),
+    // 1.14: respaldo automático (uri de la carpeta con permiso persistente)
+    val respaldoCarpeta: String? = null,
+    val ultimoRespaldo: java.time.LocalDate? = null,
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -79,6 +82,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val rarosDescartados = stringSetPreferencesKey("raros_descartados")
         val rarosAvisados = stringSetPreferencesKey("raros_avisados")
         val sugerenciasDescartadas = stringSetPreferencesKey("sugerencias_descartadas")
+        val respaldoCarpeta = stringPreferencesKey("respaldo_carpeta")
+        val ultimoRespaldo = longPreferencesKey("ultimo_respaldo")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -106,6 +111,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             rarosDescartados = p[K.rarosDescartados] ?: emptySet(),
             rarosAvisados = p[K.rarosAvisados] ?: emptySet(),
             sugerenciasDescartadas = p[K.sugerenciasDescartadas] ?: emptySet(),
+            respaldoCarpeta = p[K.respaldoCarpeta],
+            ultimoRespaldo = p[K.ultimoRespaldo]?.let(java.time.LocalDate::ofEpochDay),
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
     }
@@ -135,6 +142,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun aumentosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.aumentosAvisados] = (it[K.aumentosAvisados] ?: emptySet()) + ids } }
     suspend fun descartarRaro(id: String) { context.ajustes.edit { it[K.rarosDescartados] = (it[K.rarosDescartados] ?: emptySet()) + id } }
     suspend fun rarosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.rarosAvisados] = ((it[K.rarosAvisados] ?: emptySet()) + ids).toList().takeLast(500).toSet() } }
+    suspend fun respaldoCarpeta(uri: String?) { context.ajustes.edit { if (uri == null) { it.remove(K.respaldoCarpeta); it.remove(K.ultimoRespaldo) } else it[K.respaldoCarpeta] = uri } }
+    suspend fun ultimoRespaldo(d: java.time.LocalDate) = poner(K.ultimoRespaldo, d.toEpochDay())
     suspend fun descartarSugerencia(clave: String) { context.ajustes.edit { it[K.sugerenciasDescartadas] = (it[K.sugerenciasDescartadas] ?: emptySet()) + clave } }
     suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
 

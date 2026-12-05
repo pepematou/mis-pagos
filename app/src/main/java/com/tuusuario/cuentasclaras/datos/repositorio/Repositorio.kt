@@ -286,6 +286,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         require(ValidadorTarjeta.errorAlias(m.alias) == null) { "alias" }
         require(ValidadorTarjeta.errorUltimos4(m.ultimos4.orEmpty()) == null) { "ultimos4" }
         if (m.tipo == TipoMetodo.CREDITO) require(m.regla() != null) { "dias" }
+        require((m.saldoCentavos ?: 0) in 0..Dinero.MAXIMO && (m.tasaAnual ?: 0) in 0..50_000 && (m.pagoMinimoCentavos ?: 0) in 0..Dinero.MAXIMO) { "deuda" }
         return dao.guardarMetodo(m.copy(alias = m.alias.trim(), ultimos4 = m.ultimos4?.ifEmpty { null }))
     }
 

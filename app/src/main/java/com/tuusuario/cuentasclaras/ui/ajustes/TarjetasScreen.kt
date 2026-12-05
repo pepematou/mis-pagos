@@ -179,6 +179,10 @@ private fun DialogoMetodo(inicial: MetodoPago, vm: DatosViewModel, cerrar: () ->
     var otro by remember { mutableStateOf(dias != 20 && dias != 25) }
     var diasTexto by remember { mutableStateOf(dias.toString()) }
     var avisar by remember { mutableStateOf(inicial.avisarPago) }
+    // 1.14: para "Salir de deudas" (opcionales)
+    var saldo by remember { mutableStateOf(inicial.saldoCentavos?.let(Dinero::paraCampo).orEmpty()) }
+    var tasa by remember { mutableStateOf(inicial.tasaAnual?.let { Dinero.paraCampo(it.toLong()).removeSuffix(".00") }.orEmpty()) }
+    var minimo by remember { mutableStateOf(inicial.pagoMinimoCentavos?.let(Dinero::paraCampo).orEmpty()) }
     var intentado by remember { mutableStateOf(false) }
     var errorBorrar by remember { mutableStateOf(false) }
 
@@ -194,7 +198,9 @@ private fun DialogoMetodo(inicial: MetodoPago, vm: DatosViewModel, cerrar: () ->
     val errCorte = if (credito && corte.toIntOrNull() !in 1..31) R.string.error_dias else null
     val errPagar = if (credito && diasElegidos !in 1..ReglaPago.MAX_DIAS) R.string.error_dias_pagar else null
     val errDias = errCorte ?: errPagar
-    val valido = errAlias == null && errUlt4 == null && errDias == null
+    fun opcional(t: String) = if (t.isBlank()) null else Dinero.leer(t)
+    val errDeuda = (saldo.isNotBlank() && opcional(saldo) == null) || (minimo.isNotBlank() && opcional(minimo) == null) || (tasa.isNotBlank() && (opcional(tasa) ?: -1) !in 0..50_000)
+    val valido = errAlias == null && errUlt4 == null && errDias == null && !errDeuda
 
     AlertDialog(
         onDismissRequest = cerrar,
@@ -232,6 +238,11 @@ private fun DialogoMetodo(inicial: MetodoPago, vm: DatosViewModel, cerrar: () ->
                         }
                         Switch(avisar, null, colors = coloresSwitch())
                     }
+                    Text(stringResource(R.string.deuda_opcional), style = Texto.etiqueta, color = LocalColores.current.tinta)
+                    CampoMonto(stringResource(R.string.saldo_actual), saldo, { saldo = it }, null)
+                    CampoTexto(stringResource(R.string.tasa_anual), tasa, { tasa = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6) }, teclado = KeyboardType.Decimal, sufijo = "%",
+                        error = if (tasa.isNotBlank() && (opcional(tasa) ?: -1) !in 0..50_000) stringResource(R.string.error_tasa) else null)
+                    CampoMonto(stringResource(R.string.pago_minimo), minimo, { minimo = it }, null)
                 }
                 if (inicial.id != 0L) TextButton({
                     alcance.launch { if (vm.repo.borrarMetodo(inicial)) cerrar() else errorBorrar = true }
@@ -245,7 +256,8 @@ private fun DialogoMetodo(inicial: MetodoPago, vm: DatosViewModel, cerrar: () ->
                 if (valido) alcance.launch {
                     vm.repo.guardarMetodo(
                         inicial.copy(alias = alias, tipo = tipo, ultimos4 = ult4.takeIf { it.isNotEmpty() && (credito || tipo == TipoMetodo.DEBITO) },
-                            diaCorte = if (credito) corte.toInt() else null, diaLimitePago = null, diasParaPagar = if (credito) diasElegidos else null, avisarPago = avisar),
+                            diaCorte = if (credito) corte.toInt() else null, diaLimitePago = null, diasParaPagar = if (credito) diasElegidos else null, avisarPago = avisar,
+                            saldoCentavos = if (credito) opcional(saldo) else null, tasaAnual = if (credito) opcional(tasa)?.toInt() else null, pagoMinimoCentavos = if (credito) opcional(minimo) else null),
                     )
                     cerrar()
                 }
@@ -278,6 +290,7 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
     editando?.let { cat ->
         var nombre by remember(cat) { mutableStateOf(cat.nombre) }
         var limite by remember(cat) { mutableStateOf(cat.limiteCentavos?.let(Dinero::paraCampo).orEmpty()) }
+        var grupo by remember(cat) { mutableStateOf(cat.grupo) }
         val limiteCentavos = Dinero.leer(limite)
         val error = when {
             nombre.isBlank() -> R.string.error_nombre
@@ -292,13 +305,16 @@ fun CategoriasScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
                     CampoTexto(stringResource(R.string.nombre), nombre, { nombre = it.take(40) }, error = error?.takeIf { nombre.isNotEmpty() }?.let { stringResource(it) })
                     CampoMonto(stringResource(R.string.limite_mes), limite, { limite = it }, null, Modifier.padding(top = Espacio.m))
                     Text(stringResource(R.string.limite_mes_desc), style = Texto.secundario, color = LocalColores.current.apagado)
+                    // 1.14: regla 50/30/20
+                    GrupoChips(stringResource(R.string.grupo_presupuesto), listOf(null to stringResource(R.string.ninguno), com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.NECESIDAD to stringResource(R.string.necesidad),
+                        com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.GUSTO to stringResource(R.string.gusto), com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.AHORRO to stringResource(R.string.ahorro_inversion)), grupo, { grupo = it }, Modifier.padding(top = Espacio.m))
                     if (cat.id != 0L && !cat.predeterminada) TextButton({
                         if (cat.id in enUso) reasignar = cat else alcance.launch { vm.repo.borrarCategoria(cat, null) }
                         editando = null
                     }) { Text(stringResource(R.string.eliminar), color = LocalColores.current.urgente) }
                 }
             },
-            confirmButton = { TextButton({ alcance.launch { vm.repo.guardarCategoria(cat.copy(nombre = nombre, limiteCentavos = limiteCentavos?.takeIf { it > 0 })) }; editando = null }, enabled = error == null) { Text(stringResource(R.string.guardar)) } },
+            confirmButton = { TextButton({ alcance.launch { vm.repo.guardarCategoria(cat.copy(nombre = nombre, limiteCentavos = limiteCentavos?.takeIf { it > 0 }, grupo = grupo)) }; editando = null }, enabled = error == null) { Text(stringResource(R.string.guardar)) } },
             dismissButton = { TextButton({ editando = null }) { Text(stringResource(R.string.cancelar)) } },
         )
     }

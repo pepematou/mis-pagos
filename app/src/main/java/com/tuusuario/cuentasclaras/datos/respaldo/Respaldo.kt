@@ -126,6 +126,7 @@ data class Respaldo(
         ok(metas.size <= MAX_ELEMENTOS && metas.map { it.id }.toSet().size == metas.size, "metas")
         metas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.objetivoCentavos) && it.ahorradoCentavos in 0..Dinero.MAXIMO && fecha(it.fechaLimite) && fecha(it.creadaEn), "meta") }
         ingresos.forEach { ok(fecha(it.proximoPago), "ingreso") }
+        metodos.forEach { ok((it.saldoCentavos == null || it.saldoCentavos in 0..Dinero.MAXIMO) && (it.tasaAnual == null || it.tasaAnual in 0..50_000) && (it.pagoMinimoCentavos == null || it.pagoMinimoCentavos in 0..Dinero.MAXIMO), "deuda") }
         ok(personas.size <= MAX_ELEMENTOS && personas.map { it.id }.toSet().size == personas.size, "personas")
         personas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE), "persona") }
         val idsPersona = personas.map { it.id }.toSet()
@@ -138,7 +139,7 @@ data class Respaldo(
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 8
+        const val VERSION = 9
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

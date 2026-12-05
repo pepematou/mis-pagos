@@ -116,6 +116,8 @@ object Rutas {
     const val AJUSTES = "ajustes"
     const val EDITOR = "editor?id={id}&anual={anual}&nombre={nombre}&monto={monto}&frec={frec}"
     const val PRONOSTICO = "pronostico"
+    const val DEUDAS = "deudas"
+    const val ESTADO_CUENTA = "estado_cuenta"
     const val DETALLE = "detalle/{id}"
     const val COMPRA = "compra"
     const val TARJETAS = "tarjetas"
@@ -206,7 +208,7 @@ fun AppNavegacion(
                     abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
                     agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                     abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
-                    buscar = { nav.navigate(Rutas.BUSCAR) }, abrirMetas = { nav.navigate(Rutas.METAS) }, abrirPronostico = { nav.navigate(Rutas.PRONOSTICO) }, abrirPrestamos = { nav.navigate(Rutas.PRESTAMOS) },
+                    buscar = { nav.navigate(Rutas.BUSCAR) }, abrirMetas = { nav.navigate(Rutas.METAS) }, abrirPronostico = { nav.navigate(Rutas.PRONOSTICO) }, abrirDeudas = { nav.navigate(Rutas.DEUDAS) }, abrirPrestamos = { nav.navigate(Rutas.PRESTAMOS) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
@@ -240,6 +242,8 @@ fun AppNavegacion(
             }
             composable(Rutas.DETECCION) { DeteccionScreen(volver = nav::popBackStack) }
             composable(Rutas.PRESTAMOS) { com.tuusuario.cuentasclaras.ui.extras.PrestamosScreen(volver = nav::popBackStack) }
+            composable(Rutas.ESTADO_CUENTA) { com.tuusuario.cuentasclaras.ui.gastos.EstadoCuentaScreen(volver = nav::popBackStack) }
+            composable(Rutas.DEUDAS) { com.tuusuario.cuentasclaras.ui.extras.DeudasScreen(volver = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }) }
             composable(Rutas.PRONOSTICO) { com.tuusuario.cuentasclaras.ui.extras.PronosticoScreen(volver = nav::popBackStack, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, registrarCompra = { nav.navigate(Rutas.COMPRA) }) }
             composable(Rutas.PERSONAS) { com.tuusuario.cuentasclaras.ui.extras.PersonasScreen(volver = nav::popBackStack) }
             composable(Rutas.METAS) { com.tuusuario.cuentasclaras.ui.extras.MetasScreen(volver = nav::popBackStack) }
@@ -296,6 +300,7 @@ fun AppNavegacion(
                 OpcionHoja(stringResource(R.string.gasto), stringResource(R.string.gasto_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto()) }
                 OpcionHoja(stringResource(R.string.retiro_efectivo), stringResource(R.string.retiro_efectivo_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto(retiro = true)) }
                 OpcionHoja(stringResource(R.string.puedo_comprarlo), stringResource(R.string.puedo_comprarlo_hoja)) { hojaAgregar = false; nav.navigate(Rutas.PRONOSTICO) }
+                OpcionHoja(stringResource(R.string.importar_estado), stringResource(R.string.importar_estado_desc)) { hojaAgregar = false; nav.navigate(Rutas.ESTADO_CUENTA) }
                 OpcionHoja(stringResource(R.string.escanear_ticket), stringResource(R.string.escanear_ticket_desc)) { hojaAgregar = false; nav.navigate(Rutas.TICKET) }
             }
         }

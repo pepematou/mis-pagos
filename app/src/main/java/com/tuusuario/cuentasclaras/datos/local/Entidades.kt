@@ -30,7 +30,11 @@ data class Categoria(
     val predeterminada: Boolean = false,
     /** 1.8: tope mensual opcional; avisa al 80 % y al pasarlo. */
     @ColumnInfo(name = "limite_centavos") val limiteCentavos: Long? = null,
+    /** 1.14: grupo para la regla 50/30/20 (opcional). */
+    val grupo: GrupoPresupuesto? = null,
 )
+
+enum class GrupoPresupuesto { NECESIDAD, GUSTO, AHORRO }
 
 @Serializable
 @Entity(tableName = "metodo_pago")
@@ -45,6 +49,10 @@ data class MetodoPago(
     @ColumnInfo(name = "avisar_pago", defaultValue = "1") val avisarPago: Boolean = true,
     /** 1.5: días naturales después del corte para pagar. Si es null se usa [diaLimitePago] (tarjetas anteriores). */
     @ColumnInfo(name = "dias_para_pagar") val diasParaPagar: Int? = null,
+    // 1.14: para el plan para salir de deudas (opcionales; tasa en centésimas de %: 45.5 % = 4550)
+    @ColumnInfo(name = "saldo_centavos") val saldoCentavos: Long? = null,
+    @ColumnInfo(name = "tasa_anual") val tasaAnual: Int? = null,
+    @ColumnInfo(name = "pago_minimo_centavos") val pagoMinimoCentavos: Long? = null,
 ) {
     /** Regla de la fecha límite, o null si no es una tarjeta de crédito completa. */
     fun regla(): ReglaPago? = if (tipo != TipoMetodo.CREDITO || diaCorte == null || (diasParaPagar == null && diaLimitePago == null)) null

@@ -103,6 +103,12 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
     val elegirFotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.MAXIMO)) { uris ->
         if (uris.isNotEmpty()) alcance.launch { if (com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.guardar(ctx, uris) > 0) hayPropias = true }
     }
+    // 1.14: respaldo automático
+    val elegirCarpeta = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val pw = contrasenaExport
+        if (uri != null && pw != null) vm.activarRespaldo(uri, pw) else pw?.fill('\u0000')
+        contrasenaExport = null
+    }
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { uriPendiente = uri; dialogo = "pw_import" } }
 
     Column(Modifier.fillMaxSize()) {
@@ -161,6 +167,14 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Opcion(stringResource(R.string.exportar_respaldo), stringResource(R.string.exportar_respaldo_desc)) { dialogo = "pw_export" }
             Opcion(stringResource(R.string.exportar_csv), stringResource(R.string.exportar_csv_desc)) { crearCsv.launch("mis-pagos-${java.time.LocalDate.now()}.csv") }
             Opcion(stringResource(R.string.importar_respaldo), stringResource(R.string.importar_respaldo_desc)) { abrir.launch(arrayOf("*/*")) }
+            Opcion(
+                stringResource(R.string.respaldo_automatico),
+                when {
+                    a.respaldoCarpeta == null -> stringResource(R.string.respaldo_automatico_desc)
+                    a.ultimoRespaldo != null -> stringResource(R.string.respaldo_auto_ultimo, com.tuusuario.cuentasclaras.ui.componentes.Formato.fechaLarga(ctx.resources, a.ultimoRespaldo!!))
+                    else -> stringResource(R.string.respaldo_auto_activo)
+                },
+            ) { dialogo = if (a.respaldoCarpeta == null) "pw_auto" else "respaldo_auto" }
             Opcion(stringResource(R.string.borrar_todo), stringResource(R.string.borrar_todo_desc), color = c.urgente) { dialogo = "borrar" }
 
             Grupo(stringResource(R.string.actualizaciones))
@@ -212,6 +226,13 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             contrasenaExport = pw; dialogo = null
             crear.launch("cuentas-claras-${LocalDate.now()}.ccr")
         }) { dialogo = null }
+        "pw_auto" -> DialogoContrasena(confirmar = true, onListo = { pw -> contrasenaExport = pw; dialogo = null; elegirCarpeta.launch(null) }) { dialogo = null }
+        "respaldo_auto" -> AlertDialog(
+            onDismissRequest = { dialogo = null }, title = { Text(stringResource(R.string.respaldo_automatico)) },
+            text = { Text(stringResource(R.string.respaldo_auto_explica)) },
+            confirmButton = { TextButton({ vm.respaldarAhora(); dialogo = null }) { Text(stringResource(R.string.respaldar_ahora)) } },
+            dismissButton = { TextButton({ vm.desactivarRespaldo(); dialogo = null }) { Text(stringResource(R.string.desactivar), color = c.urgente) } },
+        )
         "pw_import" -> DialogoContrasena(confirmar = false, onListo = { pw -> dialogo = "confirmar_import"; contrasenaExport = pw }) { dialogo = null }
         "confirmar_import" -> DialogoConfirmar(
             stringResource(R.string.importar_respaldo), stringResource(R.string.importar_confirmar), stringResource(R.string.importar),

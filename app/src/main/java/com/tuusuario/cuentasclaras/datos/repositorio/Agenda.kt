@@ -244,16 +244,43 @@ data class Agenda(
     fun usoCategorias(hoy: LocalDate): List<UsoLimite> {
         val conLimite = categorias.filter { it.limiteCentavos != null }
         if (conLimite.isEmpty()) return emptyList()
+        val porCat = gastadoPorCategoria(hoy)
+        return conLimite.map { UsoLimite(it, porCat[it.id] ?: 0, it.limiteCentavos!!) }.sortedByDescending { it.fraccion }
+    }
+
+    /** Cobros del mes de suscripciones y compras más gastos del día confirmados, por categoría (null = sin categoría). */
+    fun gastadoPorCategoria(hoy: LocalDate): Map<Long?, Long> {
         val inicio = hoy.withDayOfMonth(1)
         val fin = hoy.with(TemporalAdjusters.lastDayOfMonth())
-        val porCat = mutableMapOf<Long, Long>()
+        val porCat = mutableMapOf<Long?, Long>()
         cobrosEntre(inicio, fin).forEach { c ->
-            val cat = c.suscripcionId?.let { subPorId[it]?.categoriaId } ?: c.compraId?.let { compraPorId[it]?.categoriaId } ?: return@forEach
+            val cat = c.suscripcionId?.let { subPorId[it]?.categoriaId } ?: c.compraId?.let { compraPorId[it]?.categoriaId }
             porCat.merge(cat, c.montoCentavos, Long::plus)
         }
-        gastos.filter { esGastoDelDia(it) && it.categoriaId != null && !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(fin) }
-            .forEach { porCat.merge(it.categoriaId!!, it.montoCentavos, Long::plus) }
-        return conLimite.map { UsoLimite(it, porCat[it.id] ?: 0, it.limiteCentavos!!) }.sortedByDescending { it.fraccion }
+        gastos.filter { esGastoDelDia(it) && !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(fin) }
+            .forEach { porCat.merge(it.categoriaId, it.montoCentavos, Long::plus) }
+        return porCat
+    }
+
+    data class Presupuesto(val ingreso: Long, val necesidades: Long, val gustos: Long, val otros: Long) {
+        /** Lo que no se gastó cuenta como ahorro; nunca negativo. */
+        val ahorro get() = maxOf(0, ingreso - necesidades - gustos - otros)
+    }
+
+    /** 1.14: regla 50/30/20 con el grupo de cada categoría. Null sin ingresos o sin ninguna categoría agrupada. */
+    fun presupuesto(hoy: LocalDate): Presupuesto? {
+        val q = queda(hoy) ?: return null
+        if (categorias.none { it.grupo != null }) return null
+        val grupo = categorias.associate { it.id to it.grupo }
+        var nec = 0L; var gus = 0L; var otr = 0L
+        gastadoPorCategoria(hoy).forEach { (cat, m) ->
+            when (cat?.let(grupo::get)) {
+                com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.NECESIDAD -> nec += m
+                com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.GUSTO -> gus += m
+                else -> otr += m // sin grupo o marcado como ahorro (p. ej. inversión): resta del ahorro libre
+            }
+        }
+        return Presupuesto(q.ingresos, nec, gus, otr)
     }
 
     data class ResumenGastos(val totalMes: Long, val mesAnteriorMismoDia: Long, val efectivo: Long)

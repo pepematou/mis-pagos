@@ -24,6 +24,6 @@ enum class Estilo { CLASICO, CRISTAL, SUNBRINGER }
 
 enum class TipoMovimiento { COMPRA, CARGO_RECURRENTE, RETIRO_EFECTIVO, IGNORAR, DESCONOCIDO }
 enum class Medio { TARJETA, EFECTIVO }
-enum class OrigenGasto { MANUAL, NOTIFICACION, TICKET }
+enum class OrigenGasto { MANUAL, NOTIFICACION, TICKET, ESTADO_CUENTA }
 /** SIN_LEER: notificación de banco que no se entendió; guarda el texto para "Enseñarle a la app" (§10.5). */
 enum class EstadoGasto { PENDIENTE, CONFIRMADO, DESCARTADO, DUPLICADO, SIN_LEER }

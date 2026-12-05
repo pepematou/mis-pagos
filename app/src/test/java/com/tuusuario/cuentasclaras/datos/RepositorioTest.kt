@@ -226,7 +226,11 @@ class RepositorioTest {
         // 1.12: personas y retos también; la foto no viaja
         val pid = repo.guardarPersona(com.tuusuario.cuentasclaras.datos.local.Persona(nombre = "Ana"))
         repo.crearReto("Sin antojos", categoria(), 7)
+        // 1.14: datos de deuda y grupo 50/30/20
+        repo.guardarMetodo(db.dao().metodosLista().first { it.id == t }.copy(saldoCentavos = 1_250_000, tasaAnual = 5_500, pagoMinimoCentavos = 60_000))
+        db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(grupo = com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.GUSTO)) }
         val antes = repo.exportar()
+        assertEquals(5_500, antes.metodos.single().tasaAnual)
         assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size); assertEquals(pid, antes.personas.single().id); assertEquals(1, antes.retos.size)
         val bytes = antes.aJson()
         repo.borrarTodo()

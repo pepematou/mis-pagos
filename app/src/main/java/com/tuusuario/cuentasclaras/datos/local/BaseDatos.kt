@@ -15,7 +15,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class, Ingreso::class,
         Prestamo::class, Meta::class, Persona::class, Reto::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -38,6 +38,7 @@ abstract class BaseDatos : RoomDatabase() {
                 CATEGORIAS_PREDETERMINADAS.forEach { (nombre, color) ->
                     db.execSQL("INSERT INTO categoria (nombre, color_hex, predeterminada) VALUES (?, ?, 1)", arrayOf(nombre, color))
                 }
+                GRUPOS_PREDETERMINADOS.forEach(db::execSQL)
             }
         }
 
@@ -131,13 +132,30 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        /** 1.14: grupo 50/30/20 de las categorías de fábrica (las propias quedan sin grupo). */
+        val GRUPOS_PREDETERMINADOS = listOf(
+            "UPDATE categoria SET grupo = 'NECESIDAD' WHERE predeterminada = 1 AND nombre IN ('Hogar y servicios', 'Salud y deporte', 'Educación')",
+            "UPDATE categoria SET grupo = 'GUSTO' WHERE predeterminada = 1 AND nombre IN ('Entretenimiento', 'Nube y apps')",
+        )
+
+        /** 1.14: datos de deuda en las tarjetas y grupo 50/30/20 en las categorías. */
+        val MIGRACION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `metodo_pago` ADD COLUMN `saldo_centavos` INTEGER")
+                db.execSQL("ALTER TABLE `metodo_pago` ADD COLUMN `tasa_anual` INTEGER")
+                db.execSQL("ALTER TABLE `metodo_pago` ADD COLUMN `pago_minimo_centavos` INTEGER")
+                db.execSQL("ALTER TABLE `categoria` ADD COLUMN `grupo` TEXT")
+                GRUPOS_PREDETERMINADOS.forEach(db::execSQL)
+            }
+        }
+
         /** Base cifrada con SQLCipher. La llave viene de [com.tuusuario.cuentasclaras.seguridad.LlaveBaseDatos]. */
         fun crear(context: Context, llave: ByteArray): BaseDatos {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
                 .openHelperFactory(SupportOpenHelperFactory(llave))
                 .addCallback(alCrear)
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10)
                 // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
                 .build()
         }

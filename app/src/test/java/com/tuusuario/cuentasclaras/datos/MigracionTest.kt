@@ -110,4 +110,21 @@ class MigracionTest {
         db.query("SELECT COUNT(*) FROM persona").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         db.query("SELECT COUNT(*) FROM reto").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
     }
+
+    @Test fun de9a10AgregaDeudasYGrupos() {
+        ayudante.createDatabase("prueba10", 9).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Hogar y servicios', '#000', 1), (2, 'Entretenimiento', '#000', 1), (3, 'Entretenimiento', '#000', 0)")
+            execSQL("INSERT INTO metodo_pago (id, alias, tipo, avisar_pago) VALUES (1, 'Azul', 'CREDITO', 1)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba10", 10, true, BaseDatos.MIGRACION_9_10)
+        db.query("SELECT grupo FROM categoria ORDER BY id").use {
+            it.moveToFirst(); assertEquals("NECESIDAD", it.getString(0))
+            it.moveToNext(); assertEquals("GUSTO", it.getString(0))
+            it.moveToNext(); assertTrue(it.isNull(0)) // las propias quedan sin grupo
+        }
+        db.query("SELECT alias, saldo_centavos, tasa_anual, pago_minimo_centavos FROM metodo_pago").use {
+            it.moveToFirst(); assertEquals("Azul", it.getString(0)); assertTrue(it.isNull(1) && it.isNull(2) && it.isNull(3))
+        }
+    }
 }

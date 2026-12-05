@@ -101,6 +101,34 @@ class AjustesViewModel @Inject constructor(
 
     fun cierreMes(b: Boolean) = viewModelScope.launch { prefs.cierreMes(b) }
 
+    /** 1.14: guarda la carpeta y la contraseña, hace el primer respaldo ya y programa uno cada semana. */
+    fun activarRespaldo(carpeta: Uri, contrasena: CharArray) = trabajar(contrasena) {
+        ctx.contentResolver.takePersistableUriPermission(carpeta, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        com.tuusuario.cuentasclaras.seguridad.LlaveRespaldo.guardar(ctx, contrasena)
+        prefs.respaldoCarpeta(carpeta.toString())
+        com.tuusuario.cuentasclaras.datos.respaldo.RespaldoAutomatico.programar(ctx)
+        respaldarYa(carpeta, contrasena)
+    }
+
+    fun respaldarAhora() = trabajar {
+        val carpeta = prefs.actual().respaldoCarpeta?.let(Uri::parse) ?: return@trabajar
+        val pw = com.tuusuario.cuentasclaras.seguridad.LlaveRespaldo.leer(ctx) ?: run { aviso(R.string.respaldo_auto_fallo); return@trabajar }
+        try { respaldarYa(carpeta, pw) } finally { pw.fill('\u0000') }
+    }
+
+    private suspend fun respaldarYa(carpeta: Uri, pw: CharArray) {
+        withContext(Dispatchers.IO) { com.tuusuario.cuentasclaras.datos.respaldo.RespaldoAutomatico.ejecutar(ctx, repo, carpeta, pw) }
+        prefs.ultimoRespaldo(repo.hoy())
+        aviso(R.string.respaldo_exportado)
+    }
+
+    fun desactivarRespaldo() = viewModelScope.launch {
+        com.tuusuario.cuentasclaras.datos.respaldo.RespaldoAutomatico.cancelar(ctx)
+        prefs.actual().respaldoCarpeta?.let { u -> runCatching { ctx.contentResolver.releasePersistableUriPermission(Uri.parse(u), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
+        com.tuusuario.cuentasclaras.seguridad.LlaveRespaldo.borrar(ctx)
+        prefs.respaldoCarpeta(null)
+    }
+
     fun importar(uri: Uri, contrasena: CharArray) = trabajar(contrasena) {
         val bytes = withContext(Dispatchers.IO) { leerLimitado(uri) }
         val r = try {
