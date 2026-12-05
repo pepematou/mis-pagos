@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -78,7 +79,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -192,6 +193,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
                 Triple(R.string.atajo_meses, Icons.Filled.ShoppingCart, abrirMeses),
                 Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
+                Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico),
                 Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
                 Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
                 Triple(R.string.atajo_limites, Icons.Filled.Warning, abrirCategorias),

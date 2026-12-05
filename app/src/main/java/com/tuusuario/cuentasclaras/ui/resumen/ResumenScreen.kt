@@ -1,5 +1,7 @@
 package com.tuusuario.cuentasclaras.ui.resumen
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -42,8 +44,10 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-class ResumenViewModel @Inject constructor(private val repo: Repositorio) : ViewModel() {
+class ResumenViewModel @Inject constructor(private val repo: Repositorio, private val prefs: com.tuusuario.cuentasclaras.datos.preferencias.Preferencias) : ViewModel() {
     val agenda = repo.agenda.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val descartadas = prefs.ajustes.map { it.sugerenciasDescartadas }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    fun descartar(clave: String) = viewModelScope.launch { prefs.descartarSugerencia(clave) }
     fun hoy() = repo.hoy()
 }
 
@@ -51,8 +55,9 @@ private val M = Modifier.padding(horizontal = Espacio.l)
 
 /** RF-11, RF-12 y contador de ahorro (RN-06). */
 @Composable
-fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
+fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.PosibleSuscripcion) -> Unit = {}, vm: ResumenViewModel = hiltViewModel()) {
     val ag by vm.agenda.collectAsStateWithLifecycle()
+    val descartadas by vm.descartadas.collectAsStateWithLifecycle()
     val c = LocalColores.current
     var anual by remember { mutableStateOf(false) }
     val a = ag ?: Agenda()
@@ -86,6 +91,17 @@ fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
                     )
                 }
             }
+        }
+        // 1.13: cobros que se repiten y todavía no son suscripción
+        val sugeridas = com.tuusuario.cuentasclaras.dominio.Analisis.posiblesSuscripciones(a, vm.hoy()).filter { it.clave !in descartadas }
+        items(sugeridas, key = { "sug" + it.clave }) { s ->
+            val cada = stringResource(if (s.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMANAL) R.string.cada_semana else R.string.cada_mes)
+            TarjetaAviso(
+                stringResource(R.string.sugerencia_titulo, s.nombre, cada, Dinero.formatear(s.montoCentavos)),
+                stringResource(R.string.sugerencia_desc, s.veces), null, M,
+                accion = stringResource(R.string.dar_de_alta) to { darDeAlta(s) },
+            )
+            androidx.compose.material3.TextButton({ vm.descartar(s.clave) }, Modifier.padding(start = Espacio.l)) { Text(stringResource(R.string.no_es_suscripcion), color = c.apagado) }
         }
         // 1.12: por persona (solo si hay personas)
         val porPersona = a.porPersona(vm.hoy())

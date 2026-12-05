@@ -184,6 +184,17 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(a.suscripcion.id, id)))
     }
 
+    /** 1.13: gasto fuera de lo normal o posible doble cobro; abre el gasto. */
+    fun gastoRaro(rr: com.tuusuario.cuentasclaras.dominio.Analisis.GastoRaro) {
+        val id = ID_RARO + rr.gasto.id.toInt()
+        val nombre = rr.gasto.comercio ?: Dinero.formatear(rr.gasto.montoCentavos)
+        val doble = rr.tipo == com.tuusuario.cuentasclaras.dominio.Analisis.TipoRaro.DOBLE
+        val titulo = r.getString(if (doble) R.string.raro_doble else R.string.raro_atipico, nombre)
+        val texto = if (doble) r.getString(R.string.raro_doble_desc, Dinero.formatear(rr.gasto.montoCentavos))
+            else r.getString(R.string.raro_atipico_desc, Dinero.formatear(rr.gasto.montoCentavos), Dinero.formatear(rr.normalCentavos))
+        publicar(id, base(CANAL_COBROS).setContentTitle(titulo).setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(null, id)))
+    }
+
     /** 1.12: la garantía de una compra vence en 30 o 7 días. */
     fun garantia(g: Gasto, dias: Int) {
         val id = ID_GARANTIA + g.id.toInt()
@@ -284,6 +295,7 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val ID_PRESTAMO = 1_800_000_000
         const val ID_GARANTIA = 1_900_000_000
         const val ID_RETO = 2_000_000_000
+        const val ID_RARO = 1_400_000_000
         const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"

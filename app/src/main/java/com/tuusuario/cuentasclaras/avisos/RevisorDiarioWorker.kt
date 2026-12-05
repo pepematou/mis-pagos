@@ -91,6 +91,10 @@ class RevisorDiarioWorker @AssistedInject constructor(
         ag.garantiasPorVencer(hoy).forEach { g -> notificador.garantia(g, java.time.temporal.ChronoUnit.DAYS.between(hoy, g.garantiaHasta).toInt()) }
         ag.retos.filter { it.inicio.plusDays(it.dias.toLong()) == hoy }.forEach { notificador.retoTerminado(ag.avanceReto(it, hoy)) }
         runCatching { repo.limpiarFotos(com.tuusuario.cuentasclaras.gastos.FotosTicket.carpeta(applicationContext)) }
+        // 1.13: gastos raros, una vez cada uno
+        val raros = com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in ajustes.rarosAvisados && it.gasto.id.toString() !in ajustes.rarosDescartados }
+        raros.forEach(notificador::gastoRaro)
+        if (raros.isNotEmpty()) prefs.rarosAvisados(raros.map { it.gasto.id.toString() }.toSet())
         val aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in ajustes.aumentosAvisados }
         aumentos.forEach(notificador::aumento)
         if (aumentos.isNotEmpty()) prefs.aumentosAvisados(aumentos.map { it.cambio.id.toString() }.toSet())

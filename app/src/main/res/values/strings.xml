@@ -701,4 +701,34 @@
     <string name="notif_reto_titulo">Terminaste el reto “%1$s”</string>
     <string name="notif_reto_texto">%1$d de %2$d días sin gastar. Ahorraste %3$s.</string>
     <string name="empezar">Empezar</string>
+    <!-- 1.13 -->
+    <string name="pronostico">Pronóstico</string>
+    <string name="atajo_pronostico">Pronóstico</string>
+    <string name="pronostico_sin_fecha">Para ver cómo va a estar tu dinero los próximos 3 meses, pon la fecha de tu próximo pago en Ingresos.</string>
+    <string name="pronostico_bien">Te alcanza los próximos 3 meses. Lo más bajo: %1$s %2$s</string>
+    <string name="pronostico_corto">%1$s te quedarías corto por %2$s</string>
+    <string name="pronostico_supuestos">Cuenta tus pagos, tus cobros y un gasto diario de %1$s (tu promedio de 60 días). Los puntos verdes son tus días de pago.</string>
+    <string name="pronostico_grafica">Gráfica del saldo de los próximos 90 días; al final quedarían %1$s</string>
+    <string name="puedo_comprarlo">¿Puedo comprarlo?</string>
+    <string name="puedo_comprarlo_desc">Escribe el precio y mira cómo quedaría tu dinero. No se guarda nada.</string>
+    <string name="puedo_comprarlo_hoja">Mira si te alcanza antes de comprar</string>
+    <string name="precio">Precio</string>
+    <string name="contado">Contado</string>
+    <string name="n_meses">%1$d meses</string>
+    <string name="si_alcanza">Sí te alcanza. Lo más bajo: %1$s %2$s</string>
+    <string name="no_alcanza">%1$s te quedarías corto por %2$s</string>
+    <string name="registrar_compra_meses">Registrar como compra a meses</string>
+    <string name="raro_atipico">Gasto fuera de lo normal en %1$s</string>
+    <string name="raro_atipico_desc">Pagaste %1$s; normalmente ahí gastas %2$s. Revisa que sea correcto.</string>
+    <string name="raro_doble">¿Te cobraron dos veces en %1$s?</string>
+    <string name="raro_doble_desc">Hay dos cargos de %1$s con minutos de diferencia.</string>
+    <string name="sugerencia_titulo">Parece que pagas %1$s %2$s (%3$s)</string>
+    <string name="sugerencia_desc">Lo vimos %1$d veces en tus gastos. Si es una suscripción, dala de alta para que te avisemos antes del cobro.</string>
+    <string name="dar_de_alta">Darla de alta</string>
+    <string name="no_es_suscripcion">No es una suscripción</string>
+    <string name="cada_mes">cada mes</string>
+    <string name="cada_semana">cada semana</string>
+    <string name="el_fecha">el %1$s</string>
+    <string name="El_fecha">El %1$s</string>
+    <string name="hoy_min">hoy</string>
 </resources>

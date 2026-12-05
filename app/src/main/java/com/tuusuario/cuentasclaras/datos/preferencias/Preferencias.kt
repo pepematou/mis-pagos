@@ -43,6 +43,10 @@ data class Ajustes(
     val cierreMes: Boolean = true,
     val aumentosAvisados: Set<String> = emptySet(),
     val aumentosDescartados: Set<String> = emptySet(),
+    // 1.13
+    val rarosDescartados: Set<String> = emptySet(),
+    val rarosAvisados: Set<String> = emptySet(),
+    val sugerenciasDescartadas: Set<String> = emptySet(),
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -72,6 +76,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val ultimoCierre = longPreferencesKey("ultimo_cierre")
         val aumentosAvisados = stringSetPreferencesKey("aumentos_avisados")
         val aumentosDescartados = stringSetPreferencesKey("aumentos_descartados")
+        val rarosDescartados = stringSetPreferencesKey("raros_descartados")
+        val rarosAvisados = stringSetPreferencesKey("raros_avisados")
+        val sugerenciasDescartadas = stringSetPreferencesKey("sugerencias_descartadas")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -96,6 +103,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             cierreMes = p[K.cierreMes] ?: true,
             aumentosAvisados = p[K.aumentosAvisados] ?: emptySet(),
             aumentosDescartados = p[K.aumentosDescartados] ?: emptySet(),
+            rarosDescartados = p[K.rarosDescartados] ?: emptySet(),
+            rarosAvisados = p[K.rarosAvisados] ?: emptySet(),
+            sugerenciasDescartadas = p[K.sugerenciasDescartadas] ?: emptySet(),
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
     }
@@ -123,6 +133,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun reiniciarConsejos() = poner(K.consejosVistos, emptySet())
     suspend fun cierreMes(b: Boolean) = poner(K.cierreMes, b)
     suspend fun aumentosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.aumentosAvisados] = (it[K.aumentosAvisados] ?: emptySet()) + ids } }
+    suspend fun descartarRaro(id: String) { context.ajustes.edit { it[K.rarosDescartados] = (it[K.rarosDescartados] ?: emptySet()) + id } }
+    suspend fun rarosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.rarosAvisados] = ((it[K.rarosAvisados] ?: emptySet()) + ids).toList().takeLast(500).toSet() } }
+    suspend fun descartarSugerencia(clave: String) { context.ajustes.edit { it[K.sugerenciasDescartadas] = (it[K.sugerenciasDescartadas] ?: emptySet()) + clave } }
     suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
 
     /** Como [marcarResumen], para el cierre del mes. */

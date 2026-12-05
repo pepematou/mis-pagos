@@ -110,6 +110,7 @@ class GastosViewModel @Inject constructor(
 ) : ViewModel() {
     val datos = combine(repo.agenda, prefs.ajustes, ::Pair).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun hoy() = repo.hoy()
+    fun descartarRaro(id: Long) = viewModelScope.launch { prefs.descartarRaro(id.toString()) }
     fun crearReto(nombre: String, categoriaId: Long, dias: Int) = viewModelScope.launch { runCatching { repo.crearReto(nombre, categoriaId, dias) } }
     fun borrarReto(r: com.tuusuario.cuentasclaras.datos.local.Reto) = viewModelScope.launch { repo.borrarReto(r) }
 
@@ -183,6 +184,18 @@ fun GastosScreen(
                 Text(stringResource(R.string.limites_del_mes), style = Texto.subtitulo, color = c.tinta)
                 usos.forEach { BarraLimite(it.categoria.nombre, it.gastado, it.limite) }
             }
+        }
+        // 1.13: gastos fuera de lo normal o posible doble cobro
+        val raros = com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in aj.rarosDescartados }
+        items(raros, key = { "raro${it.gasto.id}" }) { rr ->
+            val nombre = rr.gasto.comercio ?: Dinero.formatear(rr.gasto.montoCentavos)
+            TarjetaAviso(
+                if (rr.tipo == com.tuusuario.cuentasclaras.dominio.Analisis.TipoRaro.DOBLE) stringResource(R.string.raro_doble, nombre) else stringResource(R.string.raro_atipico, nombre),
+                if (rr.tipo == com.tuusuario.cuentasclaras.dominio.Analisis.TipoRaro.DOBLE) stringResource(R.string.raro_doble_desc, Dinero.formatear(rr.gasto.montoCentavos))
+                else stringResource(R.string.raro_atipico_desc, Dinero.formatear(rr.gasto.montoCentavos), Dinero.formatear(rr.normalCentavos)),
+                c.urgente, Modifier.padding(horizontal = Espacio.l),
+                accion = stringResource(R.string.descartar) to { vm.descartarRaro(rr.gasto.id) },
+            )
         }
         // 1.12: retos de no gastar
         item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }

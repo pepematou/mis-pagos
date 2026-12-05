@@ -63,7 +63,13 @@ class EditorViewModel @Inject constructor(
     private val anual: Boolean = estadoGuardado["anual"] ?: false
     val estado = MutableStateFlow(
         if (anual) EditorUiState(hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1), frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.ANUAL, diasAviso = 30, anual = true)
-        else EditorUiState(hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1)),
+        else EditorUiState(
+            hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1),
+            // 1.13: "Parece que pagas X cada mes": llega con nombre, monto y frecuencia
+            nombre = estadoGuardado.get<String>("nombre").orEmpty().take(Repositorio.MAX_NOMBRE),
+            monto = estadoGuardado.get<String>("monto").orEmpty(),
+            frecuencia = estadoGuardado.get<String>("frec")?.let { f -> runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.valueOf(f) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.MENSUAL,
+        ),
     )
     private var original: Suscripcion? = null
 
