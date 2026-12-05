@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -86,6 +87,19 @@ class AjustesViewModel @Inject constructor(
         withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }
         aviso(R.string.respaldo_exportado)
     }
+
+    /** 1.10: CSV para Excel, sin cifrar (la opción lo dice). */
+    fun exportarCsv(uri: Uri) = viewModelScope.launch {
+        trabajando.value = true
+        val ok = runCatching {
+            val texto = com.tuusuario.cuentasclaras.dominio.ExportarCsv.generar(repo.agenda.first())
+            withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(texto.toByteArray(Charsets.UTF_8)) } }
+        }.isSuccess
+        trabajando.value = false
+        aviso(if (ok) R.string.csv_exportado else R.string.csv_error)
+    }
+
+    fun cierreMes(b: Boolean) = viewModelScope.launch { prefs.cierreMes(b) }
 
     fun importar(uri: Uri, contrasena: CharArray) = trabajar(contrasena) {
         val bytes = withContext(Dispatchers.IO) { leerLimitado(uri) }

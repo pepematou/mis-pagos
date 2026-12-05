@@ -153,6 +153,8 @@ class MainActivity : FragmentActivity() {
     private fun leerIntent(i: Intent?) {
         i?.getLongExtra(EXTRA_SUSCRIPCION, -1L)?.takeIf { it > 0 }?.let { abrirSuscripcion = it }
         i?.getLongExtra(EXTRA_GASTO, -1L)?.takeIf { it > 0 }?.let { abrirGasto = it }
+        // 1.10: el botón del panel rápido abre un gasto nuevo (id 0)
+        if (i?.getBooleanExtra(EXTRA_NUEVO_GASTO, false) == true) { abrirGasto = 0L; i.removeExtra(EXTRA_NUEVO_GASTO) }
     }
 
     private fun pedirDesbloqueo() {
@@ -185,5 +187,6 @@ class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_SUSCRIPCION = "suscripcion_id"
         const val EXTRA_GASTO = "gasto_id"
+        const val EXTRA_NUEVO_GASTO = "nuevo_gasto"
     }
 }

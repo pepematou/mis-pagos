@@ -76,7 +76,7 @@ data class Respaldo(
         }
         suscripciones.forEach {
             ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && texto(it.notas, Repositorio.MAX_NOTAS), "suscripción")
-            ok(monto(it.montoCentavos) && it.diaAncla in 1..31 && it.diasAviso in 0..7, "suscripción")
+            ok(monto(it.montoCentavos) && it.diaAncla in 1..31 && it.diasAviso in 0..30, "suscripción")
             ok(it.categoriaId in idsCat && (it.metodoPagoId == null || it.metodoPagoId in idsMet), "suscripción")
             ok(listOf(it.fechaInicio, it.proximoCobro, it.finPrueba, it.canceladaEn).all(::fecha), "fecha")
         }

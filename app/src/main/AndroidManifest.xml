@@ -43,6 +43,18 @@
 
         <receiver android:name=".actualizaciones.ResultadoInstalacion" android:exported="false" />
 
+        <!-- 1.10: botón del panel rápido "Anotar gasto" -->
+        <service
+            android:name=".atajos.TileGasto"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_gasto"
+            android:label="@string/tile_gasto"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver android:name=".widget.WidgetPagos" android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -28,6 +28,7 @@ data class EditorUiState(
     val frecuencia: Frecuencia = Frecuencia.MENSUAL,
     val proximo: LocalDate = LocalDate.now(),
     val diasAviso: Int = 3,
+    val anual: Boolean = false,
     val categoriaId: Long? = null,
     val metodoId: Long? = null,
     val prueba: Boolean = false,
@@ -55,7 +56,12 @@ class EditorViewModel @Inject constructor(
     estadoGuardado: SavedStateHandle,
 ) : ViewModel() {
     private val id: Long = estadoGuardado["id"] ?: 0L
-    val estado = MutableStateFlow(EditorUiState(hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1)))
+    // 1.10: "Pago del año" abre el editor ya en anual y con aviso de un mes
+    private val anual: Boolean = estadoGuardado["anual"] ?: false
+    val estado = MutableStateFlow(
+        if (anual) EditorUiState(hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1), frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.ANUAL, diasAviso = 30, anual = true)
+        else EditorUiState(hoy = repo.hoy(), proximo = repo.hoy().plusMonths(1)),
+    )
     private var original: Suscripcion? = null
 
     init {

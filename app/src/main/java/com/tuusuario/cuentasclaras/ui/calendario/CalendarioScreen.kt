@@ -134,6 +134,21 @@ fun CalendarioScreen(abrirDetalle: (Long) -> Unit, abrirTarjetas: () -> Unit = {
                 style = Texto.secundario, color = c.apagado, modifier = Modifier.padding(horizontal = Espacio.l, vertical = Espacio.m),
             )
         }
+        // 1.10: lo anual y semestral de los próximos 6 meses (predial, tenencia, seguros…)
+        val grandes = ag.pagosGrandes(hoy)
+        if (grandes.isNotEmpty()) {
+            item {
+                Row(Modifier.padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically) {
+                    Seccion(stringResource(R.string.pagos_grandes), Modifier.weight(1f))
+                    Text(stringResource(R.string.pagos_grandes_total, Dinero.formatear(grandes.sumOf { it.montoCentavos }, false)), style = Texto.secundario, color = c.apagado)
+                }
+            }
+            items(grandes, key = { "g" + it.suscripcionId + it.fecha }) { cobro ->
+                Box(Modifier.padding(horizontal = Espacio.l)) {
+                    RenglonCobro(cobro, hoy, onClick = { cobro.suscripcionId?.let(abrirDetalle) }, onPagar = null)
+                }
+            }
+        }
         item { Spacer(Modifier.height(24.dp)) }
     }
 }

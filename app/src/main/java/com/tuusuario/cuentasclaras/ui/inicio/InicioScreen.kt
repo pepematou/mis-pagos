@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -75,7 +76,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -104,6 +105,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         item {
             TituloPantalla(null, Formato.mesTitulo(r, e.hoy)) {
+                IconButton(onClick = buscar) { Icon(Icons.Filled.Search, stringResource(R.string.buscar), tint = LocalColores.current.tinta) }
                 IconButton(onClick = abrirAjustes) { Icon(Icons.Filled.Settings, stringResource(R.string.ajustes), tint = LocalColores.current.tinta) }
             }
         }
@@ -115,6 +117,15 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
         if (!e.cargado) return@LazyColumn
         // 1.8: con ingresos anotados ya hay algo que mostrar ("te quedan")
         // 1.8: versión nueva lista para instalar desde aquí (1.8.2: también con la app vacía)
+        // 1.10: subió de precio un servicio (se puede descartar)
+        items(e.aumentos, key = { "aumento" + it.cambio.id }) { av ->
+            TarjetaAviso(
+                stringResource(R.string.notif_aumento_titulo, av.suscripcion.nombre),
+                stringResource(R.string.subio_desc, Dinero.formatear(av.cambio.montoAnterior), Dinero.formatear(av.cambio.montoNuevo), Dinero.formatear(av.aumento.anual, false)),
+                c.urgente, Modifier.animateItem().padding(horizontal = MargenPantalla),
+                accion = stringResource(R.string.descartar) to { vm.descartarAumento(av.cambio.id) },
+            )
+        }
         if (e.versionDisponible.isNotEmpty()) item(key = "actualizar") {
             val avance by vm.avance.collectAsStateWithLifecycle()
             val pagina = "https://github.com/${com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones.REPO}/releases/latest"

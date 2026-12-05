@@ -35,6 +35,8 @@ data class InicioUiState(
     val versionDisponible: String = "",
     val apkDisponible: String = "",
     val consejo: Consejo? = null,
+    /** 1.10: subidas de precio de los últimos 30 días que no se han descartado. */
+    val aumentos: List<com.tuusuario.cuentasclaras.datos.repositorio.Agenda.AvisoAumento> = emptyList(),
 )
 
 @HiltViewModel
@@ -73,6 +75,7 @@ class InicioViewModel @Inject constructor(
             apkDisponible = aj.apkDisponible,
             consejo = Consejo.siguiente(aj.consejosVistos, hayCobros = ag.proximos(hoy).isNotEmpty(), hayIngresos = ag.ingresos.isNotEmpty(),
                 hayLimites = ag.categorias.any { it.limiteCentavos != null }),
+            aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in aj.aumentosDescartados },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
@@ -81,5 +84,6 @@ class InicioViewModel @Inject constructor(
     fun pagarTarjeta(t: PagoTarjetaVista) = viewModelScope.launch { repo.pagarTarjeta(t.metodoId, t.periodo.limite) }
     fun cambiarEstado(id: Long, e: EstadoSuscripcion) = viewModelScope.launch { repo.cambiarEstado(id, e) }
     fun permisoPedido() = viewModelScope.launch { prefs.permisoNotificacionesPedido() }
+    fun descartarAumento(id: Long) = viewModelScope.launch { prefs.descartarAumento(id.toString()) }
     fun consejoVisto(c: Consejo) = viewModelScope.launch { prefs.consejoVisto(c.name) }
 }

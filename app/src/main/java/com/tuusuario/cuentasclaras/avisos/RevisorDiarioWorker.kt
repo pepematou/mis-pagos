@@ -81,6 +81,13 @@ class RevisorDiarioWorker @AssistedInject constructor(
         if (hoy.dayOfWeek == DayOfWeek.MONDAY && ajustes.resumenSemanal && prefs.marcarResumen(hoy.toEpochDay())) {
             notificador.resumenSemanal(ag.cobrosEntre(hoy, hoy.plusDays(6)))
         }
+        // 1.10: cierre del mes (último día) y aumentos de precio todavía no avisados
+        if (ajustes.cierreMes && hoy == hoy.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()) && prefs.marcarCierre(hoy.toEpochDay())) {
+            notificador.cierreMes(java.time.YearMonth.from(hoy), ag.cierre(java.time.YearMonth.from(hoy)))
+        }
+        val aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in ajustes.aumentosAvisados }
+        aumentos.forEach(notificador::aumento)
+        if (aumentos.isNotEmpty()) prefs.aumentosAvisados(aumentos.map { it.cambio.id.toString() }.toSet())
         // 1.8: los cobros del día también cuentan para los límites; y el widget se pone al día
         RevisorLimites(repo, prefs, notificador).revisar()
         com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(applicationContext)

@@ -114,7 +114,7 @@ object Rutas {
     const val CALENDARIO = "calendario"
     const val RESUMEN = "resumen"
     const val AJUSTES = "ajustes"
-    const val EDITOR = "editor?id={id}"
+    const val EDITOR = "editor?id={id}&anual={anual}"
     const val DETALLE = "detalle/{id}"
     const val COMPRA = "compra"
     const val TARJETAS = "tarjetas"
@@ -125,6 +125,8 @@ object Rutas {
     const val GASTO = "gasto?id={id}&retiro={retiro}&monto={monto}&comercio={comercio}&fecha={fecha}&ticket={ticket}"
     const val TICKET = "ticket"
     const val DETECCION = "deteccion"
+    const val BUSCAR = "buscar"
+    const val EDITOR_ANUAL = "editor?anual=true"
     fun gasto(id: Long = 0, retiro: Boolean = false, monto: String = "", comercio: String = "", fecha: String = "", ticket: Boolean = false) =
         "gasto?id=$id&retiro=$retiro&monto=${android.net.Uri.encode(monto)}&comercio=${android.net.Uri.encode(comercio)}&fecha=$fecha&ticket=$ticket"
     fun editor(id: Long? = null) = if (id == null) "editor" else "editor?id=$id"
@@ -199,13 +201,14 @@ fun AppNavegacion(
                     abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
                     agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                     abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
+                    buscar = { nav.navigate(Rutas.BUSCAR) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
             composable(Rutas.GASTOS) {
                 GastosScreen(
                     abrirGasto = { nav.navigate(Rutas.gasto(id = it)) }, abrirMeses = { nav.navigate(Rutas.MESES) },
-                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
+                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) }, buscar = { nav.navigate(Rutas.BUSCAR) },
                 )
             }
             composable(
@@ -231,6 +234,15 @@ fun AppNavegacion(
                 )
             }
             composable(Rutas.DETECCION) { DeteccionScreen(volver = nav::popBackStack) }
+            composable(Rutas.BUSCAR) {
+                com.tuusuario.cuentasclaras.ui.buscar.BuscarScreen(volver = nav::popBackStack, abrir = { res ->
+                    when (res.tipo) {
+                        com.tuusuario.cuentasclaras.dominio.Busqueda.Tipo.GASTO -> nav.navigate(Rutas.gasto(id = res.id))
+                        com.tuusuario.cuentasclaras.dominio.Busqueda.Tipo.SUSCRIPCION -> nav.navigate(Rutas.detalle(res.id))
+                        com.tuusuario.cuentasclaras.dominio.Busqueda.Tipo.COMPRA -> nav.navigate(Rutas.MESES)
+                    }
+                })
+            }
             composable(Rutas.CALENDARIO) { CalendarioScreen(abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }) }
             composable(Rutas.RESUMEN) { ResumenScreen() }
             composable(Rutas.AJUSTES) {
@@ -240,7 +252,7 @@ fun AppNavegacion(
                     abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
                 )
             }
-            composable(Rutas.EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) {
+            composable(Rutas.EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L }, navArgument("anual") { type = NavType.BoolType; defaultValue = false })) {
                 EditorScreen(cerrar = nav::popBackStack)
             }
             composable(Rutas.DETALLE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
@@ -269,6 +281,7 @@ fun AppNavegacion(
                 )
                 Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
                 OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }
+                OpcionHoja(stringResource(R.string.pago_anual), stringResource(R.string.pago_anual_desc)) { hojaAgregar = false; nav.navigate(Rutas.EDITOR_ANUAL) }
                 OpcionHoja(stringResource(R.string.compra_a_meses), stringResource(R.string.compra_a_meses_desc)) { hojaAgregar = false; nav.navigate(Rutas.COMPRA) }
                 OpcionHoja(stringResource(R.string.gasto), stringResource(R.string.gasto_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto()) }
                 OpcionHoja(stringResource(R.string.retiro_efectivo), stringResource(R.string.retiro_efectivo_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto(retiro = true)) }

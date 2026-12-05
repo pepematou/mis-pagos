@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -129,6 +130,7 @@ fun GastosScreen(
     abrirGasto: (Long) -> Unit,
     abrirMeses: () -> Unit,
     abrirDeteccion: () -> Unit,
+    buscar: () -> Unit = {},
     vm: GastosViewModel = hiltViewModel(),
 ) {
     val d by vm.datos.collectAsStateWithLifecycle()
@@ -146,7 +148,11 @@ fun GastosScreen(
 
     val (ag, aj) = d ?: (null to null)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        item { TituloPantalla(Formato.mesTitulo(r, hoy), stringResource(R.string.nav_gastos)) }
+        item {
+            TituloPantalla(Formato.mesTitulo(r, hoy), stringResource(R.string.nav_gastos)) {
+                androidx.compose.material3.IconButton(onClick = buscar) { Icon(androidx.compose.material.icons.Icons.Filled.Search, stringResource(R.string.buscar), tint = LocalColores.current.tinta) }
+            }
+        }
         if (ag == null || aj == null) return@LazyColumn
         val res = ag.resumenGastos(hoy)
         item {

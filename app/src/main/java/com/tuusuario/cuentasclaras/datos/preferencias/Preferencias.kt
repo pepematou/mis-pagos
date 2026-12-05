@@ -39,6 +39,10 @@ data class Ajustes(
     val apkDisponible: String = "",
     val limitesAvisados: Set<String> = emptySet(),
     val consejosVistos: Set<String> = emptySet(),
+    // 1.10: resumen del último día del mes y aumentos de precio ya avisados o descartados (id del cambio)
+    val cierreMes: Boolean = true,
+    val aumentosAvisados: Set<String> = emptySet(),
+    val aumentosDescartados: Set<String> = emptySet(),
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -64,6 +68,10 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val limitesAvisados = stringSetPreferencesKey("limites_avisados")
         val consejosVistos = stringSetPreferencesKey("consejos_vistos")
         val estilo = stringPreferencesKey("estilo")
+        val cierreMes = booleanPreferencesKey("cierre_mes")
+        val ultimoCierre = longPreferencesKey("ultimo_cierre")
+        val aumentosAvisados = stringSetPreferencesKey("aumentos_avisados")
+        val aumentosDescartados = stringSetPreferencesKey("aumentos_descartados")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -85,6 +93,9 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             apkDisponible = p[K.apkDisponible] ?: "",
             limitesAvisados = p[K.limitesAvisados] ?: emptySet(),
             consejosVistos = p[K.consejosVistos] ?: emptySet(),
+            cierreMes = p[K.cierreMes] ?: true,
+            aumentosAvisados = p[K.aumentosAvisados] ?: emptySet(),
+            aumentosDescartados = p[K.aumentosDescartados] ?: emptySet(),
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
     }
@@ -110,6 +121,16 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun limitesAvisados(s: Set<String>) = poner(K.limitesAvisados, s)
     suspend fun consejoVisto(clave: String) { context.ajustes.edit { it[K.consejosVistos] = (it[K.consejosVistos] ?: emptySet()) + clave } }
     suspend fun reiniciarConsejos() = poner(K.consejosVistos, emptySet())
+    suspend fun cierreMes(b: Boolean) = poner(K.cierreMes, b)
+    suspend fun aumentosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.aumentosAvisados] = (it[K.aumentosAvisados] ?: emptySet()) + ids } }
+    suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
+
+    /** Como [marcarResumen], para el cierre del mes. */
+    suspend fun marcarCierre(dia: Long): Boolean {
+        var nuevo = false
+        context.ajustes.edit { if (it[K.ultimoCierre] != dia) { it[K.ultimoCierre] = dia; nuevo = true } }
+        return nuevo
+    }
     suspend fun estilo(e: com.tuusuario.cuentasclaras.dominio.modelo.Estilo) = poner(K.estilo, e.name)
 
     /** Devuelve true solo la primera vez que se pide para ese día (evita resumen semanal doble). */

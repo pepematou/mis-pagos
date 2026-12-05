@@ -282,4 +282,59 @@ data class Agenda(
 
     fun metodo(id: Long?): MetodoPago? = id?.let(metodoPorId::get)
     fun nombreCobro(cobroId: Long?): String? = cobros.firstOrNull { it.id == cobroId }?.let(::vista)?.nombre
+
+    // ---------------- 1.10 ----------------
+
+    /** Aumentos de los últimos [dias] días (tarjeta de Inicio y aviso). */
+    fun aumentosRecientes(hoy: LocalDate, dias: Long = 30): List<AvisoAumento> =
+        aumentos().filter { !it.cambio.fecha.isBefore(hoy.minusDays(dias)) }
+
+    data class Cierre(val pagos: Long, val gastos: Long, val pagosAnterior: Long, val gastosAnterior: Long) {
+        val total get() = pagos + gastos
+        val totalAnterior get() = pagosAnterior + gastosAnterior
+    }
+
+    /** Cierre de [mes] contra el mes anterior: cobros del mes completo y gastos del día confirmados. */
+    fun cierre(mes: java.time.YearMonth): Cierre {
+        fun pagos(m: java.time.YearMonth) = cobrosEntre(m.atDay(1), m.atEndOfMonth()).sumOf { it.montoCentavos }
+        fun gastosDe(m: java.time.YearMonth) = gastos.filter { esGastoDelDia(it) && java.time.YearMonth.from(it.fecha) == m }.sumOf { it.montoCentavos }
+        val antes = mes.minusMonths(1)
+        return Cierre(pagos(mes), gastosDe(mes), pagos(antes), gastosDe(antes))
+    }
+
+    data class Repetidas(val tipo: TipoServicio, val suscripciones: List<Suscripcion>, val mensual: Long)
+
+    /** Dos o más servicios activos del mismo tipo (dos de streaming, dos de música…). Solo informa. */
+    fun repetidas(): List<Repetidas> = suscripciones.filter(::activa)
+        .groupBy { TipoServicio.de(it.nombre) }
+        .filterKeys { it != null }
+        .filterValues { it.size >= 2 }
+        .map { (t, l) -> Repetidas(t!!, l.sortedBy { it.nombre }, l.sumOf { Calculos.equivalenteMensual(it.montoCentavos, it.frecuencia) }) }
+        .sortedByDescending { it.mensual }
+
+    /** Pagos anuales y semestrales de los próximos [meses] meses (predial, tenencia, seguros…). */
+    fun pagosGrandes(hoy: LocalDate, meses: Long = 6): List<CobroVista> {
+        val largos = suscripciones.filter { it.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.ANUAL || it.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMESTRAL }.map { it.id }.toSet()
+        return cobrosEntre(hoy, hoy.plusMonths(meses)).filter { it.suscripcionId in largos && it.estado != EstadoCobro.PAGADO }
+    }
+}
+
+/** 1.10: tipos de servicio para detectar suscripciones repetidas, por nombre conocido. */
+enum class TipoServicio(private val claves: List<String>) {
+    MUSICA(listOf("spotify", "applemusic", "youtubemusic", "deezer", "amazonmusic", "tidal", "soundcloud")),
+    STREAMING(listOf("netflix", "disney", "hbo", "max", "primevideo", "amazonprime", "prime", "vix", "paramount", "appletv", "starplus", "crunchyroll", "mubi", "pluto", "youtubepremium", "clarovideo", "blim")),
+    NUBE(listOf("icloud", "googleone", "dropbox", "onedrive")),
+    VIDEOJUEGOS(listOf("xbox", "gamepass", "playstation", "psplus", "nintendo")),
+    ;
+
+    companion object {
+        fun normalizar(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
+
+        fun de(nombre: String): TipoServicio? {
+            val n = normalizar(nombre)
+            // Las claves cortas ("max", "vix") solo cuentan al inicio, para no confundir "Telmax" con Max
+            return entries.firstOrNull { t -> t.claves.any { if (it.length <= 3) n.startsWith(it) else n.contains(it) } }
+        }
+    }
 }

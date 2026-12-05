@@ -97,6 +97,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
         if (uri != null && pw != null) vm.exportar(uri, pw)
         contrasenaExport = null
     }
+    val crearCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.exportarCsv(uri) }
     val alcance = androidx.compose.runtime.rememberCoroutineScope()
     var hayPropias by remember { mutableStateOf(com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.propias(ctx).isNotEmpty()) }
     val elegirFotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.MAXIMO)) { uris ->
@@ -141,6 +142,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
                 a.diasAvisoMeses, vm::diasAvisoMeses,
             )
             Interruptor(stringResource(R.string.resumen_semanal), stringResource(R.string.resumen_semanal_desc), a.resumenSemanal, vm::resumenSemanal)
+            Interruptor(stringResource(R.string.cierre_mes), stringResource(R.string.cierre_mes_desc), a.cierreMes, vm::cierreMes)
 
             Grupo(stringResource(R.string.seguridad))
             val disponible = remember { puedeBloquear(ctx) }
@@ -156,6 +158,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
 
             Grupo(stringResource(R.string.tus_datos))
             Opcion(stringResource(R.string.exportar_respaldo), stringResource(R.string.exportar_respaldo_desc)) { dialogo = "pw_export" }
+            Opcion(stringResource(R.string.exportar_csv), stringResource(R.string.exportar_csv_desc)) { crearCsv.launch("mis-pagos-${java.time.LocalDate.now()}.csv") }
             Opcion(stringResource(R.string.importar_respaldo), stringResource(R.string.importar_respaldo_desc)) { abrir.launch(arrayOf("*/*")) }
             Opcion(stringResource(R.string.borrar_todo), stringResource(R.string.borrar_todo_desc), color = c.urgente) { dialogo = "borrar" }
 

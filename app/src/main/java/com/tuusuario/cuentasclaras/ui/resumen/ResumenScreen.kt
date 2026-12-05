@@ -94,6 +94,20 @@ fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
                 c.urgente, M,
             )
         }
+        // 1.10: dos o más servicios del mismo tipo
+        items(a.repetidas(), key = { "rep" + it.tipo.name }) { rp ->
+            val tipo = stringResource(when (rp.tipo) {
+                com.tuusuario.cuentasclaras.datos.repositorio.TipoServicio.MUSICA -> R.string.tipo_musica
+                com.tuusuario.cuentasclaras.datos.repositorio.TipoServicio.STREAMING -> R.string.tipo_streaming
+                com.tuusuario.cuentasclaras.datos.repositorio.TipoServicio.NUBE -> R.string.tipo_nube
+                com.tuusuario.cuentasclaras.datos.repositorio.TipoServicio.VIDEOJUEGOS -> R.string.tipo_videojuegos
+            })
+            TarjetaAviso(
+                stringResource(R.string.repetidas_titulo, rp.suscripciones.size, tipo),
+                stringResource(R.string.repetidas_desc, rp.suscripciones.joinToString(", ") { it.nombre }, Dinero.formatear(rp.mensual, false)),
+                null, M,
+            )
+        }
         if (ahorro.canceladas > 0) item {
             TarjetaAviso(
                 stringResource(R.string.llevas_ahorrados, Dinero.formatear(ahorro.acumulado, false)),

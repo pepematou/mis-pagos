@@ -153,6 +153,29 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         )
     }
 
+    /** 1.10: último día del mes. Montos solo en la versión privada (CANAL_RESUMEN es PRIVATE). */
+    fun cierreMes(mes: java.time.YearMonth, c: com.tuusuario.cuentasclaras.datos.repositorio.Agenda.Cierre) {
+        val nombreMes = mes.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es-MX"))
+        val dif = c.total - c.totalAnterior
+        val comparacion = when {
+            c.totalAnterior == 0L -> ""
+            dif > 0 -> r.getString(R.string.notif_cierre_mas, Dinero.formatear(dif, false))
+            dif < 0 -> r.getString(R.string.notif_cierre_menos, Dinero.formatear(-dif, false))
+            else -> r.getString(R.string.notif_cierre_igual)
+        }
+        val texto = r.getString(R.string.notif_cierre_texto, Dinero.formatear(c.pagos, false), Dinero.formatear(c.gastos, false)) + comparacion
+        publicar(ID_CIERRE, base(CANAL_RESUMEN).setContentTitle(r.getString(R.string.notif_cierre_titulo, nombreMes, Dinero.formatear(c.total, false)))
+            .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(null, ID_CIERRE)))
+    }
+
+    /** 1.10: un servicio subió de precio (uno por cambio; abre su detalle). */
+    fun aumento(a: com.tuusuario.cuentasclaras.datos.repositorio.Agenda.AvisoAumento) {
+        val id = ID_AUMENTO + a.suscripcion.id.toInt()
+        val texto = r.getString(R.string.subio_desc, Dinero.formatear(a.cambio.montoAnterior), Dinero.formatear(a.cambio.montoNuevo), Dinero.formatear(a.aumento.anual, false))
+        publicar(id, base(CANAL_COBROS).setContentTitle(r.getString(R.string.notif_aumento_titulo, a.suscripcion.nombre))
+            .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(a.suscripcion.id, id)))
+    }
+
     /** RF-34: "¿Registrar $345 en OXXO?" con Registrar y Editar. Nada se registra sin confirmación. */
     suspend fun gastoDetectado(g: Gasto, agenda: kotlinx.coroutines.flow.Flow<com.tuusuario.cuentasclaras.datos.repositorio.Agenda>) {
         val id = AccionGastoReceiver.idNotificacion(g.id)
@@ -234,6 +257,8 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val CANAL_GASTOS = "gastos"
         const val ID_SEMANA = 7
         const val ID_ACTUALIZACION = 8
+        const val ID_CIERRE = 9
+        const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"
     }

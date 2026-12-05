@@ -101,7 +101,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         require(s.nombre.isNotBlank() && s.nombre.length <= MAX_NOMBRE) { "nombre" }
         require(ValidadorTarjeta.errorTextoLibre(s.nombre) == null) { "nombre" }
         require(s.montoCentavos in 1..Dinero.MAXIMO) { "monto" }
-        require(s.diasAviso in 0..7) { "aviso" }
+        require(s.diasAviso in 0..30) { "aviso" } // 1.10: hasta un mes para pagos del año
         require(s.notas.length <= MAX_NOTAS && ValidadorTarjeta.errorTextoLibre(s.notas) == null) { "notas" }
     }
 

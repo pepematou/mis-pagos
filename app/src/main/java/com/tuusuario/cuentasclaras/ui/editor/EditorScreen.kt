@@ -58,7 +58,7 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
         com.tuusuario.cuentasclaras.ui.componentes.Encabezado {
             TextButton(cerrar) { Text(stringResource(R.string.cancelar), color = LocalColores.current.apagado) }
             Text(
-                stringResource(if (e.id == 0L) R.string.nueva_suscripcion else R.string.editar_suscripcion),
+                stringResource(if (e.id != 0L) R.string.editar_suscripcion else if (e.anual) R.string.nuevo_pago_anual else R.string.nueva_suscripcion),
                 style = Texto.subtitulo, color = LocalColores.current.tinta, modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
@@ -90,7 +90,9 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
             e.errFecha?.let { Text(stringResource(it), color = c.urgente, style = Texto.secundario) }
             GrupoChips(
                 stringResource(R.string.avisarme_antes),
-                listOf(0 to stringResource(R.string.mismo_dia), 1 to stringResource(R.string.un_dia), 3 to stringResource(R.string.tres_dias), 7 to stringResource(R.string.una_semana)),
+                listOf(0 to stringResource(R.string.mismo_dia), 1 to stringResource(R.string.un_dia), 3 to stringResource(R.string.tres_dias), 7 to stringResource(R.string.una_semana))
+                    // 1.10: los pagos grandes del año se avisan con más tiempo
+                    .let { if (e.anual || e.diasAviso > 7 || e.frecuencia == Frecuencia.ANUAL || e.frecuencia == Frecuencia.SEMESTRAL) it + listOf(14 to stringResource(R.string.dos_semanas), 30 to stringResource(R.string.un_mes)) else it },
                 e.diasAviso, { d -> vm.cambiar { it.copy(diasAviso = d) } },
             )
             CampoSelector(stringResource(R.string.categoria), e.categorias.firstOrNull { it.id == e.categoriaId }?.nombre ?: "—", { dialogo = "cat" })
@@ -99,7 +101,7 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
             Spacer(Modifier.height(Espacio.s))
         }
         BotonPrincipal(
-            stringResource(R.string.guardar_suscripcion), vm::guardar,
+            stringResource(if (e.anual) R.string.guardar_pago else R.string.guardar_suscripcion), vm::guardar,
             Modifier.padding(Espacio.l), habilitado = e.completo, cargando = e.guardando,
         )
     }
