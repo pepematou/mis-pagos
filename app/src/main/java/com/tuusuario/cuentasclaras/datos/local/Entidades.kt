@@ -78,6 +78,7 @@ data class Suscripcion(
     @ColumnInfo(name = "cancelada_en") @Serializable(FechaSerializer::class) val canceladaEn: LocalDate? = null,
     // 1.11: luz, agua, gas: el monto cambia cada vez; pagar otro monto no se toma como aumento
     @ColumnInfo(name = "monto_variable", defaultValue = "0") val montoVariable: Boolean = false,
+    @ColumnInfo(name = "persona_id") val personaId: Long? = null,
 )
 
 @Serializable
@@ -100,6 +101,8 @@ data class CompraMeses(
     val estado: EstadoCompra,
     @ColumnInfo(name = "metodo_pago_id") val metodoPagoId: Long,
     @ColumnInfo(name = "categoria_id") val categoriaId: Long,
+    // 1.12: de quién es (opcional)
+    @ColumnInfo(name = "persona_id") val personaId: Long? = null,
 )
 
 /** Pertenece a una suscripción o a una compra a meses, nunca a las dos (trigger en BaseDatos). */
@@ -168,6 +171,11 @@ data class Gasto(
     /** Cargo detectado que corresponde a un cobro programado (RF-38). No suma a gastos del día (RN-14). */
     @ColumnInfo(name = "cobro_id") val cobroId: Long? = null,
     val notas: String = "",
+    // 1.12
+    @ColumnInfo(name = "persona_id") val personaId: Long? = null,
+    @ColumnInfo(name = "garantia_hasta") @Serializable(FechaSerializer::class) val garantiaHasta: LocalDate? = null,
+    /** Nombre del archivo en filesDir/tickets; la foto no viaja en el respaldo. */
+    val foto: String? = null,
 )
 
 /** Un renglón por app de banco elegida (RF-32). Sin renglón o inactiva: la notificación se ignora sin leerse. */
@@ -268,4 +276,25 @@ data class Meta(
     @ColumnInfo(name = "ahorrado_centavos") val ahorradoCentavos: Long = 0,
     @ColumnInfo(name = "fecha_limite") @Serializable(FechaSerializer::class) val fechaLimite: LocalDate? = null,
     @ColumnInfo(name = "creada_en") @Serializable(FechaSerializer::class) val creadaEn: LocalDate,
+)
+
+/** 1.12: para repartir gastos por persona (yo, pareja, hijos…). Sin llave foránea: al borrar se limpian las referencias. */
+@Serializable
+@Entity(tableName = "persona")
+data class Persona(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+)
+
+/** 1.12: reto de no gastar en una categoría durante unos días. */
+@Serializable
+@Entity(tableName = "reto")
+data class Reto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    @ColumnInfo(name = "categoria_id") val categoriaId: Long,
+    @Serializable(FechaSerializer::class) val inicio: LocalDate,
+    val dias: Int,
+    /** Promedio diario de la categoría en los 30 días antes de empezar. */
+    @ColumnInfo(name = "promedio_diario_centavos") val promedioDiarioCentavos: Long,
 )

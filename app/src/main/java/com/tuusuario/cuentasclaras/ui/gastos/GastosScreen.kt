@@ -110,6 +110,8 @@ class GastosViewModel @Inject constructor(
 ) : ViewModel() {
     val datos = combine(repo.agenda, prefs.ajustes, ::Pair).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun hoy() = repo.hoy()
+    fun crearReto(nombre: String, categoriaId: Long, dias: Int) = viewModelScope.launch { runCatching { repo.crearReto(nombre, categoriaId, dias) } }
+    fun borrarReto(r: com.tuusuario.cuentasclaras.datos.local.Reto) = viewModelScope.launch { repo.borrarReto(r) }
 
     fun descartar(id: Long) = viewModelScope.launch {
         val g = repo.descartarGasto(id) ?: return@launch
@@ -182,6 +184,8 @@ fun GastosScreen(
                 usos.forEach { BarraLimite(it.categoria.nombre, it.gastado, it.limite) }
             }
         }
+        // 1.12: retos de no gastar
+        item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
         item { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
 
         val pendientes = ag.pendientes()

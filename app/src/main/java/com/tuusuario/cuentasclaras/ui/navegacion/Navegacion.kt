@@ -128,6 +128,7 @@ object Rutas {
     const val BUSCAR = "buscar"
     const val PRESTAMOS = "prestamos"
     const val METAS = "metas"
+    const val PERSONAS = "personas"
     const val EDITOR_ANUAL = "editor?anual=true"
     fun gasto(id: Long = 0, retiro: Boolean = false, monto: String = "", comercio: String = "", fecha: String = "", ticket: Boolean = false) =
         "gasto?id=$id&retiro=$retiro&monto=${android.net.Uri.encode(monto)}&comercio=${android.net.Uri.encode(comercio)}&fecha=$fecha&ticket=$ticket"
@@ -237,6 +238,7 @@ fun AppNavegacion(
             }
             composable(Rutas.DETECCION) { DeteccionScreen(volver = nav::popBackStack) }
             composable(Rutas.PRESTAMOS) { com.tuusuario.cuentasclaras.ui.extras.PrestamosScreen(volver = nav::popBackStack) }
+            composable(Rutas.PERSONAS) { com.tuusuario.cuentasclaras.ui.extras.PersonasScreen(volver = nav::popBackStack) }
             composable(Rutas.METAS) { com.tuusuario.cuentasclaras.ui.extras.MetasScreen(volver = nav::popBackStack) }
             composable(Rutas.BUSCAR) {
                 com.tuusuario.cuentasclaras.ui.buscar.BuscarScreen(volver = nav::popBackStack, abrir = { res ->
@@ -253,7 +255,7 @@ fun AppNavegacion(
                 AjustesScreen(
                     volver = nav::popBackStack, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) },
                     abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, abrirMeses = { nav.navigate(Rutas.MESES) }, abrirLegal = { nav.navigate(Rutas.legal(it)) },
-                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
+                    abrirDeteccion = { nav.navigate(Rutas.DETECCION) }, abrirPersonas = { nav.navigate(Rutas.PERSONAS) },
                 )
             }
             composable(Rutas.EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L }, navArgument("anual") { type = NavType.BoolType; defaultValue = false })) {

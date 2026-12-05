@@ -63,6 +63,9 @@ data class Agenda(
     val reglas: List<ReglaBanco> = emptyList(),
     val periodos: List<PeriodoTarjeta> = emptyList(),
     val ingresos: List<com.tuusuario.cuentasclaras.datos.local.Ingreso> = emptyList(),
+    // 1.12
+    val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
+    val retos: List<com.tuusuario.cuentasclaras.datos.local.Reto> = emptyList(),
 ) {
     private val subPorId = suscripciones.associateBy { it.id }
     private val compraPorId = compras.associateBy { it.id }
@@ -340,6 +343,45 @@ data class Agenda(
         val pendientes = cobros.filter { it.estado != EstadoCobro.PAGADO && !it.fecha.isBefore(hoy) }.sumOf { it.montoCentavos }
         return Alcance(siguiente, java.time.temporal.ChronoUnit.DAYS.between(hoy, siguiente), pendientes, recibido - cobros.sumOf { it.montoCentavos } - gastado)
     }
+
+    // ---------------- 1.12 ----------------
+
+    fun gastadoEnCategoria(categoriaId: Long, desde: LocalDate, hasta: LocalDate) =
+        gastos.filter { esGastoDelDia(it) && it.categoriaId == categoriaId && it.fecha.toLocalDate() in desde..hasta }.sumOf { it.montoCentavos }
+
+    data class PorPersona(val persona: com.tuusuario.cuentasclaras.datos.local.Persona?, val montoCentavos: Long)
+
+    /** Cobros y gastos del mes por persona; null = sin asignar. Vacío si no hay personas. */
+    fun porPersona(hoy: LocalDate): List<PorPersona> {
+        if (personas.isEmpty()) return emptyList()
+        val mes = java.time.YearMonth.from(hoy)
+        val montos = mutableMapOf<Long?, Long>()
+        cobrosEntre(mes.atDay(1), mes.atEndOfMonth()).forEach { c ->
+            val p = c.suscripcionId?.let { subPorId[it]?.personaId } ?: c.compraId?.let { compraPorId[it]?.personaId }
+            montos.merge(p, c.montoCentavos, Long::plus)
+        }
+        gastos.filter { esGastoDelDia(it) && java.time.YearMonth.from(it.fecha) == mes }.forEach { montos.merge(it.personaId, it.montoCentavos, Long::plus) }
+        val porId = personas.associateBy { it.id }
+        return montos.filter { it.value > 0 }.map { (id, m) -> PorPersona(id?.let(porId::get), m) }.sortedWith(compareBy({ it.persona == null }, { -it.montoCentavos }))
+    }
+
+    data class AvanceReto(val reto: com.tuusuario.cuentasclaras.datos.local.Reto, val transcurridos: Int, val cumplidos: Int, val gastado: Long) {
+        val terminado get() = transcurridos >= reto.dias
+        /** Lo que normalmente habría gastado menos lo que sí gastó; nunca negativo. */
+        val ahorrado get() = maxOf(0, reto.promedioDiarioCentavos * transcurridos - gastado)
+    }
+
+    fun avanceReto(r: com.tuusuario.cuentasclaras.datos.local.Reto, hoy: LocalDate): AvanceReto {
+        val fin = r.inicio.plusDays(r.dias - 1L)
+        val ultimo = if (hoy.isBefore(fin)) hoy else fin
+        val transcurridos = if (ultimo.isBefore(r.inicio)) 0 else (java.time.temporal.ChronoUnit.DAYS.between(r.inicio, ultimo) + 1).toInt()
+        val delReto = gastos.filter { esGastoDelDia(it) && it.categoriaId == r.categoriaId && it.fecha.toLocalDate() in r.inicio..ultimo }
+        val diasConGasto = delReto.map { it.fecha.toLocalDate() }.toSet().size
+        return AvanceReto(r, transcurridos, transcurridos - diasConGasto, delReto.sumOf { it.montoCentavos })
+    }
+
+    /** Garantías que vencen justo en 30 o en 7 días (para avisar una vez en cada caso). */
+    fun garantiasPorVencer(hoy: LocalDate) = gastos.filter { g -> g.garantiaHasta != null && (g.garantiaHasta == hoy.plusDays(30) || g.garantiaHasta == hoy.plusDays(7)) }
 
     companion object {
         /** La fecha guardada se queda vieja: se avanza por la frecuencia del ingreso hasta hoy o después. */

@@ -46,6 +46,9 @@ data class Respaldo(
     // 1.11
     val prestamos: List<com.tuusuario.cuentasclaras.datos.local.Prestamo> = emptyList(),
     val metas: List<com.tuusuario.cuentasclaras.datos.local.Meta> = emptyList(),
+    // 1.12 (las fotos de tickets no viajan: solo el nombre del archivo, que se descarta al importar)
+    val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
+    val retos: List<com.tuusuario.cuentasclaras.datos.local.Reto> = emptyList(),
 ) {
     fun aJson(): ByteArray = json.encodeToString(serializer(), this).toByteArray()
 
@@ -123,12 +126,19 @@ data class Respaldo(
         ok(metas.size <= MAX_ELEMENTOS && metas.map { it.id }.toSet().size == metas.size, "metas")
         metas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.objetivoCentavos) && it.ahorradoCentavos in 0..Dinero.MAXIMO && fecha(it.fechaLimite) && fecha(it.creadaEn), "meta") }
         ingresos.forEach { ok(fecha(it.proximoPago), "ingreso") }
+        ok(personas.size <= MAX_ELEMENTOS && personas.map { it.id }.toSet().size == personas.size, "personas")
+        personas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE), "persona") }
+        val idsPersona = personas.map { it.id }.toSet()
+        ok(gastos.all { (it.personaId == null || it.personaId in idsPersona) && fecha(it.garantiaHasta) } &&
+            suscripciones.all { it.personaId == null || it.personaId in idsPersona } && compras.all { it.personaId == null || it.personaId in idsPersona }, "persona")
+        ok(retos.size <= MAX_ELEMENTOS && retos.map { it.id }.toSet().size == retos.size, "retos")
+        retos.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && it.categoriaId in idsCat && it.dias in 1..365 && it.promedioDiarioCentavos in 0..Dinero.MAXIMO && fecha(it.inicio), "reto") }
         ajustes.forEach { ok(Math.abs(it.montoCentavos) <= Dinero.MAXIMO && fecha(it.fecha.toLocalDate()) && texto(it.motivo, Repositorio.MAX_NOMBRE), "ajuste") }
     }
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 7
+        const val VERSION = 8
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

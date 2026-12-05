@@ -104,6 +104,8 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
                 e.diasAviso, { d -> vm.cambiar { it.copy(diasAviso = d) } },
             )
             CampoSelector(stringResource(R.string.categoria), e.categorias.firstOrNull { it.id == e.categoriaId }?.nombre ?: "—", { dialogo = "cat" })
+            // 1.12: solo si hay personas dadas de alta
+            if (e.personas.isNotEmpty()) CampoSelector(stringResource(R.string.de_quien), e.personas.firstOrNull { it.id == e.personaId }?.nombre ?: stringResource(R.string.nadie_en_especial), { dialogo = "persona" })
             CampoSelector(stringResource(R.string.metodo_pago), e.metodos.firstOrNull { it.id == e.metodoId }?.alias ?: stringResource(R.string.ninguno), { dialogo = "met" })
             CampoTexto(stringResource(R.string.notas), e.notas, { t -> vm.cambiar { it.copy(notas = t.take(500)) } }, error = e.errNotas?.let { stringResource(it) }, maxLineas = 3)
             Spacer(Modifier.height(Espacio.s))
@@ -117,6 +119,8 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
     when (dialogo) {
         "fecha" -> DialogoFecha(e.proximo, e.hoy, { f -> vm.cambiar { it.copy(proximo = f) } }) { dialogo = null }
         "fin" -> DialogoFecha(e.finPrueba ?: e.hoy, e.hoy, { f -> vm.cambiar { it.copy(finPrueba = f) } }) { dialogo = null }
+        "persona" -> DialogoLista(stringResource(R.string.de_quien), listOf<Pair<Long?, String>>(null to stringResource(R.string.nadie_en_especial)) + e.personas.map { it.id to it.nombre },
+            { id -> vm.cambiar { it.copy(personaId = id) } }) { dialogo = null }
         "cat" -> DialogoLista(stringResource(R.string.categoria), e.categorias.map { it.id to it.nombre }, { id -> vm.cambiar { it.copy(categoriaId = id) } }) { dialogo = null }
         "met" -> DialogoLista(
             stringResource(R.string.metodo_pago),

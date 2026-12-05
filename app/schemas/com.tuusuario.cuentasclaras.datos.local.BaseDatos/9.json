@@ -1,0 +1,1212 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 9,
+    "identityHash": "bc9060740b9c35486edbb6b38c526bae",
+    "entities": [
+      {
+        "tableName": "categoria",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `color_hex` TEXT NOT NULL, `predeterminada` INTEGER NOT NULL, `limite_centavos` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "color_hex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "predeterminada",
+            "columnName": "predeterminada",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "limiteCentavos",
+            "columnName": "limite_centavos",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "metodo_pago",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `alias` TEXT NOT NULL, `tipo` TEXT NOT NULL, `ultimos4` TEXT, `dia_corte` INTEGER, `dia_limite_pago` INTEGER, `avisar_pago` INTEGER NOT NULL DEFAULT 1, `dias_para_pagar` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alias",
+            "columnName": "alias",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ultimos4",
+            "columnName": "ultimos4",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "diaCorte",
+            "columnName": "dia_corte",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "diaLimitePago",
+            "columnName": "dia_limite_pago",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "avisarPago",
+            "columnName": "avisar_pago",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "diasParaPagar",
+            "columnName": "dias_para_pagar",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "suscripcion",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `monto_centavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `fecha_inicio` INTEGER NOT NULL, `proximo_cobro` INTEGER NOT NULL, `dia_ancla` INTEGER NOT NULL, `dias_aviso` INTEGER NOT NULL, `estado` TEXT NOT NULL, `fin_prueba` INTEGER, `categoria_id` INTEGER NOT NULL, `metodo_pago_id` INTEGER, `notas` TEXT NOT NULL, `creada_en` INTEGER NOT NULL, `cancelada_en` INTEGER, `monto_variable` INTEGER NOT NULL DEFAULT 0, `persona_id` INTEGER, FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`metodo_pago_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "frecuencia",
+            "columnName": "frecuencia",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaInicio",
+            "columnName": "fecha_inicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "proximoCobro",
+            "columnName": "proximo_cobro",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diaAncla",
+            "columnName": "dia_ancla",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diasAviso",
+            "columnName": "dias_aviso",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finPrueba",
+            "columnName": "fin_prueba",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "categoriaId",
+            "columnName": "categoria_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "metodoPagoId",
+            "columnName": "metodo_pago_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notas",
+            "columnName": "notas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creadaEn",
+            "columnName": "creada_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canceladaEn",
+            "columnName": "cancelada_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "montoVariable",
+            "columnName": "monto_variable",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "personaId",
+            "columnName": "persona_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_suscripcion_categoria_id",
+            "unique": false,
+            "columnNames": [
+              "categoria_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_suscripcion_categoria_id` ON `${TABLE_NAME}` (`categoria_id`)"
+          },
+          {
+            "name": "index_suscripcion_metodo_pago_id",
+            "unique": false,
+            "columnNames": [
+              "metodo_pago_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_suscripcion_metodo_pago_id` ON `${TABLE_NAME}` (`metodo_pago_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "categoria",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "categoria_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "metodo_pago",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "metodo_pago_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "compra_meses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `descripcion` TEXT NOT NULL, `total_centavos` INTEGER NOT NULL, `meses` INTEGER NOT NULL, `con_intereses` INTEGER NOT NULL, `pago_mensual_centavos` INTEGER NOT NULL, `fecha_compra` INTEGER NOT NULL, `estado` TEXT NOT NULL, `metodo_pago_id` INTEGER NOT NULL, `categoria_id` INTEGER NOT NULL, `persona_id` INTEGER, FOREIGN KEY(`metodo_pago_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "descripcion",
+            "columnName": "descripcion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalCentavos",
+            "columnName": "total_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "meses",
+            "columnName": "meses",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conIntereses",
+            "columnName": "con_intereses",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pagoMensualCentavos",
+            "columnName": "pago_mensual_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaCompra",
+            "columnName": "fecha_compra",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "metodoPagoId",
+            "columnName": "metodo_pago_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoriaId",
+            "columnName": "categoria_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personaId",
+            "columnName": "persona_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_compra_meses_metodo_pago_id",
+            "unique": false,
+            "columnNames": [
+              "metodo_pago_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compra_meses_metodo_pago_id` ON `${TABLE_NAME}` (`metodo_pago_id`)"
+          },
+          {
+            "name": "index_compra_meses_categoria_id",
+            "unique": false,
+            "columnNames": [
+              "categoria_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_compra_meses_categoria_id` ON `${TABLE_NAME}` (`categoria_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "metodo_pago",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "metodo_pago_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "categoria",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "categoria_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cobro",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `suscripcion_id` INTEGER, `compra_meses_id` INTEGER, `numero_pago` INTEGER NOT NULL, `fecha` INTEGER NOT NULL, `monto_centavos` INTEGER NOT NULL, `estado` TEXT NOT NULL, `pagado_en` INTEGER, FOREIGN KEY(`suscripcion_id`) REFERENCES `suscripcion`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`compra_meses_id`) REFERENCES `compra_meses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "suscripcionId",
+            "columnName": "suscripcion_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "compraMesesId",
+            "columnName": "compra_meses_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "numeroPago",
+            "columnName": "numero_pago",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pagadoEn",
+            "columnName": "pagado_en",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cobro_fecha_estado",
+            "unique": false,
+            "columnNames": [
+              "fecha",
+              "estado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cobro_fecha_estado` ON `${TABLE_NAME}` (`fecha`, `estado`)"
+          },
+          {
+            "name": "index_cobro_suscripcion_id",
+            "unique": false,
+            "columnNames": [
+              "suscripcion_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cobro_suscripcion_id` ON `${TABLE_NAME}` (`suscripcion_id`)"
+          },
+          {
+            "name": "index_cobro_compra_meses_id",
+            "unique": false,
+            "columnNames": [
+              "compra_meses_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cobro_compra_meses_id` ON `${TABLE_NAME}` (`compra_meses_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "suscripcion",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "suscripcion_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "compra_meses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "compra_meses_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cambio_precio",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `suscripcion_id` INTEGER NOT NULL, `monto_anterior` INTEGER NOT NULL, `monto_nuevo` INTEGER NOT NULL, `fecha` INTEGER NOT NULL, FOREIGN KEY(`suscripcion_id`) REFERENCES `suscripcion`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "suscripcionId",
+            "columnName": "suscripcion_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoAnterior",
+            "columnName": "monto_anterior",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoNuevo",
+            "columnName": "monto_nuevo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cambio_precio_suscripcion_id",
+            "unique": false,
+            "columnNames": [
+              "suscripcion_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cambio_precio_suscripcion_id` ON `${TABLE_NAME}` (`suscripcion_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "suscripcion",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "suscripcion_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "gasto",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto_centavos` INTEGER NOT NULL, `comercio` TEXT, `fecha` TEXT NOT NULL, `tipo` TEXT NOT NULL, `medio` TEXT NOT NULL, `origen` TEXT NOT NULL, `estado` TEXT NOT NULL, `texto_original` TEXT, `paquete_app` TEXT, `ultimos4` TEXT, `categoria_id` INTEGER, `metodo_pago_id` INTEGER, `cobro_id` INTEGER, `notas` TEXT NOT NULL, `persona_id` INTEGER, `garantia_hasta` INTEGER, `foto` TEXT, FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`metodo_pago_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`cobro_id`) REFERENCES `cobro`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comercio",
+            "columnName": "comercio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medio",
+            "columnName": "medio",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "textoOriginal",
+            "columnName": "texto_original",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "paqueteApp",
+            "columnName": "paquete_app",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ultimos4",
+            "columnName": "ultimos4",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "categoriaId",
+            "columnName": "categoria_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "metodoPagoId",
+            "columnName": "metodo_pago_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cobroId",
+            "columnName": "cobro_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notas",
+            "columnName": "notas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personaId",
+            "columnName": "persona_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "garantiaHasta",
+            "columnName": "garantia_hasta",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "foto",
+            "columnName": "foto",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_gasto_fecha_estado",
+            "unique": false,
+            "columnNames": [
+              "fecha",
+              "estado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gasto_fecha_estado` ON `${TABLE_NAME}` (`fecha`, `estado`)"
+          },
+          {
+            "name": "index_gasto_categoria_id",
+            "unique": false,
+            "columnNames": [
+              "categoria_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gasto_categoria_id` ON `${TABLE_NAME}` (`categoria_id`)"
+          },
+          {
+            "name": "index_gasto_metodo_pago_id",
+            "unique": false,
+            "columnNames": [
+              "metodo_pago_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gasto_metodo_pago_id` ON `${TABLE_NAME}` (`metodo_pago_id`)"
+          },
+          {
+            "name": "index_gasto_cobro_id",
+            "unique": false,
+            "columnNames": [
+              "cobro_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gasto_cobro_id` ON `${TABLE_NAME}` (`cobro_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "categoria",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "categoria_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "metodo_pago",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "metodo_pago_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "cobro",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cobro_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "regla_banco",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `paquete_app` TEXT NOT NULL, `nombre_banco` TEXT NOT NULL, `patron_monto` TEXT, `patron_comercio` TEXT, `patron_ultimos4` TEXT, `auto_confirmar` INTEGER NOT NULL, `activa` INTEGER NOT NULL, `creada_por_usuario` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paqueteApp",
+            "columnName": "paquete_app",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombreBanco",
+            "columnName": "nombre_banco",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "patronMonto",
+            "columnName": "patron_monto",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "patronComercio",
+            "columnName": "patron_comercio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "patronUltimos4",
+            "columnName": "patron_ultimos4",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "autoConfirmar",
+            "columnName": "auto_confirmar",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activa",
+            "columnName": "activa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creadaPorUsuario",
+            "columnName": "creada_por_usuario",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_regla_banco_paquete_app",
+            "unique": true,
+            "columnNames": [
+              "paquete_app"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_regla_banco_paquete_app` ON `${TABLE_NAME}` (`paquete_app`)"
+          }
+        ]
+      },
+      {
+        "tableName": "categoria_aprendida",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`comercio_normalizado` TEXT NOT NULL, `categoria_id` INTEGER NOT NULL, `veces_usada` INTEGER NOT NULL, PRIMARY KEY(`comercio_normalizado`), FOREIGN KEY(`categoria_id`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "comercioNormalizado",
+            "columnName": "comercio_normalizado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoriaId",
+            "columnName": "categoria_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vecesUsada",
+            "columnName": "veces_usada",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "comercio_normalizado"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_categoria_aprendida_categoria_id",
+            "unique": false,
+            "columnNames": [
+              "categoria_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_categoria_aprendida_categoria_id` ON `${TABLE_NAME}` (`categoria_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "categoria",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "categoria_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "ajuste_efectivo",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto_centavos` INTEGER NOT NULL, `fecha` TEXT NOT NULL, `motivo` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivo",
+            "columnName": "motivo",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "periodo_tarjeta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`metodo_id` INTEGER NOT NULL, `fecha_limite` INTEGER NOT NULL, `avisado_previo` INTEGER NOT NULL, `avisado_dia` INTEGER NOT NULL, `pagada` INTEGER NOT NULL, PRIMARY KEY(`metodo_id`, `fecha_limite`), FOREIGN KEY(`metodo_id`) REFERENCES `metodo_pago`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "metodoId",
+            "columnName": "metodo_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLimite",
+            "columnName": "fecha_limite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avisadoPrevio",
+            "columnName": "avisado_previo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avisadoDia",
+            "columnName": "avisado_dia",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pagada",
+            "columnName": "pagada",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "metodo_id",
+            "fecha_limite"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "metodo_pago",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "metodo_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "aviso_ignorado",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`paquete_app` TEXT NOT NULL, `plantilla` TEXT NOT NULL, PRIMARY KEY(`paquete_app`, `plantilla`))",
+        "fields": [
+          {
+            "fieldPath": "paqueteApp",
+            "columnName": "paquete_app",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantilla",
+            "columnName": "plantilla",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "paquete_app",
+            "plantilla"
+          ]
+        }
+      },
+      {
+        "tableName": "ingreso",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `monto_centavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `proximo_pago` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "frecuencia",
+            "columnName": "frecuencia",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "proximoPago",
+            "columnName": "proximo_pago",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "prestamo",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `persona` TEXT NOT NULL, `monto_centavos` INTEGER NOT NULL, `direccion` TEXT NOT NULL, `fecha` INTEGER NOT NULL, `recordar` INTEGER, `saldado` INTEGER NOT NULL, `notas` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "persona",
+            "columnName": "persona",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "montoCentavos",
+            "columnName": "monto_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direccion",
+            "columnName": "direccion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordar",
+            "columnName": "recordar",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "saldado",
+            "columnName": "saldado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notas",
+            "columnName": "notas",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `objetivo_centavos` INTEGER NOT NULL, `ahorrado_centavos` INTEGER NOT NULL, `fecha_limite` INTEGER, `creada_en` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "objetivoCentavos",
+            "columnName": "objetivo_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ahorradoCentavos",
+            "columnName": "ahorrado_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLimite",
+            "columnName": "fecha_limite",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "creadaEn",
+            "columnName": "creada_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "persona",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "reto",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `categoria_id` INTEGER NOT NULL, `inicio` INTEGER NOT NULL, `dias` INTEGER NOT NULL, `promedio_diario_centavos` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoriaId",
+            "columnName": "categoria_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicio",
+            "columnName": "inicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dias",
+            "columnName": "dias",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "promedioDiarioCentavos",
+            "columnName": "promedio_diario_centavos",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bc9060740b9c35486edbb6b38c526bae')"
+    ]
+  }
+}

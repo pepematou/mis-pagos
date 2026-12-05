@@ -1,5 +1,9 @@
 package com.tuusuario.cuentasclaras.ui.gastos
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +90,10 @@ data class EditorGastoUiState(
     val notas: String = "",
     val categorias: List<Categoria> = emptyList(),
     val metodos: List<MetodoPago> = emptyList(),
+    val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
+    val personaId: Long? = null,
+    val garantiaHasta: LocalDate? = null,
+    val foto: String? = null,
     val nombreCobro: String? = null,
     val error: Int? = null,
     /** RF-40: cuánto quedaría en negativo el efectivo si se guarda. */
@@ -120,13 +128,14 @@ class EditorGastoViewModel @Inject constructor(
         val id = h.get<Long>("id") ?: 0L
         viewModelScope.launch {
             val ag = repo.agenda.first()
-            estado.update { it.copy(categorias = ag.categorias, metodos = ag.metodos.filter { m -> m.tipo == TipoMetodo.CREDITO || m.tipo == TipoMetodo.DEBITO }) }
+            estado.update { it.copy(categorias = ag.categorias, personas = ag.personas, metodos = ag.metodos.filter { m -> m.tipo == TipoMetodo.CREDITO || m.tipo == TipoMetodo.DEBITO }) }
             if (id != 0L) ag.gastos.firstOrNull { it.id == id }?.let { g ->
                 estado.update {
                     it.copy(
                         original = g, retiro = g.tipo == TipoMovimiento.RETIRO_EFECTIVO, monto = if (g.montoCentavos > 0) Dinero.paraCampo(g.montoCentavos) else "",
                         comercio = g.comercio.orEmpty(), categoriaId = g.categoriaId, medio = g.medio, metodoId = g.metodoPagoId,
                         fecha = g.fecha.toLocalDate(), origen = g.origen, notas = g.notas, nombreCobro = ag.nombreCobro(g.cobroId),
+                        personaId = g.personaId, garantiaHasta = g.garantiaHasta, foto = g.foto,
                     )
                 }
             }
@@ -149,6 +158,7 @@ class EditorGastoViewModel @Inject constructor(
             textoOriginal = base?.textoOriginal, paqueteApp = base?.paqueteApp, ultimos4 = base?.ultimos4,
             categoriaId = if (e.retiro) null else e.categoriaId, metodoPagoId = if (e.medio == Medio.TARJETA && !e.retiro) e.metodoId else null,
             cobroId = base?.cobroId, notas = e.notas.trim(),
+            personaId = e.personaId, garantiaHasta = if (e.retiro) null else e.garantiaHasta, foto = if (e.retiro) null else e.foto,
         )
     }
 
@@ -188,6 +198,13 @@ class EditorGastoViewModel @Inject constructor(
             }.onSuccess { guardado -> if (guardado) estado.update { it.copy(guardando = false, faltaEfectivo = null, listo = true) } }
                 .onFailure { estado.update { it.copy(guardando = false, error = R.string.error_guardar) } }
         }
+    }
+
+    /** 1.12: guarda la foto reducida; la anterior queda huérfana y la borra el aviso diario. */
+    fun usarFoto(uri: android.net.Uri) = viewModelScope.launch {
+        runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.tuusuario.cuentasclaras.gastos.FotosTicket.guardar(ctx, uri) } }
+            .onSuccess { n -> estado.update { it.copy(foto = n) } }
+            .onFailure { mensajes.mostrar(Mensajes.Mensaje(ctx.getString(R.string.foto_error))) }
     }
 
     /** "No es un gasto" (RF-34) o eliminar uno guardado, con deshacer. */
@@ -235,6 +252,9 @@ fun EditorGastoScreen(cerrar: () -> Unit, vm: EditorGastoViewModel = hiltViewMod
                     e.metodos.firstOrNull { it.id == e.metodoId }?.alias ?: e.original?.ultimos4?.let { "•••• $it" } ?: stringResource(R.string.ninguno), { dialogo = "met" })
             }
             CampoSelector(stringResource(R.string.fecha), Formato.fechaConAnio(r, e.fecha), { dialogo = "fecha" })
+            // 1.12: solo si hay personas dadas de alta
+            if (e.personas.isNotEmpty()) CampoSelector(stringResource(R.string.de_quien), e.personas.firstOrNull { it.id == e.personaId }?.nombre ?: stringResource(R.string.nadie_en_especial), { dialogo = "persona" })
+            if (!e.retiro) Garantia(e, vm) { dialogo = "garantia" }
             if (!e.retiro) CampoTexto(stringResource(R.string.notas), e.notas, { t -> vm.cambiar { it.copy(notas = t.take(500)) } }, maxLineas = 3)
             e.original?.textoOriginal?.let { t ->
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.relleno).padding(Espacio.m)) {
@@ -259,6 +279,9 @@ fun EditorGastoScreen(cerrar: () -> Unit, vm: EditorGastoViewModel = hiltViewMod
             { id -> vm.cambiar { it.copy(categoriaId = id) } }) { dialogo = null }
         "met" -> DialogoLista(stringResource(R.string.tarjeta), listOf<Pair<Long?, String>>(null to stringResource(R.string.ninguno)) + e.metodos.map { it.id to it.alias },
             { id -> vm.cambiar { it.copy(metodoId = id) } }) { dialogo = null }
+        "persona" -> DialogoLista(stringResource(R.string.de_quien), listOf<Pair<Long?, String>>(null to stringResource(R.string.nadie_en_especial)) + e.personas.map { it.id to it.nombre },
+            { id -> vm.cambiar { it.copy(personaId = id) } }) { dialogo = null }
+        "garantia" -> DialogoFecha(e.garantiaHasta ?: e.fecha.plusYears(1), e.fecha, { f -> vm.cambiar { it.copy(garantiaHasta = f) } }) { dialogo = null }
         "fecha" -> DialogoFecha(e.fecha, null, { f -> vm.cambiar { it.copy(fecha = if (f.isAfter(e.hoy)) e.hoy else f) } }) { dialogo = null }
     }
     e.faltaEfectivo?.let { falta ->
@@ -270,5 +293,56 @@ fun EditorGastoScreen(cerrar: () -> Unit, vm: EditorGastoViewModel = hiltViewMod
             confirmButton = { TextButton({ vm.guardar("retiro") }) { Text(stringResource(R.string.si_registrar_retiro, Dinero.formatear(falta))) } },
             dismissButton = { TextButton({ vm.guardar("ajuste") }) { Text(stringResource(R.string.no_guardar_igual)) } },
         )
+    }
+}
+
+/** 1.12: fecha de garantía y foto del ticket. */
+@Composable
+private fun Garantia(e: EditorGastoUiState, vm: EditorGastoViewModel, elegirFecha: () -> Unit) {
+    val c = LocalColores.current
+    val ctx = LocalContext.current
+    val r = ctx.resources
+    var verFoto by remember { mutableStateOf(false) }
+    val camara = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) vm.usarFoto(com.tuusuario.cuentasclaras.gastos.FotosTicket.uriCamara(ctx))
+    }
+    val permiso = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) camara.launch(com.tuusuario.cuentasclaras.gastos.FotosTicket.uriCamara(ctx))
+    }
+    val galeria = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::usarFoto) }
+    val miniatura by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, e.foto) {
+        value = e.foto?.let { n ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                android.graphics.BitmapFactory.decodeFile(com.tuusuario.cuentasclaras.gastos.FotosTicket.archivo(ctx, n).path)?.asImageBitmap()
+            }
+        }
+    }
+
+    CampoSelector(stringResource(R.string.garantia_hasta), e.garantiaHasta?.let { Formato.fechaConAnio(r, it) } ?: stringResource(R.string.sin_garantia), elegirFecha)
+    if (e.garantiaHasta != null) TextButton({ vm.cambiar { it.copy(garantiaHasta = null) } }) { Text(stringResource(R.string.quitar), color = c.marcador) }
+    Text(stringResource(R.string.foto_ticket), style = Texto.etiqueta, color = c.tinta)
+    miniatura?.let { img ->
+        androidx.compose.foundation.Image(
+            img, stringResource(R.string.ver_foto),
+            Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(Espacio.radioM)).clickable(role = androidx.compose.ui.semantics.Role.Button) { verFoto = true },
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        TextButton({
+            if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                camara.launch(com.tuusuario.cuentasclaras.gastos.FotosTicket.uriCamara(ctx))
+            } else permiso.launch(android.Manifest.permission.CAMERA)
+        }) { Text(stringResource(R.string.tomar_foto), color = c.marcador) }
+        TextButton({ galeria.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+            Text(stringResource(R.string.elegir_foto), color = c.marcador)
+        }
+        if (e.foto != null) TextButton({ vm.cambiar { it.copy(foto = null) } }) { Text(stringResource(R.string.quitar), color = c.urgente) }
+    }
+    if (e.foto != null) Text(stringResource(R.string.foto_no_respaldo), style = Texto.secundario, color = c.apagado)
+    if (verFoto) miniatura?.let { img ->
+        androidx.compose.ui.window.Dialog({ verFoto = false }) {
+            androidx.compose.foundation.Image(img, stringResource(R.string.foto_ticket), Modifier.fillMaxWidth().clickable { verFoto = false }, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        }
     }
 }

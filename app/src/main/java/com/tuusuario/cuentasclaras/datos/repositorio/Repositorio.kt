@@ -52,12 +52,13 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     val agenda: Flow<Agenda> = combine(
         dao.suscripciones(), dao.compras(), dao.cobros(), dao.metodos(),
         combine(dao.categorias(), dao.cambios(), dao.gastos(), dao.ajustes(), dao.reglas()) { cat, cam, g, a, r -> Agenda(categorias = cat, cambios = cam, gastos = g, ajustes = a, reglas = r) },
-        dao.periodos(), dao.ingresos(),
+        dao.periodos(), dao.ingresos(), dao.personas(), dao.retos(),
     ) { arr ->
         @Suppress("UNCHECKED_CAST")
         (arr[4] as Agenda).copy(
             suscripciones = arr[0] as List<Suscripcion>, compras = arr[1] as List<CompraMeses>, cobros = arr[2] as List<Cobro>,
             metodos = arr[3] as List<MetodoPago>, periodos = arr[5] as List<PeriodoTarjeta>, ingresos = arr[6] as List<Ingreso>,
+            personas = arr[7] as List<com.tuusuario.cuentasclaras.datos.local.Persona>, retos = arr[8] as List<com.tuusuario.cuentasclaras.datos.local.Reto>,
         )
     }
 
@@ -304,6 +305,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     /** RF-13: una categoría en uso se borra solo reasignando sus servicios a otra. */
     suspend fun borrarCategoria(c: Categoria, reasignarA: Long?) = db.withTransaction {
         require(!c.predeterminada) { "predeterminada" }
+        dao.borrarRetosDeCategoria(c.id)
         if (dao.usosCategoria(c.id) > 0) {
             requireNotNull(reasignarA) { "en uso" }
             dao.reasignarSuscripciones(c.id, reasignarA)
@@ -324,6 +326,36 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     }
 
     suspend fun borrarIngreso(i: Ingreso) = dao.borrarIngreso(i)
+
+    // ---------- Personas y retos (1.12) ----------
+
+    suspend fun guardarPersona(p: com.tuusuario.cuentasclaras.datos.local.Persona): Long {
+        require(p.nombre.isNotBlank() && p.nombre.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(p.nombre) == null) { "nombre" }
+        return dao.guardarPersona(p.copy(nombre = p.nombre.trim()))
+    }
+
+    suspend fun borrarPersona(p: com.tuusuario.cuentasclaras.datos.local.Persona) = db.withTransaction {
+        dao.soltarPersonaGastos(p.id); dao.soltarPersonaSuscripciones(p.id); dao.soltarPersonaCompras(p.id)
+        dao.borrarPersona(p)
+    }
+
+    /** El promedio se fija al crear: lo gastado en la categoría los 30 días anteriores entre 30. */
+    suspend fun crearReto(nombre: String, categoriaId: Long, dias: Int): Long {
+        require(nombre.isNotBlank() && nombre.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(nombre) == null) { "nombre" }
+        require(dias in 1..365) { "días" }
+        val hoy = hoy()
+        val promedio = Agenda(gastos = dao.gastosLista()).gastadoEnCategoria(categoriaId, hoy.minusDays(30), hoy.minusDays(1)) / 30
+        return dao.guardarReto(com.tuusuario.cuentasclaras.datos.local.Reto(nombre = nombre.trim(), categoriaId = categoriaId, inicio = hoy, dias = dias, promedioDiarioCentavos = promedio))
+    }
+    suspend fun borrarReto(r: com.tuusuario.cuentasclaras.datos.local.Reto) = dao.borrarReto(r)
+
+    /** Borra fotos de tickets que ya ningún gasto usa (gasto eliminado o foto cambiada). */
+    suspend fun limpiarFotos(carpeta: java.io.File) {
+        val usadas = dao.fotos().toSet()
+        // Las del último día pueden ser de un gasto que se está editando y aún no se guarda
+        val limite = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        carpeta.listFiles()?.filter { it.name !in usadas && it.lastModified() < limite }?.forEach { it.delete() }
+    }
 
     // ---------- Préstamos y metas (1.11) ----------
 
@@ -353,8 +385,8 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             exportadoEn = ahora(),
             categorias = dao.categoriasLista(), metodos = dao.metodosLista(), suscripciones = dao.suscripcionesLista(),
             compras = dao.comprasLista(), cobros = dao.cobrosLista(), cambios = dao.cambiosLista(),
-            gastos = dao.gastosLista(), reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
-            prestamos = dao.prestamosLista(), metas = dao.metasLista(),
+            gastos = dao.gastosLista().map { it.copy(foto = null) }, reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
+            prestamos = dao.prestamosLista(), metas = dao.metasLista(), personas = dao.personasLista(), retos = dao.retosLista(),
         )
     }
 
@@ -367,15 +399,16 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             if (dias != null) m.copy(diasParaPagar = dias, diaLimitePago = null) else m
         }); dao.insertarSuscripciones(r.suscripciones)
         dao.insertarCompras(r.compras); dao.insertarCobros(r.cobros); dao.insertarCambios(r.cambios)
-        dao.insertarGastos(r.gastos); dao.insertarReglas(r.reglas); dao.insertarAprendidas(r.aprendidas); dao.insertarAjustes(r.ajustes)
+        dao.insertarGastos(r.gastos.map { it.copy(foto = null) }); dao.insertarReglas(r.reglas); dao.insertarAprendidas(r.aprendidas); dao.insertarAjustes(r.ajustes)
         r.periodos.forEach { dao.guardarPeriodo(it) }
         r.ignorados.forEach { dao.ignorar(it) }
         dao.insertarIngresos(r.ingresos)
         dao.insertarPrestamos(r.prestamos); dao.insertarMetas(r.metas)
+        dao.insertarPersonas(r.personas); dao.insertarRetos(r.retos)
     }
 
     private suspend fun vaciar() {
-        dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
+        dao.vaciarPersonas(); dao.vaciarRetos(); dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
         dao.vaciarCobros(); dao.vaciarCambios(); dao.vaciarSuscripciones(); dao.vaciarCompras(); dao.vaciarMetodos(); dao.vaciarCategorias()
     }
 

@@ -30,6 +30,8 @@ data class EditorUiState(
     val diasAviso: Int = 3,
     val anual: Boolean = false,
     val montoVariable: Boolean = false,
+    val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
+    val personaId: Long? = null,
     val categoriaId: Long? = null,
     val metodoId: Long? = null,
     val prueba: Boolean = false,
@@ -69,14 +71,14 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val ag = repo.agenda.first()
             val otros = ag.categorias.firstOrNull { it.nombre == "Otros" } ?: ag.categorias.firstOrNull()
-            estado.update { it.copy(categorias = ag.categorias, metodos = ag.metodos, categoriaId = it.categoriaId ?: otros?.id) }
+            estado.update { it.copy(categorias = ag.categorias, personas = ag.personas, metodos = ag.metodos, categoriaId = it.categoriaId ?: otros?.id) }
             if (id != 0L) repo.suscripcion(id).first()?.let { s ->
                 original = s
                 estado.update {
                     it.copy(
                         id = s.id, nombre = s.nombre, monto = Dinero.paraCampo(s.montoCentavos), frecuencia = s.frecuencia, proximo = s.proximoCobro,
                         diasAviso = s.diasAviso, categoriaId = s.categoriaId, metodoId = s.metodoPagoId, notas = s.notas,
-                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba, montoVariable = s.montoVariable,
+                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba, montoVariable = s.montoVariable, personaId = s.personaId,
                     )
                 }
             }
@@ -115,7 +117,7 @@ class EditorViewModel @Inject constructor(
                 fechaInicio = base?.fechaInicio ?: e.hoy, proximoCobro = fecha!!, diaAncla = base?.diaAncla ?: fecha.dayOfMonth,
                 diasAviso = e.diasAviso, estado = base?.estado ?: EstadoSuscripcion.ACTIVA,
                 finPrueba = if (e.prueba) e.finPrueba else null, categoriaId = e.categoriaId!!, metodoPagoId = e.metodoId,
-                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0, montoVariable = e.montoVariable,
+                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0, montoVariable = e.montoVariable, personaId = e.personaId,
             )
             runCatching { repo.guardarSuscripcion(s) }
                 .onSuccess {

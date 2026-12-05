@@ -64,6 +64,35 @@ class RepositorioTest {
         assertEquals(50_000L, db.dao().cobrosDeSuscripcionLista(id).single { it.estado == EstadoCobro.PROGRAMADO }.montoCentavos)
     }
 
+    @Test fun borrarPersonaSueltaSusGastos() = runTest {
+        val pid = repo.guardarPersona(com.tuusuario.cuentasclaras.datos.local.Persona(nombre = "Ana"))
+        val sid = netflix()
+        repo.guardarSuscripcion(db.dao().suscripcionAhora(sid)!!.copy(personaId = pid))
+        repo.borrarPersona(db.dao().personasLista().single())
+        assertEquals(null, db.dao().suscripcionAhora(sid)!!.personaId)
+        assertTrue(db.dao().personasLista().isEmpty())
+    }
+
+    @Test fun fotoReducidaYLimpiezaDeHuerfanas() = runTest {
+        assertEquals(1600 to 1200, com.tuusuario.cuentasclaras.gastos.FotosTicket.escala(4000, 3000))
+        assertEquals(800 to 600, com.tuusuario.cuentasclaras.gastos.FotosTicket.escala(800, 600))
+        val carpeta = java.nio.file.Files.createTempDirectory("tickets").toFile()
+        val viejo = System.currentTimeMillis() - 3 * 24 * 60 * 60 * 1000L
+        val usada = carpeta.resolve("usada.jpg").apply { writeText("x"); setLastModified(viejo) }
+        val huerfana = carpeta.resolve("huerfana.jpg").apply { writeText("x"); setLastModified(viejo) }
+        val reciente = carpeta.resolve("reciente.jpg").apply { writeText("x") }
+        val c = categoria()
+        db.dao().insertarGastos(listOf(com.tuusuario.cuentasclaras.datos.local.Gasto(montoCentavos = 100, fecha = hoy.atTime(12, 0), tipo = com.tuusuario.cuentasclaras.dominio.modelo.TipoMovimiento.COMPRA,
+            medio = com.tuusuario.cuentasclaras.dominio.modelo.Medio.TARJETA, origen = com.tuusuario.cuentasclaras.dominio.modelo.OrigenGasto.MANUAL,
+            estado = com.tuusuario.cuentasclaras.dominio.modelo.EstadoGasto.CONFIRMADO, categoriaId = c, foto = "usada.jpg")))
+        repo.limpiarFotos(carpeta)
+        assertTrue(usada.exists() && reciente.exists())
+        assertTrue(!huerfana.exists())
+        // La foto no sale en el respaldo
+        assertEquals(null, repo.exportar().gastos.single().foto)
+        carpeta.deleteRecursively()
+    }
+
     @Test fun categoriasPredeterminadas() = runTest { assertEquals(6, db.dao().categoriasLista().size) }
 
     @Test fun registrarCreaCobroProgramado() = runTest {
@@ -194,8 +223,11 @@ class RepositorioTest {
         // 1.11: préstamos y metas también viajan
         repo.guardarPrestamo(com.tuusuario.cuentasclaras.datos.local.Prestamo(persona = "Juan", montoCentavos = 150_000, direccion = com.tuusuario.cuentasclaras.datos.local.DireccionPrestamo.ME_DEBEN, fecha = hoy, recordar = hoy.plusDays(7)))
         repo.guardarMeta(com.tuusuario.cuentasclaras.datos.local.Meta(nombre = "Viaje", objetivoCentavos = 1_000_000, ahorradoCentavos = 100_000, fechaLimite = hoy.plusMonths(6), creadaEn = hoy))
+        // 1.12: personas y retos también; la foto no viaja
+        val pid = repo.guardarPersona(com.tuusuario.cuentasclaras.datos.local.Persona(nombre = "Ana"))
+        repo.crearReto("Sin antojos", categoria(), 7)
         val antes = repo.exportar()
-        assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size)
+        assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size); assertEquals(pid, antes.personas.single().id); assertEquals(1, antes.retos.size)
         val bytes = antes.aJson()
         repo.borrarTodo()
         assertTrue(db.dao().suscripcionesLista().isEmpty())

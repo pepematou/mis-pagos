@@ -74,6 +74,8 @@ class ExtrasViewModel @Inject constructor(val repo: Repositorio) : ViewModel() {
     fun borrar(p: Prestamo) = viewModelScope.launch { repo.borrarPrestamo(p) }
     fun guardar(m: Meta) = viewModelScope.launch { runCatching { repo.guardarMeta(m) } }
     fun borrar(m: Meta) = viewModelScope.launch { repo.borrarMeta(m) }
+    fun guardar(p: com.tuusuario.cuentasclaras.datos.local.Persona) = viewModelScope.launch { runCatching { repo.guardarPersona(p) } }
+    fun borrar(p: com.tuusuario.cuentasclaras.datos.local.Persona) = viewModelScope.launch { repo.borrarPersona(p) }
 }
 
 @Composable

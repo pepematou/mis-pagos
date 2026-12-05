@@ -83,7 +83,7 @@ fun puedeBloquear(ctx: Context) = BiometricManager.from(ctx).canAuthenticate(aut
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirMeses: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirMeses: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, abrirPersonas: () -> Unit = {}, vm: AjustesViewModel = hiltViewModel()) {
     val a by vm.ajustes.collectAsStateWithLifecycle()
     val trabajando by vm.trabajando.collectAsStateWithLifecycle()
     val c = LocalColores.current
@@ -119,6 +119,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Opcion(stringResource(R.string.ingresos), stringResource(R.string.ingresos_ajustes_desc), onClick = abrirIngresos)
             Opcion(stringResource(R.string.categorias_limites), stringResource(R.string.categorias_limites_desc), onClick = abrirCategorias)
             Opcion(stringResource(R.string.compras_a_meses), null, onClick = abrirMeses)
+            Opcion(stringResource(R.string.personas), stringResource(R.string.personas_desc), onClick = abrirPersonas)
 
             Grupo(stringResource(R.string.apariencia))
             SelectorTema(a.tema, vm::tema)

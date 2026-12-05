@@ -123,6 +123,28 @@ class Funciones110Test {
         assertEquals(800_000L, conGasto.alcance(LocalDate.of(2026, 12, 5))!!.queda)
     }
 
+    // ---- 1.12 ----
+    @Test fun porPersonaSumaCobrosYGastosDelMes() {
+        val ana = com.tuusuario.cuentasclaras.datos.local.Persona(1, "Ana")
+        val s = sub(1, "Netflix", 20_000, proximo = LocalDate.of(2026, 11, 5)).copy(personaId = 1)
+        val ag = Agenda(listOf(s), cobros = listOf(Cobro(1, 1, null, 0, LocalDate.of(2026, 11, 5), 20_000, EstadoCobro.PAGADO)),
+            gastos = listOf(gasto(1, 5_000, hoy).copy(personaId = 1), gasto(2, 3_000, hoy)), personas = listOf(ana))
+        val r = ag.porPersona(hoy)
+        assertEquals(listOf(ana, null), r.map { it.persona })
+        assertEquals(listOf(25_000L, 3_000L), r.map { it.montoCentavos })
+        assertTrue(Agenda(gastos = listOf(gasto(1, 5_000, hoy))).porPersona(hoy).isEmpty())
+    }
+
+    @Test fun avanceDelReto() {
+        val inicio = LocalDate.of(2026, 11, 20)
+        val reto = com.tuusuario.cuentasclaras.datos.local.Reto(1, "Sin antojos", 1, inicio, 7, 10_000)
+        val ag = Agenda(gastos = listOf(gasto(1, 4_000, inicio.plusDays(1)), gasto(2, 2_000, inicio.plusDays(1)), gasto(3, 9_999, inicio.minusDays(1))))
+        val a = ag.avanceReto(reto, inicio.plusDays(3)) // 4 días transcurridos, 1 con gasto
+        assertEquals(4, a.transcurridos); assertEquals(3, a.cumplidos); assertEquals(6_000L, a.gastado); assertEquals(34_000L, a.ahorrado)
+        assertTrue(ag.avanceReto(reto, inicio.plusDays(30)).terminado)
+        assertEquals(7, ag.avanceReto(reto, inicio.plusDays(30)).transcurridos)
+    }
+
     @Test fun csvEscapaYProtegeFormulas() {
         assertEquals("\"Tacos, \"\"El Güero\"\"\"", ExportarCsv.campo("Tacos, \"El Güero\""))
         assertEquals("'=HYPERLINK(1)", ExportarCsv.campo("=HYPERLINK(1)"))

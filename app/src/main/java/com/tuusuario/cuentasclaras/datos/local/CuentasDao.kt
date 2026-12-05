@@ -152,6 +152,26 @@ interface CuentasDao {
     @Insert suspend fun insertarMetas(m: List<Meta>)
     @Query("DELETE FROM meta") suspend fun vaciarMetas()
 
+    // 1.12
+    @Query("SELECT * FROM persona ORDER BY nombre") fun personas(): Flow<List<Persona>>
+    @Query("SELECT * FROM persona") suspend fun personasLista(): List<Persona>
+    @Upsert suspend fun guardarPersona(p: Persona): Long
+    @Delete suspend fun borrarPersona(p: Persona)
+    @Insert suspend fun insertarPersonas(p: List<Persona>)
+    @Query("DELETE FROM persona") suspend fun vaciarPersonas()
+    @Query("UPDATE gasto SET persona_id = NULL WHERE persona_id = :id") suspend fun soltarPersonaGastos(id: Long)
+    @Query("UPDATE suscripcion SET persona_id = NULL WHERE persona_id = :id") suspend fun soltarPersonaSuscripciones(id: Long)
+    @Query("UPDATE compra_meses SET persona_id = NULL WHERE persona_id = :id") suspend fun soltarPersonaCompras(id: Long)
+
+    @Query("SELECT * FROM reto ORDER BY inicio DESC") fun retos(): Flow<List<Reto>>
+    @Query("SELECT * FROM reto") suspend fun retosLista(): List<Reto>
+    @Upsert suspend fun guardarReto(r: Reto): Long
+    @Delete suspend fun borrarReto(r: Reto)
+    @Insert suspend fun insertarRetos(r: List<Reto>)
+    @Query("DELETE FROM reto") suspend fun vaciarRetos()
+    @Query("DELETE FROM reto WHERE categoria_id = :categoriaId") suspend fun borrarRetosDeCategoria(categoriaId: Long)
+    @Query("SELECT foto FROM gasto WHERE foto IS NOT NULL") suspend fun fotos(): List<String>
+
     @Query("SELECT * FROM periodo_tarjeta") fun periodos(): Flow<List<PeriodoTarjeta>>
     @Query("SELECT * FROM periodo_tarjeta") suspend fun periodosLista(): List<PeriodoTarjeta>
     @Query("SELECT * FROM periodo_tarjeta WHERE metodo_id = :metodoId AND fecha_limite = :limite") suspend fun periodo(metodoId: Long, limite: LocalDate): PeriodoTarjeta?

@@ -92,6 +92,13 @@
             </intent-filter>
         </service>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/archivos" />
+        </provider>
         <!-- Hilt arranca WorkManager con su fábrica; se quita el inicializador por defecto -->
         <provider
             android:name="androidx.startup.InitializationProvider"

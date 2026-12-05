@@ -87,6 +87,19 @@ fun ResumenScreen(vm: ResumenViewModel = hiltViewModel()) {
                 }
             }
         }
+        // 1.12: por persona (solo si hay personas)
+        val porPersona = a.porPersona(vm.hoy())
+        if (!anual && porPersona.isNotEmpty()) item(key = "personas") {
+            Tarjeta(M) {
+                Text(stringResource(R.string.por_persona), style = Texto.subtitulo, color = c.tinta)
+                val total = porPersona.sumOf { it.montoCentavos }.coerceAtLeast(1)
+                val pct = com.tuusuario.cuentasclaras.dominio.Calculos.porcentajes(porPersona.map { it.montoCentavos })
+                val mayor = porPersona.maxOf { it.montoCentavos }.toFloat()
+                porPersona.forEachIndexed { i, p ->
+                    BarraCategoria(p.persona?.nombre ?: stringResource(R.string.sin_asignar), p.montoCentavos, pct[i], p.montoCentavos / mayor)
+                }
+            }
+        }
         items(aumentos, key = { it.cambio.id }) { av ->
             TarjetaAviso(
                 stringResource(R.string.subio, av.suscripcion.nombre, Dinero.formatear(av.aumento.mensual, av.aumento.mensual % 100 != 0L)),

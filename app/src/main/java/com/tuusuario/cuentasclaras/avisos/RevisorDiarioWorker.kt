@@ -87,6 +87,10 @@ class RevisorDiarioWorker @AssistedInject constructor(
         }
         // 1.11: préstamos con recordatorio para hoy
         repo.prestamosLista().filter { !it.saldado && it.recordar == hoy }.forEach(notificador::prestamo)
+        // 1.12: garantías a 30 y 7 días, retos que terminaron ayer y fotos que ya nadie usa
+        ag.garantiasPorVencer(hoy).forEach { g -> notificador.garantia(g, java.time.temporal.ChronoUnit.DAYS.between(hoy, g.garantiaHasta).toInt()) }
+        ag.retos.filter { it.inicio.plusDays(it.dias.toLong()) == hoy }.forEach { notificador.retoTerminado(ag.avanceReto(it, hoy)) }
+        runCatching { repo.limpiarFotos(com.tuusuario.cuentasclaras.gastos.FotosTicket.carpeta(applicationContext)) }
         val aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in ajustes.aumentosAvisados }
         aumentos.forEach(notificador::aumento)
         if (aumentos.isNotEmpty()) prefs.aumentosAvisados(aumentos.map { it.cambio.id.toString() }.toSet())

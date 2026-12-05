@@ -184,6 +184,21 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(a.suscripcion.id, id)))
     }
 
+    /** 1.12: la garantía de una compra vence en 30 o 7 días. */
+    fun garantia(g: Gasto, dias: Int) {
+        val id = ID_GARANTIA + g.id.toInt()
+        val fecha = r.getString(R.string.fecha_larga, g.fecha.dayOfMonth, r.getStringArray(R.array.meses)[g.fecha.monthValue - 1])
+        publicar(id, base(CANAL_COBROS).setContentTitle(r.getString(R.string.notif_garantia_titulo, g.comercio ?: Dinero.formatear(g.montoCentavos), dias))
+            .setContentText(r.getString(R.string.notif_garantia_texto, fecha)).setContentIntent(abrir(null, id)))
+    }
+
+    /** 1.12: el día después de terminar un reto, su resultado. */
+    fun retoTerminado(a: com.tuusuario.cuentasclaras.datos.repositorio.Agenda.AvanceReto) {
+        val id = ID_RETO + a.reto.id.toInt()
+        publicar(id, base(CANAL_RESUMEN).setContentTitle(r.getString(R.string.notif_reto_titulo, a.reto.nombre))
+            .setContentText(r.getString(R.string.notif_reto_texto, a.cumplidos, a.reto.dias, Dinero.formatear(a.ahorrado, false))).setContentIntent(abrir(null, id)))
+    }
+
     /** RF-34: "¿Registrar $345 en OXXO?" con Registrar y Editar. Nada se registra sin confirmación. */
     suspend fun gastoDetectado(g: Gasto, agenda: kotlinx.coroutines.flow.Flow<com.tuusuario.cuentasclaras.datos.repositorio.Agenda>) {
         val id = AccionGastoReceiver.idNotificacion(g.id)
@@ -267,6 +282,8 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val ID_ACTUALIZACION = 8
         const val ID_CIERRE = 9
         const val ID_PRESTAMO = 1_800_000_000
+        const val ID_GARANTIA = 1_900_000_000
+        const val ID_RETO = 2_000_000_000
         const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"

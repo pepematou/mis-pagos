@@ -87,6 +87,8 @@ fun EditorCompraScreen(cerrar: () -> Unit, abrirTarjetas: () -> Unit, vm: Editor
             }
             CampoSelector(stringResource(R.string.fecha_compra), Formato.fechaConAnio(r, e.fechaCompra), { dialogo = "fecha" })
             CampoSelector(stringResource(R.string.categoria), e.categorias.firstOrNull { it.id == e.categoriaId }?.nombre ?: "—", { dialogo = "cat" })
+            // 1.12: solo si hay personas dadas de alta
+            if (e.personas.isNotEmpty()) CampoSelector(stringResource(R.string.de_quien), e.personas.firstOrNull { it.id == e.personaId }?.nombre ?: stringResource(R.string.nadie_en_especial), { dialogo = "persona" })
             if (e.plan.isNotEmpty()) VistaPrevia(e.plan, e.conIntereses, Dinero.leer(e.total) ?: 0, e.fechaCompra)
             e.error?.let { Text(stringResource(it), color = c.urgente, style = Texto.secundario) }
             Spacer(Modifier.height(Espacio.s))
@@ -96,6 +98,8 @@ fun EditorCompraScreen(cerrar: () -> Unit, abrirTarjetas: () -> Unit, vm: Editor
 
     when (dialogo) {
         "tarjeta" -> DialogoLista(stringResource(R.string.tarjeta), e.tarjetas.map { it.id to it.alias }, { id -> vm.cambiar { it.copy(tarjetaId = id) } }) { dialogo = null }
+        "persona" -> DialogoLista(stringResource(R.string.de_quien), listOf<Pair<Long?, String>>(null to stringResource(R.string.nadie_en_especial)) + e.personas.map { it.id to it.nombre },
+            { id -> vm.cambiar { it.copy(personaId = id) } }) { dialogo = null }
         "cat" -> DialogoLista(stringResource(R.string.categoria), e.categorias.map { it.id to it.nombre }, { id -> vm.cambiar { it.copy(categoriaId = id) } }) { dialogo = null }
         "fecha" -> DialogoFecha(e.fechaCompra, null, { f -> vm.cambiar { it.copy(fechaCompra = f) } }) { dialogo = null }
     }

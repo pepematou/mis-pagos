@@ -96,4 +96,18 @@ class MigracionTest {
         db.query("SELECT COUNT(*) FROM prestamo").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         db.query("SELECT COUNT(*) FROM meta").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
     }
+
+    @Test fun de8a9AgregaPersonasGarantiasYRetos() {
+        ayudante.createDatabase("prueba9", 8).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Otros', '#687089', 1)")
+            execSQL("INSERT INTO gasto (id, monto_centavos, comercio, fecha, tipo, medio, origen, estado, categoria_id, notas) VALUES (1, 5000, 'OXXO', 0, 'COMPRA', 'TARJETA', 'MANUAL', 'CONFIRMADO', 1, '')")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba9", 9, true, BaseDatos.MIGRACION_8_9)
+        db.query("SELECT comercio, persona_id, garantia_hasta, foto FROM gasto").use {
+            it.moveToFirst(); assertEquals("OXXO", it.getString(0)); assertTrue(it.isNull(1) && it.isNull(2) && it.isNull(3))
+        }
+        db.query("SELECT COUNT(*) FROM persona").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM reto").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
 }

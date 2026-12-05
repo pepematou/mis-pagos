@@ -49,6 +49,8 @@ data class EditorCompraUiState(
     val fechaCompra: LocalDate = LocalDate.now(),
     val tarjetas: List<MetodoPago> = emptyList(),
     val categorias: List<Categoria> = emptyList(),
+    val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
+    val personaId: Long? = null,
     val plan: List<PlanMeses.Pago> = emptyList(),
     val error: Int? = null,
     val guardando: Boolean = false,
@@ -68,7 +70,7 @@ class EditorCompraViewModel @Inject constructor(private val repo: Repositorio) :
     private fun actualizarListas(ag: Agenda) = cambiar { e ->
         val tarjetas = ag.metodos.filter { it.tipo == TipoMetodo.CREDITO }
         e.copy(
-            tarjetas = tarjetas, categorias = ag.categorias,
+            tarjetas = tarjetas, categorias = ag.categorias, personas = ag.personas,
             tarjetaId = e.tarjetaId?.takeIf { id -> tarjetas.any { it.id == id } } ?: tarjetas.firstOrNull()?.id,
             categoriaId = e.categoriaId ?: (ag.categorias.firstOrNull { it.nombre == "Otros" } ?: ag.categorias.firstOrNull())?.id,
         )
@@ -111,7 +113,7 @@ class EditorCompraViewModel @Inject constructor(private val repo: Repositorio) :
                     CompraMeses(
                         descripcion = e.descripcion.trim(), totalCentavos = Dinero.leer(e.total)!!, meses = mesesElegidos(e)!!,
                         conIntereses = e.conIntereses, pagoMensualCentavos = if (e.conIntereses) Dinero.leer(e.pagoMensual)!! else 0,
-                        fechaCompra = e.fechaCompra, estado = EstadoCompra.ACTIVA, metodoPagoId = e.tarjetaId!!, categoriaId = e.categoriaId!!,
+                        fechaCompra = e.fechaCompra, estado = EstadoCompra.ACTIVA, metodoPagoId = e.tarjetaId!!, categoriaId = e.categoriaId!!, personaId = e.personaId,
                     ),
                 )
             }.onSuccess { estado.update { it.copy(guardando = false, guardado = true) } }
