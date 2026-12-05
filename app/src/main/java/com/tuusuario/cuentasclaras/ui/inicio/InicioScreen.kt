@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -76,7 +78,7 @@ import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -171,12 +173,27 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = abrirIngresos).padding(horizontal = MargenPantalla, vertical = Espacio.s),
             )
         }
+        // 1.11: ¿me alcanza hasta el siguiente pago? (solo si algún ingreso tiene fecha)
+        e.alcance?.let { al ->
+            item(key = "alcance") {
+                val fecha = Formato.fechaLarga(r, al.proximoPago)
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = abrirIngresos).padding(horizontal = MargenPantalla)) {
+                    Text(
+                        if (al.queda > 0) stringResource(R.string.alcance, Dinero.formatear(al.porDia, conCentavos = false), fecha) else stringResource(R.string.alcance_no, fecha),
+                        style = Texto.cuerpo, color = if (al.queda > 0) c.tinta else c.urgente,
+                    )
+                    if (al.cobrosAntes > 0) Text(stringResource(R.string.alcance_desc, Dinero.formatear(al.cobrosAntes, conCentavos = false)), style = Texto.secundario, color = c.apagado)
+                }
+            }
+        }
         // 1.8.1: atajos a lo que antes solo se encontraba en Ajustes o dentro de otras pantallas
         item(key = "atajos") {
             val atajos = listOf(
                 Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
                 Triple(R.string.atajo_meses, Icons.Filled.ShoppingCart, abrirMeses),
                 Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
+                Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
+                Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
                 Triple(R.string.atajo_limites, Icons.Filled.Warning, abrirCategorias),
                 Triple(R.string.atajo_detectar, Icons.Filled.Notifications, abrirDeteccion),
             )

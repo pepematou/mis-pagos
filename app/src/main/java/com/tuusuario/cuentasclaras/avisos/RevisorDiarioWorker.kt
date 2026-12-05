@@ -85,6 +85,8 @@ class RevisorDiarioWorker @AssistedInject constructor(
         if (ajustes.cierreMes && hoy == hoy.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()) && prefs.marcarCierre(hoy.toEpochDay())) {
             notificador.cierreMes(java.time.YearMonth.from(hoy), ag.cierre(java.time.YearMonth.from(hoy)))
         }
+        // 1.11: préstamos con recordatorio para hoy
+        repo.prestamosLista().filter { !it.saldado && it.recordar == hoy }.forEach(notificador::prestamo)
         val aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in ajustes.aumentosAvisados }
         aumentos.forEach(notificador::aumento)
         if (aumentos.isNotEmpty()) prefs.aumentosAvisados(aumentos.map { it.cambio.id.toString() }.toSet())

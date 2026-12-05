@@ -13,8 +13,9 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
     entities = [
         Categoria::class, MetodoPago::class, Suscripcion::class, CompraMeses::class, Cobro::class, CambioPrecio::class,
         Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class, Ingreso::class,
+        Prestamo::class, Meta::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -109,13 +110,23 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        /** 1.11: préstamos, metas de ahorro, servicios de monto variable y próximo día de pago. */
+        val MIGRACION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `prestamo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `persona` TEXT NOT NULL, `monto_centavos` INTEGER NOT NULL, `direccion` TEXT NOT NULL, `fecha` INTEGER NOT NULL, `recordar` INTEGER, `saldado` INTEGER NOT NULL, `notas` TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `meta` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `objetivo_centavos` INTEGER NOT NULL, `ahorrado_centavos` INTEGER NOT NULL, `fecha_limite` INTEGER, `creada_en` INTEGER NOT NULL)")
+                db.execSQL("ALTER TABLE `suscripcion` ADD COLUMN `monto_variable` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `ingreso` ADD COLUMN `proximo_pago` INTEGER")
+            }
+        }
+
         /** Base cifrada con SQLCipher. La llave viene de [com.tuusuario.cuentasclaras.seguridad.LlaveBaseDatos]. */
         fun crear(context: Context, llave: ByteArray): BaseDatos {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
                 .openHelperFactory(SupportOpenHelperFactory(llave))
                 .addCallback(alCrear)
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
                 // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
                 .build()
         }

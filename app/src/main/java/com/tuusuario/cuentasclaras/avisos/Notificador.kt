@@ -168,6 +168,14 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setContentIntent(abrir(null, ID_CIERRE)))
     }
 
+    /** 1.11: recordatorio de un préstamo el día que el usuario eligió. */
+    fun prestamo(p: com.tuusuario.cuentasclaras.datos.local.Prestamo) {
+        val id = ID_PRESTAMO + p.id.toInt()
+        val titulo = r.getString(if (p.direccion == com.tuusuario.cuentasclaras.datos.local.DireccionPrestamo.ME_DEBEN) R.string.notif_prestamo_deben else R.string.notif_prestamo_debo, p.persona)
+        val fecha = r.getString(R.string.fecha_larga, p.fecha.dayOfMonth, r.getStringArray(R.array.meses)[p.fecha.monthValue - 1])
+        publicar(id, base(CANAL_COBROS).setContentTitle(titulo).setContentText(r.getString(R.string.notif_prestamo_texto, Dinero.formatear(p.montoCentavos), fecha)).setContentIntent(abrir(null, id)))
+    }
+
     /** 1.10: un servicio subió de precio (uno por cambio; abre su detalle). */
     fun aumento(a: com.tuusuario.cuentasclaras.datos.repositorio.Agenda.AvisoAumento) {
         val id = ID_AUMENTO + a.suscripcion.id.toInt()
@@ -258,6 +266,7 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val ID_SEMANA = 7
         const val ID_ACTUALIZACION = 8
         const val ID_CIERRE = 9
+        const val ID_PRESTAMO = 1_800_000_000
         const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"

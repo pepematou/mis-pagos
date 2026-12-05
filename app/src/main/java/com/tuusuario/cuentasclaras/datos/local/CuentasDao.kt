@@ -136,6 +136,22 @@ interface CuentasDao {
     @Insert suspend fun insertarIngresos(i: List<Ingreso>)
     @Query("DELETE FROM ingreso") suspend fun vaciarIngresos()
 
+    // 1.11
+    @Query("SELECT * FROM cobro WHERE suscripcion_id = :sid AND estado = 'PAGADO' ORDER BY fecha DESC LIMIT :n") suspend fun ultimosPagados(sid: Long, n: Int): List<Cobro>
+    @Query("SELECT * FROM prestamo ORDER BY saldado, fecha DESC") fun prestamos(): Flow<List<Prestamo>>
+    @Query("SELECT * FROM prestamo") suspend fun prestamosLista(): List<Prestamo>
+    @Upsert suspend fun guardarPrestamo(p: Prestamo): Long
+    @Delete suspend fun borrarPrestamo(p: Prestamo)
+    @Insert suspend fun insertarPrestamos(p: List<Prestamo>)
+    @Query("DELETE FROM prestamo") suspend fun vaciarPrestamos()
+
+    @Query("SELECT * FROM meta ORDER BY creada_en") fun metas(): Flow<List<Meta>>
+    @Query("SELECT * FROM meta") suspend fun metasLista(): List<Meta>
+    @Upsert suspend fun guardarMeta(m: Meta): Long
+    @Delete suspend fun borrarMeta(m: Meta)
+    @Insert suspend fun insertarMetas(m: List<Meta>)
+    @Query("DELETE FROM meta") suspend fun vaciarMetas()
+
     @Query("SELECT * FROM periodo_tarjeta") fun periodos(): Flow<List<PeriodoTarjeta>>
     @Query("SELECT * FROM periodo_tarjeta") suspend fun periodosLista(): List<PeriodoTarjeta>
     @Query("SELECT * FROM periodo_tarjeta WHERE metodo_id = :metodoId AND fecha_limite = :limite") suspend fun periodo(metodoId: Long, limite: LocalDate): PeriodoTarjeta?

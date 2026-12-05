@@ -317,6 +317,60 @@ data class Agenda(
         val largos = suscripciones.filter { it.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.ANUAL || it.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMESTRAL }.map { it.id }.toSet()
         return cobrosEntre(hoy, hoy.plusMonths(meses)).filter { it.suscripcionId in largos && it.estado != EstadoCobro.PAGADO }
     }
+
+    // ---------------- 1.11 ----------------
+
+    data class Alcance(val proximoPago: LocalDate, val dias: Long, val cobrosAntes: Long, val queda: Long) {
+        /** Lo que queda del mes repartido entre los días que faltan para el siguiente ingreso; 0 si ya no queda. */
+        val porDia get() = maxOf(0, queda) / maxOf(1, dias)
+    }
+
+    /**
+     * "¿Me alcanza a la quincena?": de lo que llegó en el último pago, cuánto queda para llegar al siguiente.
+     * Solo con ingresos que tienen fecha de pago.
+     */
+    fun alcance(hoy: LocalDate): Alcance? {
+        val conFecha = ingresos.filter { it.proximoPago != null }.map { it to siguientePago(it.proximoPago!!, it.frecuencia, hoy) }
+        if (conFecha.isEmpty()) return null
+        val (primero, siguiente) = conFecha.minBy { it.second }
+        val anterior = anteriorPago(siguiente, primero.frecuencia)
+        val recibido = conFecha.filter { (i, sig) -> !anteriorPago(sig, i.frecuencia).isBefore(anterior) }.sumOf { it.first.montoCentavos }
+        val cobros = cobrosEntre(anterior, siguiente.minusDays(1))
+        val gastado = gastos.filter { esGastoDelDia(it) && it.fecha.toLocalDate() in anterior..hoy }.sumOf { it.montoCentavos }
+        val pendientes = cobros.filter { it.estado != EstadoCobro.PAGADO && !it.fecha.isBefore(hoy) }.sumOf { it.montoCentavos }
+        return Alcance(siguiente, java.time.temporal.ChronoUnit.DAYS.between(hoy, siguiente), pendientes, recibido - cobros.sumOf { it.montoCentavos } - gastado)
+    }
+
+    companion object {
+        /** La fecha guardada se queda vieja: se avanza por la frecuencia del ingreso hasta hoy o después. */
+        fun siguientePago(f: LocalDate, frecuencia: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia, hoy: LocalDate): LocalDate {
+            var d = f
+            var vueltas = 0
+            // Estrictamente después de hoy: el día de pago el dinero ya llegó
+            while (!d.isAfter(hoy) && vueltas++ < 2_000) d = when (frecuencia) {
+                com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMANAL -> d.plusWeeks(1)
+                // Quincena mexicana: del 15 al último del mes y del último al 15 del siguiente
+                com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.QUINCENAL -> if (d.dayOfMonth < 15) d.withDayOfMonth(15) else if (d.dayOfMonth < d.lengthOfMonth()) d.with(TemporalAdjusters.lastDayOfMonth()) else d.plusMonths(1).withDayOfMonth(15)
+                else -> d.plusMonths(1)
+            }
+            return d
+        }
+
+        fun anteriorPago(d: LocalDate, frecuencia: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia): LocalDate = when (frecuencia) {
+            com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMANAL -> d.minusWeeks(1)
+            com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.QUINCENAL -> if (d.dayOfMonth <= 15) d.minusMonths(1).with(TemporalAdjusters.lastDayOfMonth()) else d.withDayOfMonth(15)
+            else -> d.minusMonths(1)
+        }
+
+        /** Cuánto apartar por quincena para llegar a la meta en su fecha; null sin fecha o ya cumplida. */
+        fun cuotaQuincenal(m: com.tuusuario.cuentasclaras.datos.local.Meta, hoy: LocalDate): Long? {
+            val falta = m.objetivoCentavos - m.ahorradoCentavos
+            val limite = m.fechaLimite ?: return null
+            if (falta <= 0) return null
+            val quincenas = maxOf(1L, (java.time.temporal.ChronoUnit.DAYS.between(hoy, limite) + 14) / 15)
+            return (falta + quincenas - 1) / quincenas
+        }
+    }
 }
 
 /** 1.10: tipos de servicio para detectar suscripciones repetidas, por nombre conocido. */

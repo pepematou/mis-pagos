@@ -82,4 +82,18 @@ class MigracionTest {
         db.query("SELECT nombre, limite_centavos FROM categoria").use { it.moveToFirst(); assertEquals("Otros", it.getString(0)); assertTrue(it.isNull(1)) }
         db.query("SELECT COUNT(*) FROM ingreso").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
     }
+
+    @Test fun de7a8AgregaPrestamosMetasYMontoVariable() {
+        ayudante.createDatabase("prueba8", 7).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Otros', '#687089', 1)")
+            execSQL("INSERT INTO suscripcion (id, nombre, monto_centavos, frecuencia, fecha_inicio, proximo_cobro, dia_ancla, dias_aviso, estado, categoria_id, notas, creada_en) VALUES (1, 'Luz', 50000, 'MENSUAL', 0, 0, 1, 3, 'ACTIVA', 1, '', 0)")
+            execSQL("INSERT INTO ingreso (id, nombre, monto_centavos, frecuencia) VALUES (1, 'Sueldo', 1000000, 'QUINCENAL')")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba8", 8, true, BaseDatos.MIGRACION_7_8)
+        db.query("SELECT nombre, monto_variable FROM suscripcion").use { it.moveToFirst(); assertEquals("Luz", it.getString(0)); assertEquals(0, it.getInt(1)) }
+        db.query("SELECT nombre, proximo_pago FROM ingreso").use { it.moveToFirst(); assertEquals("Sueldo", it.getString(0)); assertTrue(it.isNull(1)) }
+        db.query("SELECT COUNT(*) FROM prestamo").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM meta").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
 }

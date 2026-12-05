@@ -67,7 +67,15 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
             CampoTexto(stringResource(R.string.nombre), e.nombre, { t -> vm.cambiar { it.copy(nombre = t.take(40)) } }, error = e.errNombre?.let { stringResource(it) })
-            CampoMonto(stringResource(R.string.monto), e.monto, { t -> vm.cambiar { it.copy(monto = t) } }, e.errMonto?.let { stringResource(it) })
+            CampoMonto(stringResource(if (e.montoVariable) R.string.monto_aproximado else R.string.monto), e.monto, { t -> vm.cambiar { it.copy(monto = t) } }, e.errMonto?.let { stringResource(it) })
+            // 1.11: luz, agua, gas: el monto cambia cada recibo
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.monto_variable), style = Texto.cuerpo, color = c.tinta)
+                    Text(stringResource(R.string.monto_variable_desc), style = Texto.secundario, color = c.apagado)
+                }
+                Switch(e.montoVariable, { v -> vm.cambiar { it.copy(montoVariable = v) } }, colors = coloresSwitch())
+            }
             GrupoChips(
                 stringResource(R.string.cada_cuanto), Frecuencia.entries.map { it to Formato.frecuencia(r, it) }, e.frecuencia,
                 { f -> vm.cambiar { it.copy(frecuencia = f) } },

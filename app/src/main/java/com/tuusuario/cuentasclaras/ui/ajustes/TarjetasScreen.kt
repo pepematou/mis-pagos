@@ -338,6 +338,8 @@ fun IngresosScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
         var nombre by remember(ing) { mutableStateOf(ing.nombre) }
         var monto by remember(ing) { mutableStateOf(if (ing.montoCentavos > 0) Dinero.paraCampo(ing.montoCentavos) else "") }
         var frecuencia by remember(ing) { mutableStateOf(ing.frecuencia) }
+        var proximo by remember(ing) { mutableStateOf(ing.proximoPago) }
+        var fechaAbierta by remember { mutableStateOf(false) }
         val centavos = Dinero.leer(monto)
         val errNombre = when { nombre.isBlank() -> R.string.error_nombre; ValidadorTarjeta.errorTextoLibre(nombre) != null -> R.string.error_dato_tarjeta; else -> null }
         AlertDialog(
@@ -348,14 +350,18 @@ fun IngresosScreen(volver: () -> Unit, vm: DatosViewModel = hiltViewModel()) {
                     CampoTexto(stringResource(R.string.nombre_ingreso), nombre, { nombre = it.take(Repositorio.MAX_NOMBRE) }, error = errNombre?.takeIf { nombre.isNotEmpty() }?.let { stringResource(it) })
                     CampoMonto(stringResource(R.string.cuanto_ganas), monto, { monto = it }, null)
                     GrupoChips(stringResource(R.string.cada_cuando), frecuencias, frecuencia, { frecuencia = it })
+                    // 1.11: para "¿me alcanza a la quincena?" en Inicio
+                    com.tuusuario.cuentasclaras.ui.componentes.CampoSelector(stringResource(R.string.proximo_pago), proximo?.let { Formato.fechaConAnio(r, it) } ?: stringResource(R.string.sin_fecha), { fechaAbierta = true })
+                    if (proximo != null) TextButton({ proximo = null }) { Text(stringResource(R.string.quitar)) }
                     if (ing.id != 0L) TextButton({ alcance.launch { vm.repo.borrarIngreso(ing) }; editando = null }) { Text(stringResource(R.string.eliminar), color = LocalColores.current.urgente) }
                 }
             },
             confirmButton = {
-                TextButton({ alcance.launch { runCatching { vm.repo.guardarIngreso(ing.copy(nombre = nombre.trim(), montoCentavos = centavos ?: 0, frecuencia = frecuencia)) } }; editando = null },
+                TextButton({ alcance.launch { runCatching { vm.repo.guardarIngreso(ing.copy(nombre = nombre.trim(), montoCentavos = centavos ?: 0, frecuencia = frecuencia, proximoPago = proximo)) } }; editando = null },
                     enabled = errNombre == null && centavos != null && centavos > 0) { Text(stringResource(R.string.guardar)) }
             },
             dismissButton = { TextButton({ editando = null }) { Text(stringResource(R.string.cancelar)) } },
         )
+        if (fechaAbierta) com.tuusuario.cuentasclaras.ui.componentes.DialogoFecha(proximo ?: LocalDate.now(), null, { proximo = it; fechaAbierta = false }, { fechaAbierta = false })
     }
 }

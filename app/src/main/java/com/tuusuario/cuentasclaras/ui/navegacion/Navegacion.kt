@@ -126,6 +126,8 @@ object Rutas {
     const val TICKET = "ticket"
     const val DETECCION = "deteccion"
     const val BUSCAR = "buscar"
+    const val PRESTAMOS = "prestamos"
+    const val METAS = "metas"
     const val EDITOR_ANUAL = "editor?anual=true"
     fun gasto(id: Long = 0, retiro: Boolean = false, monto: String = "", comercio: String = "", fecha: String = "", ticket: Boolean = false) =
         "gasto?id=$id&retiro=$retiro&monto=${android.net.Uri.encode(monto)}&comercio=${android.net.Uri.encode(comercio)}&fecha=$fecha&ticket=$ticket"
@@ -201,7 +203,7 @@ fun AppNavegacion(
                     abrirDetalle = { nav.navigate(Rutas.detalle(it)) }, abrirAjustes = { nav.navigate(Rutas.AJUSTES) },
                     agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                     abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
-                    buscar = { nav.navigate(Rutas.BUSCAR) },
+                    buscar = { nav.navigate(Rutas.BUSCAR) }, abrirMetas = { nav.navigate(Rutas.METAS) }, abrirPrestamos = { nav.navigate(Rutas.PRESTAMOS) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }
@@ -234,6 +236,8 @@ fun AppNavegacion(
                 )
             }
             composable(Rutas.DETECCION) { DeteccionScreen(volver = nav::popBackStack) }
+            composable(Rutas.PRESTAMOS) { com.tuusuario.cuentasclaras.ui.extras.PrestamosScreen(volver = nav::popBackStack) }
+            composable(Rutas.METAS) { com.tuusuario.cuentasclaras.ui.extras.MetasScreen(volver = nav::popBackStack) }
             composable(Rutas.BUSCAR) {
                 com.tuusuario.cuentasclaras.ui.buscar.BuscarScreen(volver = nav::popBackStack, abrir = { res ->
                     when (res.tipo) {

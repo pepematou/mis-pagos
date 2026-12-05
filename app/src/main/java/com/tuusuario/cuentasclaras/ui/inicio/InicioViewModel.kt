@@ -37,6 +37,7 @@ data class InicioUiState(
     val consejo: Consejo? = null,
     /** 1.10: subidas de precio de los últimos 30 días que no se han descartado. */
     val aumentos: List<com.tuusuario.cuentasclaras.datos.repositorio.Agenda.AvisoAumento> = emptyList(),
+    val alcance: Agenda.Alcance? = null,
 )
 
 @HiltViewModel
@@ -75,6 +76,7 @@ class InicioViewModel @Inject constructor(
             apkDisponible = aj.apkDisponible,
             consejo = Consejo.siguiente(aj.consejosVistos, hayCobros = ag.proximos(hoy).isNotEmpty(), hayIngresos = ag.ingresos.isNotEmpty(),
                 hayLimites = ag.categorias.any { it.limiteCentavos != null }),
+            alcance = ag.alcance(hoy),
             aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in aj.aumentosDescartados },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())

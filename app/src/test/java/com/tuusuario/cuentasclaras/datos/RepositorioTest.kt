@@ -54,6 +54,16 @@ class RepositorioTest {
             diaAncla = 0, diasAviso = 3, estado = EstadoSuscripcion.ACTIVA, finPrueba = finPrueba, categoriaId = categoria(), creadaEn = 0),
     )
 
+    @Test fun montoVariableNoEsAumentoYPromedia() = runTest {
+        val id = netflix()
+        repo.guardarSuscripcion(db.dao().suscripcionAhora(id)!!.copy(montoVariable = true))
+        repo.registrarPago(db.dao().cobrosDeSuscripcionLista(id).first { it.estado == EstadoCobro.PROGRAMADO }.id, montoReal = 40_000)
+        repo.registrarPago(db.dao().cobrosDeSuscripcionLista(id).first { it.estado == EstadoCobro.PROGRAMADO }.id, montoReal = 60_000)
+        assertTrue(db.dao().cambiosLista().isEmpty())
+        assertEquals(50_000L, db.dao().suscripcionAhora(id)!!.montoCentavos)
+        assertEquals(50_000L, db.dao().cobrosDeSuscripcionLista(id).single { it.estado == EstadoCobro.PROGRAMADO }.montoCentavos)
+    }
+
     @Test fun categoriasPredeterminadas() = runTest { assertEquals(6, db.dao().categoriasLista().size) }
 
     @Test fun registrarCreaCobroProgramado() = runTest {
@@ -181,7 +191,11 @@ class RepositorioTest {
     @Test fun respaldoIdaYVuelta() = runTest {
         netflix(); val t = tarjeta()
         repo.pagarTarjeta(t, LocalDate.of(2026, 10, 25)) // 1.4: el pago de tarjeta también viaja en el respaldo
+        // 1.11: préstamos y metas también viajan
+        repo.guardarPrestamo(com.tuusuario.cuentasclaras.datos.local.Prestamo(persona = "Juan", montoCentavos = 150_000, direccion = com.tuusuario.cuentasclaras.datos.local.DireccionPrestamo.ME_DEBEN, fecha = hoy, recordar = hoy.plusDays(7)))
+        repo.guardarMeta(com.tuusuario.cuentasclaras.datos.local.Meta(nombre = "Viaje", objetivoCentavos = 1_000_000, ahorradoCentavos = 100_000, fechaLimite = hoy.plusMonths(6), creadaEn = hoy))
         val antes = repo.exportar()
+        assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size)
         val bytes = antes.aJson()
         repo.borrarTodo()
         assertTrue(db.dao().suscripcionesLista().isEmpty())

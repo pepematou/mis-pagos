@@ -76,6 +76,8 @@ data class Suscripcion(
     val notas: String = "",
     @ColumnInfo(name = "creada_en") val creadaEn: Long,
     @ColumnInfo(name = "cancelada_en") @Serializable(FechaSerializer::class) val canceladaEn: LocalDate? = null,
+    // 1.11: luz, agua, gas: el monto cambia cada vez; pagar otro monto no se toma como aumento
+    @ColumnInfo(name = "monto_variable", defaultValue = "0") val montoVariable: Boolean = false,
 )
 
 @Serializable
@@ -236,4 +238,34 @@ data class Ingreso(
     val nombre: String,
     @ColumnInfo(name = "monto_centavos") val montoCentavos: Long,
     val frecuencia: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia,
+    // 1.11: el siguiente día de pago, para "¿me alcanza a la quincena?" (opcional)
+    @ColumnInfo(name = "proximo_pago") @Serializable(FechaSerializer::class) val proximoPago: LocalDate? = null,
+)
+
+enum class DireccionPrestamo { ME_DEBEN, DEBO }
+
+/** 1.11: dinero prestado a alguien o que alguien prestó. No entra en "te queda": es una lista aparte. */
+@Serializable
+@Entity(tableName = "prestamo")
+data class Prestamo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val persona: String,
+    @ColumnInfo(name = "monto_centavos") val montoCentavos: Long,
+    val direccion: DireccionPrestamo,
+    @Serializable(FechaSerializer::class) val fecha: LocalDate,
+    @Serializable(FechaSerializer::class) val recordar: LocalDate? = null,
+    val saldado: Boolean = false,
+    val notas: String = "",
+)
+
+/** 1.11: meta de ahorro; lo apartado lo anota el usuario. */
+@Serializable
+@Entity(tableName = "meta")
+data class Meta(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    @ColumnInfo(name = "objetivo_centavos") val objetivoCentavos: Long,
+    @ColumnInfo(name = "ahorrado_centavos") val ahorradoCentavos: Long = 0,
+    @ColumnInfo(name = "fecha_limite") @Serializable(FechaSerializer::class) val fechaLimite: LocalDate? = null,
+    @ColumnInfo(name = "creada_en") @Serializable(FechaSerializer::class) val creadaEn: LocalDate,
 )

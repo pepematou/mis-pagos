@@ -43,6 +43,9 @@ data class Respaldo(
     val ignorados: List<AvisoIgnorado> = emptyList(),
     // 1.8
     val ingresos: List<com.tuusuario.cuentasclaras.datos.local.Ingreso> = emptyList(),
+    // 1.11
+    val prestamos: List<com.tuusuario.cuentasclaras.datos.local.Prestamo> = emptyList(),
+    val metas: List<com.tuusuario.cuentasclaras.datos.local.Meta> = emptyList(),
 ) {
     fun aJson(): ByteArray = json.encodeToString(serializer(), this).toByteArray()
 
@@ -115,12 +118,17 @@ data class Respaldo(
         ignorados.forEach { ok(PAQUETE.matches(it.paqueteApp) && it.plantilla.length in 1..500, "aviso ignorado") }
         ok(ingresos.size <= MAX_ELEMENTOS && ingresos.map { it.id }.toSet().size == ingresos.size, "ingresos")
         ingresos.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.montoCentavos) && it.frecuencia in Repositorio.FRECUENCIAS_INGRESO, "ingreso") }
+        ok(prestamos.size <= MAX_ELEMENTOS && prestamos.map { it.id }.toSet().size == prestamos.size, "préstamos")
+        prestamos.forEach { ok(it.persona.isNotBlank() && texto(it.persona, Repositorio.MAX_NOMBRE) && texto(it.notas, Repositorio.MAX_NOTAS) && monto(it.montoCentavos) && fecha(it.fecha) && fecha(it.recordar), "préstamo") }
+        ok(metas.size <= MAX_ELEMENTOS && metas.map { it.id }.toSet().size == metas.size, "metas")
+        metas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.objetivoCentavos) && it.ahorradoCentavos in 0..Dinero.MAXIMO && fecha(it.fechaLimite) && fecha(it.creadaEn), "meta") }
+        ingresos.forEach { ok(fecha(it.proximoPago), "ingreso") }
         ajustes.forEach { ok(Math.abs(it.montoCentavos) <= Dinero.MAXIMO && fecha(it.fecha.toLocalDate()) && texto(it.motivo, Repositorio.MAX_NOMBRE), "ajuste") }
     }
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 6
+        const val VERSION = 7
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

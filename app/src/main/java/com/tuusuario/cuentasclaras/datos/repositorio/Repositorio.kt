@@ -82,7 +82,8 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             id
         } else {
             val anterior = requireNotNull(dao.suscripcionAhora(s.id)) { "no existe" }
-            if (anterior.montoCentavos != s.montoCentavos) {
+            // 1.11: en un servicio de monto variable cambiar el monto estimado no es un aumento
+            if (anterior.montoCentavos != s.montoCentavos && !s.montoVariable) {
                 dao.insertarCambio(CambioPrecio(suscripcionId = s.id, montoAnterior = anterior.montoCentavos, montoNuevo = s.montoCentavos, fecha = hoy()))
             }
             val ancla = if (anterior.proximoCobro != s.proximoCobro || anterior.frecuencia != s.frecuencia) s.proximoCobro.dayOfMonth else anterior.diaAncla
@@ -152,7 +153,12 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         c.suscripcionId?.let { sid ->
             val s = dao.suscripcionAhora(sid) ?: return@let
             var actual = s
-            if (montoReal != null && montoReal != s.montoCentavos) {
+            if (s.montoVariable && montoReal != null) {
+                // 1.11: monto variable (luz, agua): no es aumento; lo que sigue se estima con el promedio de los últimos 3 pagos
+                val promedio = dao.ultimosPagados(sid, 3).map { it.montoCentavos }.average().toLong().coerceIn(1, Dinero.MAXIMO)
+                actual = actual.copy(montoCentavos = promedio)
+                dao.cambiarMontoPendientes(sid, promedio)
+            } else if (montoReal != null && montoReal != s.montoCentavos) {
                 // Si el cobro real fue distinto, cambió el precio (extiende a RF-12)
                 dao.insertarCambio(CambioPrecio(suscripcionId = sid, montoAnterior = s.montoCentavos, montoNuevo = montoReal, fecha = hoy()))
                 actual = actual.copy(montoCentavos = montoReal)
@@ -319,6 +325,27 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
 
     suspend fun borrarIngreso(i: Ingreso) = dao.borrarIngreso(i)
 
+    // ---------- Préstamos y metas (1.11) ----------
+
+    val prestamos = dao.prestamos()
+    suspend fun prestamosLista() = dao.prestamosLista()
+    val metas = dao.metas()
+
+    suspend fun guardarPrestamo(p: com.tuusuario.cuentasclaras.datos.local.Prestamo): Long {
+        require(p.persona.isNotBlank() && p.persona.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(p.persona) == null) { "nombre" }
+        require(p.notas.length <= MAX_NOTAS && ValidadorTarjeta.errorTextoLibre(p.notas) == null) { "notas" }
+        require(p.montoCentavos in 1..Dinero.MAXIMO) { "monto" }
+        return dao.guardarPrestamo(p)
+    }
+    suspend fun borrarPrestamo(p: com.tuusuario.cuentasclaras.datos.local.Prestamo) = dao.borrarPrestamo(p)
+
+    suspend fun guardarMeta(m: com.tuusuario.cuentasclaras.datos.local.Meta): Long {
+        require(m.nombre.isNotBlank() && m.nombre.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(m.nombre) == null) { "nombre" }
+        require(m.objetivoCentavos in 1..Dinero.MAXIMO && m.ahorradoCentavos in 0..Dinero.MAXIMO) { "monto" }
+        return dao.guardarMeta(m)
+    }
+    suspend fun borrarMeta(m: com.tuusuario.cuentasclaras.datos.local.Meta) = dao.borrarMeta(m)
+
     // ---------- Respaldo ----------
 
     suspend fun exportar(): Respaldo = db.withTransaction {
@@ -327,6 +354,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             categorias = dao.categoriasLista(), metodos = dao.metodosLista(), suscripciones = dao.suscripcionesLista(),
             compras = dao.comprasLista(), cobros = dao.cobrosLista(), cambios = dao.cambiosLista(),
             gastos = dao.gastosLista(), reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
+            prestamos = dao.prestamosLista(), metas = dao.metasLista(),
         )
     }
 
@@ -343,10 +371,11 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         r.periodos.forEach { dao.guardarPeriodo(it) }
         r.ignorados.forEach { dao.ignorar(it) }
         dao.insertarIngresos(r.ingresos)
+        dao.insertarPrestamos(r.prestamos); dao.insertarMetas(r.metas)
     }
 
     private suspend fun vaciar() {
-        dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
+        dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
         dao.vaciarCobros(); dao.vaciarCambios(); dao.vaciarSuscripciones(); dao.vaciarCompras(); dao.vaciarMetodos(); dao.vaciarCategorias()
     }
 

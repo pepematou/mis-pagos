@@ -29,6 +29,7 @@ data class EditorUiState(
     val proximo: LocalDate = LocalDate.now(),
     val diasAviso: Int = 3,
     val anual: Boolean = false,
+    val montoVariable: Boolean = false,
     val categoriaId: Long? = null,
     val metodoId: Long? = null,
     val prueba: Boolean = false,
@@ -75,7 +76,7 @@ class EditorViewModel @Inject constructor(
                     it.copy(
                         id = s.id, nombre = s.nombre, monto = Dinero.paraCampo(s.montoCentavos), frecuencia = s.frecuencia, proximo = s.proximoCobro,
                         diasAviso = s.diasAviso, categoriaId = s.categoriaId, metodoId = s.metodoPagoId, notas = s.notas,
-                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba,
+                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba, montoVariable = s.montoVariable,
                     )
                 }
             }
@@ -114,7 +115,7 @@ class EditorViewModel @Inject constructor(
                 fechaInicio = base?.fechaInicio ?: e.hoy, proximoCobro = fecha!!, diaAncla = base?.diaAncla ?: fecha.dayOfMonth,
                 diasAviso = e.diasAviso, estado = base?.estado ?: EstadoSuscripcion.ACTIVA,
                 finPrueba = if (e.prueba) e.finPrueba else null, categoriaId = e.categoriaId!!, metodoPagoId = e.metodoId,
-                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0,
+                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0, montoVariable = e.montoVariable,
             )
             runCatching { repo.guardarSuscripcion(s) }
                 .onSuccess {

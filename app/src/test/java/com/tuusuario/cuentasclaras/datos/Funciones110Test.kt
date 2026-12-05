@@ -94,6 +94,35 @@ class Funciones110Test {
         assertTrue(Busqueda.filtrar(ag, "  ").isEmpty())
     }
 
+    // ---- 1.11 ----
+    @Test fun siguientePagoQuincenalYMensual() {
+        assertEquals(LocalDate.of(2026, 12, 15), Agenda.siguientePago(LocalDate.of(2026, 10, 15), Frecuencia.QUINCENAL, LocalDate.of(2026, 12, 2)))
+        assertEquals(LocalDate.of(2026, 12, 15), Agenda.siguientePago(LocalDate.of(2026, 10, 31), Frecuencia.QUINCENAL, hoy)) // hoy es día de pago: ya llegó
+        assertEquals(LocalDate.of(2026, 11, 30), Agenda.anteriorPago(LocalDate.of(2026, 12, 15), Frecuencia.QUINCENAL))
+        assertEquals(LocalDate.of(2026, 12, 15), Agenda.anteriorPago(LocalDate.of(2026, 12, 31), Frecuencia.QUINCENAL))
+        assertEquals(LocalDate.of(2026, 12, 1), Agenda.siguientePago(LocalDate.of(2026, 9, 1), Frecuencia.MENSUAL, LocalDate.of(2026, 11, 2)))
+    }
+
+    @Test fun cuotaQuincenalDeMeta() {
+        val m = com.tuusuario.cuentasclaras.datos.local.Meta(nombre = "Viaje", objetivoCentavos = 1_000_000, ahorradoCentavos = 100_000, fechaLimite = hoy.plusDays(90), creadaEn = hoy)
+        assertEquals(150_000L, Agenda.cuotaQuincenal(m, hoy)) // 900,000 en 6 quincenas
+        assertNull(Agenda.cuotaQuincenal(m.copy(fechaLimite = null), hoy))
+        assertNull(Agenda.cuotaQuincenal(m.copy(ahorradoCentavos = 1_000_000), hoy))
+    }
+
+    @Test fun alcanceSoloConFechaDePago() {
+        val ing = com.tuusuario.cuentasclaras.datos.local.Ingreso(1, "Sueldo", 1_000_000, Frecuencia.QUINCENAL)
+        assertNull(Agenda(ingresos = listOf(ing)).alcance(hoy))
+        val al = Agenda(ingresos = listOf(ing.copy(proximoPago = LocalDate.of(2026, 12, 15)))).alcance(LocalDate.of(2026, 12, 5))!!
+        assertEquals(LocalDate.of(2026, 12, 15), al.proximoPago)
+        assertEquals(10L, al.dias)
+        assertEquals(1_000_000L, al.queda) // lo del pago del 30 de noviembre, no el mes completo
+        assertEquals(100_000L, al.porDia)
+        // Un gasto desde el último pago se descuenta
+        val conGasto = Agenda(ingresos = listOf(ing.copy(proximoPago = LocalDate.of(2026, 12, 15))), gastos = listOf(gasto(1, 200_000, LocalDate.of(2026, 12, 1)), gasto(2, 50_000, LocalDate.of(2026, 11, 20))))
+        assertEquals(800_000L, conGasto.alcance(LocalDate.of(2026, 12, 5))!!.queda)
+    }
+
     @Test fun csvEscapaYProtegeFormulas() {
         assertEquals("\"Tacos, \"\"El Güero\"\"\"", ExportarCsv.campo("Tacos, \"El Güero\""))
         assertEquals("'=HYPERLINK(1)", ExportarCsv.campo("=HYPERLINK(1)"))
