@@ -262,6 +262,42 @@ data class Agenda(
         return porCat
     }
 
+    /** 1.15: lo gastado por categoría en los últimos [meses] meses (el último es el actual). */
+    data class Tendencias(val meses: List<java.time.YearMonth>, val porMes: List<Map<Long?, Long>>) {
+        fun de(cat: Long?) = porMes.map { it[cat] ?: 0L }
+    }
+
+    fun tendencias(hoy: LocalDate, meses: Int = 6): Tendencias {
+        val lista = (meses - 1 downTo 0).map { java.time.YearMonth.from(hoy).minusMonths(it.toLong()) }
+        return Tendencias(lista, lista.map { gastadoPorCategoria(it.atDay(1)) })
+    }
+
+    data class Subida(val categoria: Categoria, val actual: Long, val promedio: Long)
+
+    /** Categorías que este mes van arriba de 1.5 veces su promedio de los 3 meses anteriores (y al menos $500 más). */
+    fun subidas(hoy: LocalDate): List<Subida> {
+        val t = tendencias(hoy, 4)
+        return categorias.mapNotNull { c ->
+            val v = t.de(c.id)
+            val promedio = v.dropLast(1).sum() / 3
+            val actual = v.last()
+            if (promedio > 0 && actual * 2 > promedio * 3 && actual - promedio >= 50_000) Subida(c, actual, promedio) else null
+        }.sortedByDescending { it.actual - it.promedio }
+    }
+
+    /** 1.15: gastos del mes por etiqueta (#viaje en las notas). Un gasto con dos etiquetas cuenta en las dos. */
+    fun porEtiqueta(hoy: LocalDate): List<Pair<String, Long>> {
+        val inicio = hoy.withDayOfMonth(1)
+        val porEt = mutableMapOf<String, Long>()
+        gastos.filter { esGastoDelDia(it) && !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(hoy.with(TemporalAdjusters.lastDayOfMonth())) }
+            .forEach { g -> com.tuusuario.cuentasclaras.dominio.Etiquetas.de(g.notas).forEach { porEt.merge(it, g.montoCentavos, Long::plus) } }
+        return porEt.toList().sortedByDescending { it.second }
+    }
+
+    /** Etiquetas ya usadas, las más frecuentes primero (para sugerirlas en el editor). */
+    fun etiquetasUsadas(): List<String> =
+        gastos.flatMap { com.tuusuario.cuentasclaras.dominio.Etiquetas.de(it.notas) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+
     data class Presupuesto(val ingreso: Long, val necesidades: Long, val gustos: Long, val otros: Long) {
         /** Lo que no se gastó cuenta como ahorro; nunca negativo. */
         val ahorro get() = maxOf(0, ingreso - necesidades - gustos - otros)

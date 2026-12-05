@@ -1,5 +1,8 @@
 package com.tuusuario.cuentasclaras.ui.inicio
 
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Lock
+import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import com.tuusuario.cuentasclaras.datos.repositorio.CobroVista
 import com.tuusuario.cuentasclaras.datos.repositorio.PagoTarjetaVista
 import com.tuusuario.cuentasclaras.dominio.fechas.VentanaTarjeta
@@ -106,9 +109,14 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
     val sun = LocalColores.current.sunbringer
     // 1.9.0 Sunbringer: ticker de noticias con lo que viene
     val noticias = if (sun) e.proximos.take(6).map { "✦ " + it.nombre.uppercase() + " · " + Formato.relativo(r, it.fecha, e.hoy) + " · " + com.tuusuario.cuentasclaras.dominio.Dinero.formatear(it.montoCentavos) } else emptyList()
+    val aj = com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         item {
             TituloPantalla(null, Formato.mesTitulo(r, e.hoy)) {
+                // 1.15: con modo privado, el ojo muestra los montos hasta salir de la app
+                if (com.tuusuario.cuentasclaras.dominio.Dinero.privado) IconButton(onClick = { com.tuusuario.cuentasclaras.dominio.Dinero.revelado = !com.tuusuario.cuentasclaras.dominio.Dinero.revelado }) {
+                    Icon(if (com.tuusuario.cuentasclaras.dominio.Dinero.revelado) Icons.Filled.Lock else Icons.Filled.Face, stringResource(if (com.tuusuario.cuentasclaras.dominio.Dinero.revelado) R.string.ocultar_montos else R.string.mostrar_montos), tint = LocalColores.current.tinta)
+                }
                 IconButton(onClick = buscar) { Icon(Icons.Filled.Search, stringResource(R.string.buscar), tint = LocalColores.current.tinta) }
                 IconButton(onClick = abrirAjustes) { Icon(Icons.Filled.Settings, stringResource(R.string.ajustes), tint = LocalColores.current.tinta) }
             }
@@ -176,7 +184,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             )
         }
         // 1.11: ¿me alcanza hasta el siguiente pago? (solo si algún ingreso tiene fecha)
-        e.alcance?.let { al ->
+        e.alcance?.takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.ALCANCE) }?.let { al ->
             item(key = "alcance") {
                 val fecha = Formato.fechaLarga(r, al.proximoPago)
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = abrirIngresos).padding(horizontal = MargenPantalla)) {
@@ -190,11 +198,11 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
         }
         // 1.8.1: atajos a lo que antes solo se encontraba en Ajustes o dentro de otras pantallas
         item(key = "atajos") {
-            val atajos = listOf(
+            val atajos = listOfNotNull(
                 Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
                 Triple(R.string.atajo_meses, Icons.Filled.ShoppingCart, abrirMeses),
                 Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
-                Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico),
+                Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico).takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO) },
                 Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
                 Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
                 Triple(R.string.atajo_deudas, Icons.Filled.CheckCircle, abrirDeudas),

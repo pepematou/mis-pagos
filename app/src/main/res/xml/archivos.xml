@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 1.12: solo la carpeta temporal donde la cámara deja la foto del ticket -->
 <paths>
+    <cache-path name="reportes" path="reportes/" />
     <cache-path name="camara" path="camara/" />
 </paths>

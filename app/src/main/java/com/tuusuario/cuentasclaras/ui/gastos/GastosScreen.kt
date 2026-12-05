@@ -1,5 +1,6 @@
 package com.tuusuario.cuentasclaras.ui.gastos
 
+import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -186,7 +187,7 @@ fun GastosScreen(
             }
         }
         // 1.13: gastos fuera de lo normal o posible doble cobro
-        val raros = com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in aj.rarosDescartados }
+        val raros = if (!aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.GASTOS_RAROS)) emptyList() else com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in aj.rarosDescartados }
         items(raros, key = { "raro${it.gasto.id}" }) { rr ->
             val nombre = rr.gasto.comercio ?: Dinero.formatear(rr.gasto.montoCentavos)
             TarjetaAviso(
@@ -198,7 +199,7 @@ fun GastosScreen(
             )
         }
         // 1.12: retos de no gastar
-        item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
+        if (aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.RETOS)) item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
         item { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
 
         val pendientes = ag.pendientes()

@@ -1,5 +1,6 @@
 package com.tuusuario.cuentasclaras.avisos
 
+import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -92,7 +93,7 @@ class RevisorDiarioWorker @AssistedInject constructor(
         ag.retos.filter { it.inicio.plusDays(it.dias.toLong()) == hoy }.forEach { notificador.retoTerminado(ag.avanceReto(it, hoy)) }
         runCatching { repo.limpiarFotos(com.tuusuario.cuentasclaras.gastos.FotosTicket.carpeta(applicationContext)) }
         // 1.13: gastos raros, una vez cada uno
-        val raros = com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in ajustes.rarosAvisados && it.gasto.id.toString() !in ajustes.rarosDescartados }
+        val raros = if (!ajustes.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.GASTOS_RAROS)) emptyList() else com.tuusuario.cuentasclaras.dominio.Analisis.raros(ag, hoy).filter { it.gasto.id.toString() !in ajustes.rarosAvisados && it.gasto.id.toString() !in ajustes.rarosDescartados }
         raros.forEach(notificador::gastoRaro)
         if (raros.isNotEmpty()) prefs.rarosAvisados(raros.map { it.gasto.id.toString() }.toSet())
         val aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in ajustes.aumentosAvisados }

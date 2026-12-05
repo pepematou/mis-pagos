@@ -50,6 +50,9 @@ data class Ajustes(
     // 1.14: respaldo automático (uri de la carpeta con permiso persistente)
     val respaldoCarpeta: String? = null,
     val ultimoRespaldo: java.time.LocalDate? = null,
+    // 1.15: funciones que el usuario apagó (nombres de Funcion) y modo privado
+    val funcionesApagadas: Set<String> = emptySet(),
+    val modoPrivado: Boolean = false,
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -84,6 +87,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val sugerenciasDescartadas = stringSetPreferencesKey("sugerencias_descartadas")
         val respaldoCarpeta = stringPreferencesKey("respaldo_carpeta")
         val ultimoRespaldo = longPreferencesKey("ultimo_respaldo")
+        val funcionesApagadas = stringSetPreferencesKey("funciones_apagadas")
+        val modoPrivado = booleanPreferencesKey("modo_privado")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -113,6 +118,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             sugerenciasDescartadas = p[K.sugerenciasDescartadas] ?: emptySet(),
             respaldoCarpeta = p[K.respaldoCarpeta],
             ultimoRespaldo = p[K.ultimoRespaldo]?.let(java.time.LocalDate::ofEpochDay),
+            funcionesApagadas = p[K.funcionesApagadas] ?: emptySet(),
+            modoPrivado = p[K.modoPrivado] ?: false,
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
     }
@@ -144,6 +151,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun rarosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.rarosAvisados] = ((it[K.rarosAvisados] ?: emptySet()) + ids).toList().takeLast(500).toSet() } }
     suspend fun respaldoCarpeta(uri: String?) { context.ajustes.edit { if (uri == null) { it.remove(K.respaldoCarpeta); it.remove(K.ultimoRespaldo) } else it[K.respaldoCarpeta] = uri } }
     suspend fun ultimoRespaldo(d: java.time.LocalDate) = poner(K.ultimoRespaldo, d.toEpochDay())
+    suspend fun funcion(f: Funcion, prendida: Boolean) { context.ajustes.edit { val a = it[K.funcionesApagadas] ?: emptySet(); it[K.funcionesApagadas] = if (prendida) a - f.name else a + f.name } }
+    suspend fun modoPrivado(b: Boolean) = poner(K.modoPrivado, b)
     suspend fun descartarSugerencia(clave: String) { context.ajustes.edit { it[K.sugerenciasDescartadas] = (it[K.sugerenciasDescartadas] ?: emptySet()) + clave } }
     suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
 
@@ -162,3 +171,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         return nuevo
     }
 }
+
+/** 1.15: funciones que se pueden apagar en Ajustes › Funciones. Todas vienen prendidas. */
+enum class Funcion { ALCANCE, PRONOSTICO, GASTOS_RAROS, SUGERIR_SUSCRIPCIONES, REGLA_503020, RETOS, POR_PERSONA, TENDENCIAS, ETIQUETAS }
+
+fun Ajustes.prendida(f: Funcion) = f.name !in funcionesApagadas

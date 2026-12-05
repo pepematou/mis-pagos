@@ -71,6 +71,7 @@ class MainActivity : FragmentActivity() {
             com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(this@MainActivity)
             // En API 26-29 el PIN del sistema es otra app y su ON_STOP llega tarde, justo después de desbloquear
             if (bloqueoActivo && System.currentTimeMillis() - ultimoDesbloqueo > 2_000) bloqueada = true
+            com.tuusuario.cuentasclaras.dominio.Dinero.revelado = false // 1.15: el modo privado vuelve a tapar los montos
         }
     }
 
@@ -101,6 +102,7 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             prefs.ajustes.collect {
                 bloqueoActivo = it.bloqueo && puedeBloquear(this@MainActivity)
+                com.tuusuario.cuentasclaras.dominio.Dinero.privado = it.modoPrivado
                 if (BuildConfig.PERMITIR_CAPTURAS || it.permitirCapturas) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
@@ -123,7 +125,7 @@ class MainActivity : FragmentActivity() {
                 val haze = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
                 Box(Modifier.fillMaxSize().background(LocalColores.current.fondo)) {
                     com.tuusuario.cuentasclaras.ui.tema.FondoApp(Modifier.fillMaxSize().hazeSource(haze))
-                    if (a != null && desbloqueadaAlgunaVez) androidx.compose.runtime.CompositionLocalProvider(com.tuusuario.cuentasclaras.ui.tema.LocalHaze provides haze) {
+                    if (a != null && desbloqueadaAlgunaVez) androidx.compose.runtime.CompositionLocalProvider(com.tuusuario.cuentasclaras.ui.tema.LocalHaze provides haze, com.tuusuario.cuentasclaras.ui.tema.LocalAjustes provides a) {
                         Box(if (tapada) Modifier.clearAndSetSemantics {} else Modifier) {
                             if (a.versionLegalAceptada < VERSION_LEGAL) {
                                 Bienvenida(soloLegal = a.bienvenidaVista) { alcance.launch { prefs.aceptarLegal(VERSION_LEGAL); prefs.bienvenidaVista() } }

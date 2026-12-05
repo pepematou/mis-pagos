@@ -127,6 +127,9 @@ object FondoCristal {
 }
 
 /** Estado de Haze compartido: el fondo es la fuente y cada superficie de vidrio lo difumina. */
+/** 1.15: funciones apagadas (Ajustes › Funciones), para no pasar ajustes por cada ViewModel. */
+val LocalAjustes = androidx.compose.runtime.compositionLocalOf { com.tuusuario.cuentasclaras.datos.preferencias.Ajustes() }
+
 val LocalHaze = staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
 
 val LocalColores = staticCompositionLocalOf { Claros }

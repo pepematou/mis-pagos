@@ -100,6 +100,8 @@ class AjustesViewModel @Inject constructor(
     }
 
     fun cierreMes(b: Boolean) = viewModelScope.launch { prefs.cierreMes(b) }
+    fun funcion(f: com.tuusuario.cuentasclaras.datos.preferencias.Funcion, b: Boolean) = viewModelScope.launch { prefs.funcion(f, b) }
+    fun modoPrivado(b: Boolean) = viewModelScope.launch { prefs.modoPrivado(b) }
 
     /** 1.14: guarda la carpeta y la contraseña, hace el primer respaldo ya y programa uno cada semana. */
     fun activarRespaldo(carpeta: Uri, contrasena: CharArray) = trabajar(contrasena) {

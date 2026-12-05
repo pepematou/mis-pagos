@@ -83,7 +83,7 @@ fun puedeBloquear(ctx: Context) = BiometricManager.from(ctx).canAuthenticate(aut
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirMeses: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, abrirPersonas: () -> Unit = {}, vm: AjustesViewModel = hiltViewModel()) {
+fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias: () -> Unit, abrirIngresos: () -> Unit, abrirMeses: () -> Unit, abrirLegal: (Documento) -> Unit, abrirDeteccion: () -> Unit, abrirPersonas: () -> Unit = {}, abrirFunciones: () -> Unit = {}, vm: AjustesViewModel = hiltViewModel()) {
     val a by vm.ajustes.collectAsStateWithLifecycle()
     val trabajando by vm.trabajando.collectAsStateWithLifecycle()
     val c = LocalColores.current
@@ -126,6 +126,8 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Opcion(stringResource(R.string.categorias_limites), stringResource(R.string.categorias_limites_desc), onClick = abrirCategorias)
             Opcion(stringResource(R.string.compras_a_meses), null, onClick = abrirMeses)
             Opcion(stringResource(R.string.personas), stringResource(R.string.personas_desc), onClick = abrirPersonas)
+
+            Opcion(stringResource(R.string.funciones), stringResource(R.string.funciones_desc), onClick = abrirFunciones)
 
             Grupo(stringResource(R.string.apariencia))
             SelectorTema(a.tema, vm::tema)
@@ -265,6 +267,39 @@ private fun DialogoContrasena(confirmar: Boolean, onListo: (CharArray) -> Unit, 
         confirmButton = { TextButton({ onListo(pw.toCharArray()) }, enabled = !corta && !distinta) { Text(stringResource(R.string.continuar)) } },
         dismissButton = { TextButton(onCerrar) { Text(stringResource(R.string.cancelar)) } },
     )
+}
+
+/** 1.15: prender y apagar funciones; apagada solo se oculta, los datos no se borran. */
+@Composable
+fun FuncionesScreen(volver: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+    val a by vm.ajustes.collectAsStateWithLifecycle()
+    val textos = mapOf(
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.ALCANCE to (R.string.f_alcance to R.string.f_alcance_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO to (R.string.pronostico to R.string.f_pronostico_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.GASTOS_RAROS to (R.string.f_raros to R.string.f_raros_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.SUGERIR_SUSCRIPCIONES to (R.string.f_sugerir to R.string.f_sugerir_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.REGLA_503020 to (R.string.regla_503020 to R.string.f_503020_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.RETOS to (R.string.f_retos to R.string.f_retos_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.POR_PERSONA to (R.string.f_persona to R.string.f_persona_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.TENDENCIAS to (R.string.tendencias to R.string.f_tendencias_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.ETIQUETAS to (R.string.etiquetas to R.string.f_etiquetas_desc),
+    )
+    Column(Modifier.fillMaxSize()) {
+        com.tuusuario.cuentasclaras.ui.componentes.TituloPantalla(null, stringResource(R.string.funciones), volver = volver)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Grupo(stringResource(R.string.privacidad))
+            Interruptor(stringResource(R.string.modo_privado), stringResource(R.string.modo_privado_desc), a.modoPrivado, vm::modoPrivado)
+            Grupo(stringResource(R.string.funciones))
+            Text(stringResource(R.string.funciones_ayuda), style = Texto.secundario, color = LocalColores.current.apagado)
+            com.tuusuario.cuentasclaras.datos.preferencias.Funcion.entries.forEach { f ->
+                val (t, d) = textos.getValue(f)
+                Interruptor(stringResource(t), stringResource(d), f.name !in a.funcionesApagadas, { vm.funcion(f, it) })
+            }
+            Interruptor(stringResource(R.string.resumen_semanal), stringResource(R.string.resumen_semanal_desc), a.resumenSemanal, vm::resumenSemanal)
+            Interruptor(stringResource(R.string.cierre_mes), stringResource(R.string.cierre_mes_desc), a.cierreMes, vm::cierreMes)
+            Spacer(Modifier.height(Espacio.l))
+        }
+    }
 }
 
 @Composable

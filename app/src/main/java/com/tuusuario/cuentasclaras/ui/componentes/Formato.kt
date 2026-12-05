@@ -37,6 +37,7 @@ object Formato {
 
     /** Para TalkBack: "219 pesos" en vez de "$219.00" (§10.7). */
     fun montoHablado(r: Resources, centavos: Long): String {
+        if (com.tuusuario.cuentasclaras.dominio.Dinero.oculto) return r.getString(R.string.monto_oculto) // 1.15 modo privado
         val pesos = centavos / 100
         val cent = centavos % 100
         return if (cent == 0L) r.getString(R.string.monto_hablado, "%,d".format(java.util.Locale.US, pesos))

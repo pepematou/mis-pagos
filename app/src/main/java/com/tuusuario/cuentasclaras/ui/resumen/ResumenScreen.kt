@@ -1,5 +1,9 @@
 package com.tuusuario.cuentasclaras.ui.resumen
 
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.flow.first
+import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +48,29 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-class ResumenViewModel @Inject constructor(private val repo: Repositorio, private val prefs: com.tuusuario.cuentasclaras.datos.preferencias.Preferencias) : ViewModel() {
+class ResumenViewModel @Inject constructor(private val repo: Repositorio, private val prefs: com.tuusuario.cuentasclaras.datos.preferencias.Preferencias, @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: android.content.Context) : ViewModel() {
     val agenda = repo.agenda.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val descartadas = prefs.ajustes.map { it.sugerenciasDescartadas }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     fun descartar(clave: String) = viewModelScope.launch { prefs.descartarSugerencia(clave) }
+
+    private suspend fun pdf() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        com.tuusuario.cuentasclaras.reportes.ReporteMes.generar(ctx.resources, repo.agenda.first(), repo.hoy())
+    }
+
+    /** 1.15: reporte del mes en la carpeta que el usuario eligió. */
+    fun guardarReporte(uri: android.net.Uri, listo: (Boolean) -> Unit) = viewModelScope.launch {
+        listo(runCatching { val b = pdf(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(b) } } }.isSuccess)
+    }
+
+    /** Se escribe en cache/reportes y se comparte con FileProvider; lo manda el usuario. */
+    fun compartirReporte(abrir: (android.content.Intent) -> Unit) = viewModelScope.launch {
+        val f = java.io.File(ctx.cacheDir, "reportes").apply { mkdirs() }.resolve("mis-pagos-${repo.hoy()}.pdf")
+        val b = pdf()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { f.writeBytes(b) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".archivos", f)
+        abrir(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/pdf")
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+    }
     fun hoy() = repo.hoy()
 }
 
@@ -55,7 +78,7 @@ private val M = Modifier.padding(horizontal = Espacio.l)
 
 /** RF-11, RF-12 y contador de ahorro (RN-06). */
 @Composable
-fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.PosibleSuscripcion) -> Unit = {}, vm: ResumenViewModel = hiltViewModel()) {
+fun ResumenScreen(buscarEtiqueta: (String) -> Unit = {}, darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.PosibleSuscripcion) -> Unit = {}, vm: ResumenViewModel = hiltViewModel()) {
     val ag by vm.agenda.collectAsStateWithLifecycle()
     val descartadas by vm.descartadas.collectAsStateWithLifecycle()
     val c = LocalColores.current
@@ -65,9 +88,19 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
     val maximo = barras.maxOfOrNull { it.montoCentavos } ?: 1L
     val aumentos = remember(a) { a.aumentos() }
     val ahorro = remember(a) { a.ahorro(vm.hoy()) }
+    val aj = com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var hojaReporte by remember { mutableStateOf(false) }
+    val guardar = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) vm.guardarReporte(uri) { ok -> android.widget.Toast.makeText(ctx, if (ok) R.string.reporte_guardado else R.string.reporte_error, android.widget.Toast.LENGTH_SHORT).show() }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        item { TituloPantalla(stringResource(R.string.resumen_sub), stringResource(R.string.nav_resumen)) }
+        item {
+            TituloPantalla(stringResource(R.string.resumen_sub), stringResource(R.string.nav_resumen)) {
+                androidx.compose.material3.IconButton({ hojaReporte = true }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.reporte_mes), tint = c.tinta) }
+            }
+        }
         if (ag == null) return@LazyColumn
         item {
             GrupoChips(null, listOf(false to stringResource(R.string.por_mes), true to stringResource(R.string.por_anio)), anual, { anual = it }, M)
@@ -93,7 +126,7 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
             }
         }
         // 1.13: cobros que se repiten y todavía no son suscripción
-        val sugeridas = com.tuusuario.cuentasclaras.dominio.Analisis.posiblesSuscripciones(a, vm.hoy()).filter { it.clave !in descartadas }
+        val sugeridas = if (!aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.SUGERIR_SUSCRIPCIONES)) emptyList() else com.tuusuario.cuentasclaras.dominio.Analisis.posiblesSuscripciones(a, vm.hoy()).filter { it.clave !in descartadas }
         items(sugeridas, key = { "sug" + it.clave }) { s ->
             val cada = stringResource(if (s.frecuencia == com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.SEMANAL) R.string.cada_semana else R.string.cada_mes)
             TarjetaAviso(
@@ -104,7 +137,7 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
             androidx.compose.material3.TextButton({ vm.descartar(s.clave) }, Modifier.padding(start = Espacio.l)) { Text(stringResource(R.string.no_es_suscripcion), color = c.apagado) }
         }
         // 1.14: regla 50/30/20 (solo con ingresos y categorías agrupadas)
-        a.presupuesto(vm.hoy()).takeIf { !anual }?.let { p ->
+        a.presupuesto(vm.hoy()).takeIf { !anual && aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.REGLA_503020) }?.let { p ->
             item(key = "503020") {
                 Tarjeta(M) {
                     Text(stringResource(R.string.regla_503020), style = Texto.subtitulo, color = c.tinta)
@@ -124,7 +157,7 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
         }
         // 1.12: por persona (solo si hay personas)
         val porPersona = a.porPersona(vm.hoy())
-        if (!anual && porPersona.isNotEmpty()) item(key = "personas") {
+        if (!anual && porPersona.isNotEmpty() && aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.POR_PERSONA)) item(key = "personas") {
             Tarjeta(M) {
                 Text(stringResource(R.string.por_persona), style = Texto.subtitulo, color = c.tinta)
                 val total = porPersona.sumOf { it.montoCentavos }.coerceAtLeast(1)
@@ -135,6 +168,20 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
                 }
             }
         }
+        // 1.15: etiquetas (#viaje en las notas); tocar una busca sus gastos
+        val etiquetas = if (anual || !aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.ETIQUETAS)) emptyList() else a.porEtiqueta(vm.hoy())
+        if (etiquetas.isNotEmpty()) item(key = "etiquetas") {
+            Tarjeta(M) {
+                Text(stringResource(R.string.por_etiqueta), style = Texto.subtitulo, color = c.tinta)
+                val pct = com.tuusuario.cuentasclaras.dominio.Calculos.porcentajes(etiquetas.map { it.second })
+                val mayor = etiquetas.maxOf { it.second }.toFloat()
+                etiquetas.forEachIndexed { i, (e, m) ->
+                    Column(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { buscarEtiqueta(e) }) { BarraCategoria("#$e", m, pct[i], m / mayor) }
+                }
+            }
+        }
+        // 1.15: tendencias de los últimos 6 meses
+        if (!anual && aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.TENDENCIAS)) item(key = "tendencias") { com.tuusuario.cuentasclaras.ui.resumen.TarjetaTendencias(a, vm.hoy(), M) }
         items(aumentos, key = { it.cambio.id }) { av ->
             TarjetaAviso(
                 stringResource(R.string.subio, av.suscripcion.nombre, Dinero.formatear(av.aumento.mensual, av.aumento.mensual % 100 != 0L)),
@@ -165,4 +212,11 @@ fun ResumenScreen(darDeAlta: (com.tuusuario.cuentasclaras.dominio.Analisis.Posib
         }
         item { Column { Spacer(Modifier.height(24.dp)) } }
     }
+    if (hojaReporte) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { hojaReporte = false },
+        title = { Text(stringResource(R.string.reporte_mes)) },
+        text = { Text(stringResource(R.string.reporte_desc)) },
+        confirmButton = { androidx.compose.material3.TextButton({ hojaReporte = false; vm.compartirReporte { runCatching { ctx.startActivity(it) } } }) { Text(stringResource(R.string.compartir)) } },
+        dismissButton = { androidx.compose.material3.TextButton({ hojaReporte = false; guardar.launch("mis-pagos-${vm.hoy()}.pdf") }) { Text(stringResource(R.string.guardar)) } },
+    )
 }

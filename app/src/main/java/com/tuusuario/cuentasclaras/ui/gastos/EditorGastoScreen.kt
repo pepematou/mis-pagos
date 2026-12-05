@@ -1,5 +1,7 @@
 package com.tuusuario.cuentasclaras.ui.gastos
 
+import androidx.compose.foundation.horizontalScroll
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.asImageBitmap
@@ -113,6 +115,8 @@ class EditorGastoViewModel @Inject constructor(
     h: SavedStateHandle,
     private val limites: com.tuusuario.cuentasclaras.avisos.RevisorLimites,
 ) : ViewModel() {
+    // 1.15: etiquetas ya usadas para tocarlas en vez de escribirlas
+    val etiquetas = repo.agenda.map { it.etiquetasUsadas().take(10) }
     val estado = MutableStateFlow(
         EditorGastoUiState(
             retiro = h.get<Boolean>("retiro") ?: false,
@@ -256,6 +260,15 @@ fun EditorGastoScreen(cerrar: () -> Unit, vm: EditorGastoViewModel = hiltViewMod
             if (e.personas.isNotEmpty()) CampoSelector(stringResource(R.string.de_quien), e.personas.firstOrNull { it.id == e.personaId }?.nombre ?: stringResource(R.string.nadie_en_especial), { dialogo = "persona" })
             if (!e.retiro) Garantia(e, vm) { dialogo = "garantia" }
             if (!e.retiro) CampoTexto(stringResource(R.string.notas), e.notas, { t -> vm.cambiar { it.copy(notas = t.take(500)) } }, maxLineas = 3)
+            val etiquetas by vm.etiquetas.collectAsStateWithLifecycle(emptyList())
+            if (!e.retiro && etiquetas.isNotEmpty() && com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current.funcionesApagadas.none { it == "ETIQUETAS" }) {
+                val yaPuestas = com.tuusuario.cuentasclaras.dominio.Etiquetas.de(e.notas)
+                androidx.compose.foundation.layout.Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    etiquetas.filter { it !in yaPuestas }.forEach { et ->
+                        androidx.compose.material3.SuggestionChip({ vm.cambiar { it.copy(notas = (it.notas.trimEnd() + " #" + et).trim().take(500)) } }, { Text("#$et") })
+                    }
+                }
+            }
             e.original?.textoOriginal?.let { t ->
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.relleno).padding(Espacio.m)) {
                     Text(stringResource(R.string.notificacion_banco), style = Texto.etiqueta, color = c.tinta)

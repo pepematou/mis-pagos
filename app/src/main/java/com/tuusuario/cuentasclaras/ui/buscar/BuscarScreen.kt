@@ -53,11 +53,11 @@ class BuscarViewModel @Inject constructor(repo: Repositorio) : ViewModel() {
 
 /** 1.10: buscador. Al tocar un resultado abre su pantalla de siempre. */
 @Composable
-fun BuscarScreen(volver: () -> Unit, abrir: (Busqueda.Resultado) -> Unit, vm: BuscarViewModel = hiltViewModel()) {
+fun BuscarScreen(volver: () -> Unit, inicial: String = "", abrir: (Busqueda.Resultado) -> Unit, vm: BuscarViewModel = hiltViewModel()) {
     val ag by vm.agenda.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val r = LocalContext.current.resources
-    var texto by rememberSaveable { mutableStateOf("") }
+    var texto by rememberSaveable { mutableStateOf(inicial) }
     val resultados = remember(ag, texto) { ag?.let { Busqueda.filtrar(it, texto) }.orEmpty() }
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }

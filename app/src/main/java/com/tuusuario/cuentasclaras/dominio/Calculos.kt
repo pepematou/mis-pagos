@@ -1,5 +1,7 @@
 package com.tuusuario.cuentasclaras.dominio
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.tuusuario.cuentasclaras.dominio.fechas.CalculadoraFechas
 import com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia
 import java.time.LocalDate
@@ -38,8 +40,15 @@ object Calculos {
 object Dinero {
     const val MAXIMO = 99_999_999L // $999,999.99 (§10.5)
 
-    /** Formato es-MX fijo: $1,234.56. No depende del idioma del teléfono para que los montos se vean igual siempre. */
-    fun formatear(centavos: Long, conCentavos: Boolean = true): String {
+    // 1.15 modo privado: estado de snapshot para que Compose se recomponga al cambiarlo
+    var privado by androidx.compose.runtime.mutableStateOf(false)
+    /** El ojo de Inicio los muestra hasta que la app se va a segundo plano. */
+    var revelado by androidx.compose.runtime.mutableStateOf(false)
+    val oculto get() = privado && !revelado
+
+    /** Formato es-MX fijo: $1,234.56. No depende del idioma del teléfono para que los montos se vean igual siempre. [real]: ignora el modo privado (reportes). */
+    fun formatear(centavos: Long, conCentavos: Boolean = true, real: Boolean = false): String {
+        if (oculto && !real) return "$••••"
         val signo = if (centavos < 0) "-" else ""
         val abs = kotlin.math.abs(centavos)
         val pesos = "%,d".format(java.util.Locale.US, abs / 100)
