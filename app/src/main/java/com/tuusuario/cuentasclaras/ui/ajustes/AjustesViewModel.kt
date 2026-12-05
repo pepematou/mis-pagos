@@ -53,6 +53,7 @@ class AjustesViewModel @Inject constructor(
         data class Nueva(val v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) : EstadoBusqueda
     }
     fun verConsejos() = viewModelScope.launch { prefs.reiniciarConsejos(); aviso(R.string.ver_consejos_desc) }
+    fun permitirCapturas(b: Boolean) = viewModelScope.launch { prefs.permitirCapturas(b) }
     fun buscarActualizaciones(b: Boolean) = viewModelScope.launch { prefs.buscarActualizaciones(b); actualizaciones.programar(b) }
     fun buscarAhora() = viewModelScope.launch {
         busqueda.value = EstadoBusqueda.Buscando

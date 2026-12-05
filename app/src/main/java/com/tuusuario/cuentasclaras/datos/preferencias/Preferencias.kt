@@ -32,6 +32,8 @@ data class Ajustes(
     val ultimaLectura: Long = 0,
     // 1.7: revisar en GitHub si hay versión nueva; se puede apagar
     val buscarActualizaciones: Boolean = true,
+    // 1.9.1: capturas de pantalla bloqueadas salvo que el usuario las permita
+    val permitirCapturas: Boolean = false,
     val versionAvisada: String = "",
     val versionDisponible: String = "",
     val apkDisponible: String = "",
@@ -55,6 +57,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val pausada = booleanPreferencesKey("deteccion_pausada")
         val ultimaLectura = longPreferencesKey("ultima_lectura")
         val buscarActualizaciones = booleanPreferencesKey("buscar_actualizaciones")
+        val permitirCapturas = booleanPreferencesKey("permitir_capturas")
         val versionAvisada = stringPreferencesKey("version_avisada")
         val versionDisponible = stringPreferencesKey("version_disponible")
         val apkDisponible = stringPreferencesKey("apk_disponible")
@@ -76,6 +79,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             deteccionPausada = p[K.pausada] ?: false,
             ultimaLectura = p[K.ultimaLectura] ?: 0,
             buscarActualizaciones = p[K.buscarActualizaciones] ?: true,
+            permitirCapturas = p[K.permitirCapturas] ?: false,
             versionAvisada = p[K.versionAvisada] ?: "",
             versionDisponible = p[K.versionDisponible] ?: "",
             apkDisponible = p[K.apkDisponible] ?: "",
@@ -100,6 +104,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun pausarDeteccion(b: Boolean) = poner(K.pausada, b)
     suspend fun ultimaLectura(millis: Long) = poner(K.ultimaLectura, millis)
     suspend fun buscarActualizaciones(b: Boolean) = poner(K.buscarActualizaciones, b)
+    suspend fun permitirCapturas(b: Boolean) = poner(K.permitirCapturas, b)
     suspend fun versionAvisada(v: String) = poner(K.versionAvisada, v)
     suspend fun versionDisponible(version: String, apk: String) { context.ajustes.edit { it[K.versionDisponible] = version; it[K.apkDisponible] = apk } }
     suspend fun limitesAvisados(s: Set<String>) = poner(K.limitesAvisados, s)

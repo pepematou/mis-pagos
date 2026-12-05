@@ -299,6 +299,8 @@
     <string name="licencias">Licencias de terceros</string>
     <string name="version_x">Versión %1$s</string>
     <string name="actualizaciones">ACTUALIZACIONES</string>
+    <string name="permitir_capturas">Permitir capturas de pantalla</string>
+    <string name="permitir_capturas_desc">Apagado, nadie puede tomar fotos de la pantalla ni verla en apps recientes.</string>
     <string name="buscar_actualizaciones">Buscar actualizaciones</string>
     <string name="buscar_actualizaciones_desc">Una vez al día pregunta a GitHub si hay versión nueva. No envía tus datos.</string>
     <string name="buscar_ahora">Buscar ahora</string>

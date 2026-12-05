@@ -148,6 +148,7 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
                 stringResource(R.string.bloqueo), stringResource(if (disponible) R.string.bloqueo_desc else R.string.bloqueo_no_disponible),
                 a.bloqueo && disponible, vm::bloqueo, habilitado = disponible,
             )
+            Interruptor(stringResource(R.string.permitir_capturas), stringResource(R.string.permitir_capturas_desc), a.permitirCapturas, vm::permitirCapturas)
 
             Grupo(stringResource(R.string.gastos_grupo))
             // RF-19 / RF-43

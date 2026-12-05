@@ -55,7 +55,7 @@ No hay finalidades secundarias. No se usan tus datos para publicidad, perfiles, 
 
 - En una base de datos cifrada (AES-256 con SQLCipher) dentro del almacenamiento privado de la app. La llave se protege con el almacén seguro de llaves del teléfono (Android Keystore).
 - La app desactiva el respaldo automático en la nube del sistema, para que tus datos no salgan del teléfono sin que tú lo decidas.
-- La app impide capturas de pantalla y oculta su contenido en la lista de apps recientes.
+- Por defecto, la app impide capturas de pantalla y oculta su contenido en la lista de apps recientes; puedes permitirlas en Ajustes.
 - Los avisos de gastos detectados (comercio y monto) nunca aparecen en la pantalla bloqueada. Los recordatorios de cobro se marcan como privados: si tu teléfono está configurado para ocultar el contenido sensible en la pantalla bloqueada, solo dicen "Tienes un cobro próximo".
 - Los avisos no se reenvían a relojes Wear OS ni a Android Auto. Otras pulseras o relojes que leen todas las notificaciones del teléfono sí podrían mostrarlos; eso depende de la app de esa pulsera.
 

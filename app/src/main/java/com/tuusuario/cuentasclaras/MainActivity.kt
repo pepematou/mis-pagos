@@ -82,8 +82,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Sin capturas de pantalla y contenido oculto en apps recientes
-        if (!BuildConfig.PERMITIR_CAPTURAS) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Sin capturas ni contenido en apps recientes hasta leer el ajuste "Permitir capturas"
+        if (!BuildConfig.PERMITIR_CAPTURAS) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         leerIntent(intent)
         ProcessLifecycleOwner.get().lifecycle.addObserver(observadorProceso)
@@ -98,7 +98,13 @@ class MainActivity : FragmentActivity() {
             actualizaciones.programar(a.buscarActualizaciones)
             repo.revisar()
         }
-        lifecycleScope.launch { prefs.ajustes.collect { bloqueoActivo = it.bloqueo && puedeBloquear(this@MainActivity) } }
+        lifecycleScope.launch {
+            prefs.ajustes.collect {
+                bloqueoActivo = it.bloqueo && puedeBloquear(this@MainActivity)
+                if (BuildConfig.PERMITIR_CAPTURAS || it.permitirCapturas) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
 
         setContent {
             val ajustes by prefs.ajustes.collectAsState(initial = null)
