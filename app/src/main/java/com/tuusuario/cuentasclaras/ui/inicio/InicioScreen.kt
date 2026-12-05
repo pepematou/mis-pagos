@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -106,7 +107,11 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 IconButton(onClick = abrirAjustes) { Icon(Icons.Filled.Settings, stringResource(R.string.ajustes), tint = LocalColores.current.tinta) }
             }
         }
-        if (noticias.isNotEmpty()) item(key = "ticker") { com.tuusuario.cuentasclaras.ui.componentes.Ticker(noticias, Modifier.padding(bottom = Espacio.s)) }
+        if (noticias.isNotEmpty()) item(key = "ticker") { com.tuusuario.cuentasclaras.ui.componentes.Ticker(noticias, Modifier.padding(bottom = Espacio.s).layout { m, r ->
+            // Pegado a la cinta de precaución, sin el hueco de la barra ni del espaciado de la lista
+            val p = m.measure(r); val sube = (Espacio.m + Espacio.s).roundToPx()
+            layout(p.width, p.height - sube) { p.place(0, -sube) }
+        }) }
         if (!e.cargado) return@LazyColumn
         // 1.8: con ingresos anotados ya hay algo que mostrar ("te quedan")
         // 1.8: versión nueva lista para instalar desde aquí (1.8.2: también con la app vacía)
@@ -119,21 +124,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                     stringResource(R.string.version_lista, e.versionDisponible),
                     avance?.let { stringResource(R.string.descargando_n, it) } ?: stringResource(R.string.version_lista_desc), null,
                     accion = if (avance != null) null else if (e.apkDisponible.isEmpty()) stringResource(R.string.abrir_navegador) to navegador else stringResource(R.string.actualizar) to {
-                        vm.actualizar(e.apkDisponible) { res ->
-                            when (res) {
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FaltaPermiso -> {
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.permitir_instalar), android.widget.Toast.LENGTH_LONG).show()
-                                    runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}"))) }
-                                }
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta ->
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.firma_distinta), android.widget.Toast.LENGTH_LONG).show()
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> {
-                                    android.widget.Toast.makeText(ctx, r.getString(R.string.error_actualizar), android.widget.Toast.LENGTH_LONG).show()
-                                    navegador()
-                                }
-                                com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
-                            }
-                        }
+                        vm.actualizar(e.apkDisponible) { res -> resultadoActualizacion(ctx, res) }
                     },
                 )
             }
@@ -257,3 +248,17 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
 
 @Composable private fun Column2(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) =
     androidx.compose.foundation.layout.Column(modifier.padding(horizontal = MargenPantalla)) { contenido() }
+
+/** 1.9.2: lo que pasa al terminar de bajar una versión, desde Inicio o desde Ajustes. Nunca manda al navegador. */
+fun resultadoActualizacion(ctx: android.content.Context, res: com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado) {
+    val aviso = { id: Int -> android.widget.Toast.makeText(ctx, ctx.getString(id), android.widget.Toast.LENGTH_LONG).show() }
+    when (res) {
+        com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FaltaPermiso -> {
+            aviso(R.string.permitir_instalar)
+            runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${ctx.packageName}"))) }
+        }
+        com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta -> aviso(R.string.firma_distinta)
+        com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> aviso(R.string.error_actualizar)
+        com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
+    }
+}

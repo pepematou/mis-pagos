@@ -21,11 +21,12 @@ import java.io.File
  */
 object ImagenesTema {
     enum class Papel(val fabrica: List<String>) {
-        BANNER(listOf("admin_eldreda")),
-        BLOQUEO(listOf("hero_login")),
-        VACIO(listOf("chibi_centro", "chibi_izq", "chibi_der", "fig_chibi", "chibi_peluche")),
-        VENTANA(listOf("chibi_bandera")),
-        HOJA(listOf("chibis_trio")),
+        // 1.9.2: se usan las 22; cada pantalla o cada vez elige una distinta
+        BANNER(listOf("admin_eldreda", "eldreda", "capa_roja", "fig_eldreda", "guino", "halo", "registro", "mirada", "estrellas")),
+        BLOQUEO(listOf("hero_login", "poster", "fig_lindverne")),
+        VACIO(listOf("chibi_centro", "chibi_izq", "chibi_der", "fig_chibi", "chibi_peluche", "peluche")),
+        VENTANA(listOf("chibi_bandera", "bandera")),
+        HOJA(listOf("chibis_trio", "banner_catalogo")),
     }
 
     const val MAXIMO = 5

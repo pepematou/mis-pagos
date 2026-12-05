@@ -265,6 +265,7 @@ fun AppNavegacion(
                 if (c.sunbringer) com.tuusuario.cuentasclaras.ui.componentes.ImagenSun(
                     com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.Papel.HOJA,
                     Modifier.align(Alignment.CenterHorizontally).size(140.dp).flotar(),
+                    variante = androidx.compose.runtime.remember { kotlin.random.Random.nextInt() },
                 )
                 Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
                 OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }

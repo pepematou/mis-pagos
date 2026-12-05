@@ -142,12 +142,12 @@ val Barlow = FontFamily(
     Font(R.font.barlow_600, FontWeight.Bold),
 )
 
-// Big Shoulders es variable (wght 100–900): cada peso se pide con su eje
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+// Big Shoulders en archivos fijos por peso: algunos teléfonos (p. ej. Xiaomi) ignoran el eje wght de la variable y la dibujan delgadísima
 val BigShoulders = FontFamily(
-    listOf(300, 600, 700, 800, 900).map { w ->
-        Font(R.font.big_shoulders, FontWeight(w), variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
-    },
+    Font(R.font.big_shoulders_600, FontWeight.SemiBold),
+    Font(R.font.big_shoulders_700, FontWeight.Bold),
+    Font(R.font.big_shoulders_800, FontWeight.ExtraBold),
+    Font(R.font.big_shoulders_900, FontWeight.Black),
 )
 
 val Plex = FontFamily(

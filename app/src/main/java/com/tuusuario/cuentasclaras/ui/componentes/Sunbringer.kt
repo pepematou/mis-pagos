@@ -318,9 +318,9 @@ fun BarraSun(modifier: Modifier = Modifier, contenido: @Composable RowScope.() -
 
 /** Imagen de un papel (personaje con fondo transparente); no ocupa lugar si no hay. */
 @Composable
-fun ImagenSun(papel: ImagenesTema.Papel, modifier: Modifier = Modifier, variante: Int = 0, escala: ContentScale = ContentScale.Fit) {
+fun ImagenSun(papel: ImagenesTema.Papel, modifier: Modifier = Modifier, variante: Int = 0, escala: ContentScale = ContentScale.Fit, alineacion: Alignment = Alignment.Center) {
     val img: ImageBitmap = imagenTema(papel, variante) ?: return
-    Image(img, null, modifier, contentScale = escala)
+    Image(img, null, modifier, alignment = alineacion, contentScale = escala)
 }
 
 /** .vacio: chibi flotando y el texto centrado. */
@@ -346,7 +346,7 @@ fun VentanaSun(titulo: String, texto: String, cancelar: String, confirmar: Strin
             Modifier.padding(8.dp).widthIn(max = 420.dp).fillMaxWidth().sticker(c).verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ImagenSun(ImagenesTema.Papel.VENTANA, Modifier.heightIn(max = 140.dp).flotar(3200).padding(bottom = Espacio.m))
+            ImagenSun(ImagenesTema.Papel.VENTANA, Modifier.heightIn(max = 140.dp).flotar(3200).padding(bottom = Espacio.m), variante = titulo.hashCode())
             Text(titulo, style = Texto.subtitulo, color = c.tinta, textAlign = TextAlign.Center)
             Spacer(Modifier.height(Espacio.s))
             Text(texto, style = Texto.normal, color = c.apagado, textAlign = TextAlign.Center)
@@ -384,7 +384,10 @@ fun BannerTotal(etiqueta: String, montoCentavos: Long, detalle: String, hablado:
                     drawContent()
                     drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.3f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 },
+            variante = etiqueta.hashCode(),
             escala = ContentScale.Crop,
+            // Si hay que recortar, que sea de abajo: la cara siempre se ve
+            alineacion = Alignment.TopCenter,
         ) }
         Destello(Modifier.align(Alignment.TopStart).padding(start = 150.dp, top = 6.dp), tam = 54, color = blanco.copy(alpha = 0.25f))
         LineasCRT(Modifier.matchParentSize())

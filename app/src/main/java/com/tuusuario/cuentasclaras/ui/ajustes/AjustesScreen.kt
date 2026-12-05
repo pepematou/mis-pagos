@@ -163,9 +163,10 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Interruptor(stringResource(R.string.buscar_actualizaciones), stringResource(R.string.buscar_actualizaciones_desc), a.buscarActualizaciones, vm::buscarActualizaciones)
             val busqueda by vm.busqueda.collectAsStateWithLifecycle()
             val nueva = (busqueda as? AjustesViewModel.EstadoBusqueda.Nueva)?.v
+            val avance by vm.avance.collectAsStateWithLifecycle()
             Opcion(
-                if (nueva != null) stringResource(R.string.descargar) else stringResource(R.string.buscar_ahora),
-                when (val b = busqueda) {
+                if (nueva != null) stringResource(R.string.actualizar) else stringResource(R.string.buscar_ahora),
+                if (avance != null) stringResource(R.string.descargando_n, avance!!) else when (val b = busqueda) {
                     null -> null
                     AjustesViewModel.EstadoBusqueda.Buscando -> stringResource(R.string.buscando)
                     AjustesViewModel.EstadoBusqueda.AlDia -> stringResource(R.string.ya_mas_nueva, BuildConfig.VERSION_NAME)
@@ -174,7 +175,12 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
                 },
                 color = if (nueva != null) c.marcador else c.tinta,
             ) {
-                if (nueva != null) runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(nueva.enlace))) }
+                if (nueva != null) {
+                    val apk = nueva.apk
+                    if (apk != null) vm.actualizar(apk) { com.tuusuario.cuentasclaras.ui.inicio.resultadoActualizacion(ctx, it) }
+                    // Solo si la release no trae APK no queda más que la página
+                    else runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(nueva.enlace))) }
+                }
                 else if (busqueda != AjustesViewModel.EstadoBusqueda.Buscando) vm.buscarAhora()
             }
 

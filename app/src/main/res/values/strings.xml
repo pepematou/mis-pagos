@@ -381,7 +381,7 @@
     <string name="descargando_n">Descargando… %1$d%%</string>
     <string name="instalando">Abriendo el instalador…</string>
     <string name="permitir_instalar">Para actualizar desde la app, permite que Mis Pagos instale apps. Vuelve y toca Actualizar otra vez.</string>
-    <string name="error_actualizar">No se pudo actualizar. Puedes bajarla desde el navegador.</string>
+    <string name="error_actualizar">No se pudo bajar la actualización. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="firma_distinta">El archivo descargado no está firmado por Mis Pagos. No se instaló.</string>
     <string name="abrir_navegador">Abrir en el navegador</string>
     <string name="contrasena">Contraseña</string>

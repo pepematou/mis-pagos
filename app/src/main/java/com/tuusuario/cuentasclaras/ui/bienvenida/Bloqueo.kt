@@ -56,6 +56,7 @@ private fun BloqueoSun(onDesbloquear: () -> Unit) {
             com.tuusuario.cuentasclaras.ui.componentes.ImagenSun(
                 com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.Papel.BLOQUEO,
                 Modifier.weight(1f, fill = false).flotar().padding(bottom = Espacio.l),
+                variante = androidx.compose.runtime.remember { kotlin.random.Random.nextInt() },
             )
             Column(
                 Modifier.padding(8.dp).sticker(c).padding(Espacio.l * 1.5f),

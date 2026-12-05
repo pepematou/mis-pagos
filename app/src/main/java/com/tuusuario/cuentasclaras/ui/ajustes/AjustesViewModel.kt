@@ -32,6 +32,7 @@ class AjustesViewModel @Inject constructor(
     private val planificador: PlanificadorAvisos,
     private val actualizaciones: com.tuusuario.cuentasclaras.actualizaciones.Actualizaciones,
     private val mensajes: Mensajes,
+    private val instalador: com.tuusuario.cuentasclaras.actualizaciones.Instalador,
     @ApplicationContext private val ctx: Context,
 ) : ViewModel() {
     val ajustes = prefs.ajustes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ajustes())
@@ -55,6 +56,15 @@ class AjustesViewModel @Inject constructor(
     fun verConsejos() = viewModelScope.launch { prefs.reiniciarConsejos(); aviso(R.string.ver_consejos_desc) }
     fun permitirCapturas(b: Boolean) = viewModelScope.launch { prefs.permitirCapturas(b) }
     fun buscarActualizaciones(b: Boolean) = viewModelScope.launch { prefs.buscarActualizaciones(b); actualizaciones.programar(b) }
+    /** 1.9.2: baja e instala desde Ajustes, igual que la tarjeta de Inicio. null = sin descargar. */
+    val avance = MutableStateFlow<Int?>(null)
+    fun actualizar(apk: String, alTerminar: (com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado) -> Unit) = viewModelScope.launch {
+        if (avance.value != null) return@launch
+        avance.value = 0
+        val r = instalador.actualizar(apk) { avance.value = it }
+        avance.value = null
+        alTerminar(r)
+    }
     fun buscarAhora() = viewModelScope.launch {
         busqueda.value = EstadoBusqueda.Buscando
         val texto = actualizaciones.descargar()
