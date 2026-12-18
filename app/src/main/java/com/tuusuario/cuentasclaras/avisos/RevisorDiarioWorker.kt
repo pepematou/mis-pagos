@@ -24,6 +24,7 @@ class RevisorDiarioWorker @AssistedInject constructor(
     private val repo: Repositorio,
     private val prefs: Preferencias,
     private val notificador: Notificador,
+    private val revisorDeseos: com.tuusuario.cuentasclaras.deseos.RevisorDeseos,
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
@@ -78,6 +79,8 @@ class RevisorDiarioWorker @AssistedInject constructor(
             notificador.avisarMeses(k.first, k.second, grupo, hoy)
         }
         repo.marcarAvisados(porAvisar.map { it.id })
+        // 1.18: Buen Fin / Hot Sale
+        runCatching { revisorDeseos.avisarTemporada() }
 
         if (hoy.dayOfWeek == DayOfWeek.MONDAY && ajustes.resumenSemanal && prefs.marcarResumen(hoy.toEpochDay())) {
             notificador.resumenSemanal(ag.cobrosEntre(hoy, hoy.plusDays(6)))

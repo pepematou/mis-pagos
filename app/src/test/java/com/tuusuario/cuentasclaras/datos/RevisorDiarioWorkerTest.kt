@@ -54,7 +54,7 @@ class RevisorDiarioWorkerTest {
 
     private fun worker() = TestListenableWorkerBuilder<RevisorDiarioWorker>(ctx).setWorkerFactory(object : WorkerFactory() {
         override fun createWorker(c: Context, n: String, p: WorkerParameters): ListenableWorker =
-            RevisorDiarioWorker(c, p, repo, Preferencias(c), notificador)
+            RevisorDiarioWorker(c, p, repo, Preferencias(c), notificador, com.tuusuario.cuentasclaras.deseos.RevisorDeseos(c, repo, Preferencias(c), com.tuusuario.cuentasclaras.datos.red.Descargador(), notificador))
     }).build()
 
     private suspend fun sub(nombre: String, fecha: LocalDate, aviso: Int) = repo.guardarSuscripcion(
@@ -103,7 +103,7 @@ class RevisorDiarioWorkerTest {
         // El día límite, sin pagar: aviso de último día, una sola vez
         val diaLimite = Repositorio(db, Clock.fixed(LocalDate.of(2026, 11, 9).atStartOfDay(ZoneId.of("UTC")).toInstant(), ZoneId.of("UTC")))
         val w = TestListenableWorkerBuilder<RevisorDiarioWorker>(ctx).setWorkerFactory(object : WorkerFactory() {
-            override fun createWorker(c: Context, n: String, p: WorkerParameters): ListenableWorker = RevisorDiarioWorker(c, p, diaLimite, Preferencias(c), notificador)
+            override fun createWorker(c: Context, n: String, p: WorkerParameters): ListenableWorker = RevisorDiarioWorker(c, p, diaLimite, Preferencias(c), notificador, com.tuusuario.cuentasclaras.deseos.RevisorDeseos(c, diaLimite, Preferencias(c), com.tuusuario.cuentasclaras.datos.red.Descargador(), notificador))
         }).build()
         w.doWork()
         assertEquals("Hoy es el último día para pagar Oro", nm.allNotifications.single().extras.getCharSequence("android.title").toString())

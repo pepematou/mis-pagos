@@ -17,6 +17,7 @@ import com.tuusuario.cuentasclaras.seguridad.ValidadorTarjeta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,8 +25,11 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class MesesViewModel @Inject constructor(private val repo: Repositorio) : ViewModel() {
+class MesesViewModel @Inject constructor(private val repo: Repositorio, prefs: com.tuusuario.cuentasclaras.datos.preferencias.Preferencias) : ViewModel() {
     val agenda = repo.agenda.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    // 1.18: para decir cómo cambia "Quiero comprar" si liquidas una compra
+    val deseos = repo.deseos.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val deseosEnOrden = prefs.ajustes.map { it.deseosEnOrden }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     fun hoy() = repo.hoy()
 
     /** Pago adelantado (RF-28): marca pagado el siguiente pago pendiente. */

@@ -76,7 +76,19 @@ import com.tuusuario.cuentasclaras.ui.tema.Texto
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** 1.17: cosas que quieres comprar, con su precio y cuándo te alcanza sin quedarte corto. */
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.tuusuario.cuentasclaras.datos.local.PrecioVisto
+import com.tuusuario.cuentasclaras.dominio.Temporadas
+
+/** 1.17: cosas que quieres comprar, con su precio y cuándo te alcanza sin quedarte corto. 1.18: en orden, historial y más. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeseosScreen(
@@ -85,18 +97,27 @@ fun DeseosScreen(
     abrirIngresos: () -> Unit,
     compradoMeses: (String, String, Int) -> Unit,
     compradoContado: (String, String) -> Unit,
+    abrirMetas: () -> Unit = {},
     vm: DeseosViewModel = hiltViewModel(),
 ) {
     val lista by vm.deseos.collectAsStateWithLifecycle()
     val ag by vm.agenda.collectAsStateWithLifecycle()
     val revisar by vm.revisarPrecios.collectAsStateWithLifecycle()
+    val enOrden by vm.enOrden.collectAsStateWithLifecycle()
+    val precios by vm.precios.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val hoy = vm.hoy()
     var agregando by rememberSaveable { mutableStateOf(linkInicial.isNotBlank()) }
+    // El link compartido se usa solo la primera vez que se abre la hoja
+    var linkPendiente by rememberSaveable { mutableStateOf(linkInicial) }
     var viendo by remember { mutableStateOf<Long?>(null) }
     val sinIngresos = ag.ingresos.isEmpty()
     val pendientes = lista.orEmpty().filter { !it.comprado }
     val comprados = lista.orEmpty().filter { it.comprado }
+    // 1.18: en orden, cada uno se calcula después de los de arriba
+    val planesPorId = remember(pendientes, ag, enOrden) { Analisis.planesDeseos(ag, hoy, pendientes, enOrden) }
+    val temporada = remember(hoy) { Temporadas.proxima(hoy) }
+    val diasTemporada = java.time.temporal.ChronoUnit.DAYS.between(hoy, temporada.inicio)
 
     Column(Modifier.fillMaxSize()) {
         TituloPantalla(null, stringResource(R.string.quiero_comprar), volver = volver) {
@@ -104,6 +125,21 @@ fun DeseosScreen(
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = MargenPantalla, end = MargenPantalla, bottom = Espacio.l * 2), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             item { Text(stringResource(R.string.deseos_intro), style = Texto.secundario, color = c.apagado) }
+            if (diasTemporada <= 30 && pendientes.isNotEmpty()) item {
+                val nombre = stringResource(if (temporada.nombre == Temporadas.Nombre.BUEN_FIN) R.string.buen_fin else R.string.hot_sale)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).background(c.marcador.copy(alpha = 0.14f)).padding(Espacio.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.DateRange, null, tint = c.marcador)
+                    Spacer(Modifier.width(Espacio.m))
+                    Text(
+                        if (diasTemporada <= 0) stringResource(R.string.temporada_ya, nombre)
+                        else pluralStringResource(R.plurals.temporada_en, diasTemporada.toInt(), nombre, diasTemporada.toInt()),
+                        style = Texto.cuerpo, color = c.tinta,
+                    )
+                }
+            }
             if (sinIngresos) item {
                 Row(
                     Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).clickable(role = Role.Button, onClick = abrirIngresos).padding(Espacio.m),
@@ -122,7 +158,24 @@ fun DeseosScreen(
                     TextButton({ agregando = true }) { Text(stringResource(R.string.agregar_deseo), color = c.marcador) }
                 }
             }
-            items(pendientes, key = { it.id }) { d -> TarjetaDeseo(d, ag, hoy) { viendo = d.id } }
+            if (pendientes.size > 1) item {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(enOrden, role = Role.Switch, onValueChange = vm::enOrden),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.calcular_en_orden), style = Texto.cuerpo, color = c.tinta)
+                        Text(stringResource(R.string.calcular_en_orden_desc), style = Texto.secundario, color = c.apagado)
+                    }
+                    Switch(enOrden, null, colors = coloresSwitch())
+                }
+            }
+            itemsIndexed(pendientes, key = { _, d -> d.id }) { i, d ->
+                TarjetaDeseo(
+                    d, planesPorId[d.id].orEmpty(), sinIngresos, hoy, despues = enOrden && i > 0, onClick = { viendo = d.id },
+                    mover = if (enOrden && pendientes.size > 1) ({ arriba -> vm.mover(d, arriba) }) else null, primero = i == 0, ultimo = i == pendientes.lastIndex,
+                )
+            }
             if (comprados.isNotEmpty()) {
                 item { Text(stringResource(R.string.ya_comprados), style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(top = Espacio.m)) }
                 items(comprados, key = { it.id }) { d ->
@@ -150,16 +203,16 @@ fun DeseosScreen(
         }
     }
 
-    if (agregando) HojaAgregar(linkInicial, vm) { agregando = false }
+    if (agregando) HojaAgregar(linkPendiente, vm) { agregando = false; linkPendiente = "" }
     lista?.firstOrNull { it.id == viendo }?.let { d ->
-        HojaDetalle(d, ag, hoy, vm, cerrar = { viendo = null }, compradoMeses = compradoMeses, compradoContado = compradoContado)
+        HojaDetalle(
+            d, planesPorId[d.id] ?: d.precioCentavos?.let { Analisis.cuandoAlcanza(ag, hoy, it, d.msi) }.orEmpty(), ag, hoy, precios[d.id].orEmpty(), vm,
+            cerrar = { viendo = null }, compradoMeses = compradoMeses, compradoContado = compradoContado, abrirMetas = abrirMetas,
+        )
     }
 }
 
 // ---------------- Respuesta: ¿cuándo te alcanza? ----------------
-
-/** El mejor plan: el que alcanza antes; a igual mes, menos mensualidades. */
-private fun mejor(planes: List<Analisis.PlanAlcance>) = planes.filter { it.desde != null }.minWithOrNull(compareBy({ it.desde }, { it.meses }))
 
 @Composable
 private fun textoPlan(p: Analisis.PlanAlcance) =
@@ -173,10 +226,18 @@ private fun cuando(ym: YearMonth, hoy: LocalDate): String {
 }
 
 @Composable
-private fun TarjetaDeseo(d: Deseo, ag: Agenda, hoy: LocalDate, onClick: () -> Unit) {
+private fun Ficha(texto: String, color: androidx.compose.ui.graphics.Color) =
+    Box(Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = Espacio.s, vertical = 2.dp)) {
+        Text(texto, style = Texto.etiqueta, color = color)
+    }
+
+@Composable
+private fun TarjetaDeseo(
+    d: Deseo, planes: List<Analisis.PlanAlcance>, sinIngresos: Boolean, hoy: LocalDate, despues: Boolean, onClick: () -> Unit,
+    mover: ((Boolean) -> Unit)?, primero: Boolean, ultimo: Boolean,
+) {
     val c = LocalColores.current
-    val planes = remember(d, ag) { d.precioCentavos?.let { Analisis.cuandoAlcanza(ag, hoy, it, d.msi) }.orEmpty() }
-    val m = mejor(planes)
+    val m = Analisis.mejor(planes)
     val ya = m?.desde == YearMonth.from(hoy)
     Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).clickable(role = Role.Button, onClick = onClick).padding(Espacio.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,26 +258,33 @@ private fun TarjetaDeseo(d: Deseo, ag: Agenda, hoy: LocalDate, onClick: () -> Un
                 }
             }
         }
-        if (d.msi != null && d.precioCentavos != null) {
+        val descuento = d.precioAntesTienda?.let { a -> d.precioCentavos?.let { p -> ((a - p) * 100 / a).toInt() } }?.takeIf { it > 0 }
+        if ((d.msi != null && d.precioCentavos != null) || descuento != null) {
             Spacer(Modifier.height(Espacio.s))
-            Box(Modifier.clip(RoundedCornerShape(50)).background(c.marcador.copy(alpha = 0.14f)).padding(horizontal = Espacio.s, vertical = 2.dp)) {
-                Text(stringResource(R.string.msi_chip, d.msi, Dinero.formatear((d.precioCentavos + d.msi - 1) / d.msi, false)), style = Texto.etiqueta, color = c.marcador)
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                if (d.msi != null && d.precioCentavos != null) Ficha(stringResource(R.string.msi_chip, d.msi, Dinero.formatear((d.precioCentavos + d.msi - 1) / d.msi, false)), c.marcador)
+                if (descuento != null) Ficha(stringResource(R.string.descuento_tienda, descuento), c.pagado)
             }
         }
         Spacer(Modifier.height(Espacio.s))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (ya) Icons.Filled.CheckCircle else Icons.Filled.DateRange, null, tint = if (ya) c.pagado else c.apagado, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Espacio.s))
+            val veredicto = when {
+                d.precioCentavos == null -> stringResource(R.string.escribe_precio)
+                sinIngresos -> stringResource(R.string.deseos_sin_ingresos_corto)
+                m == null -> stringResource(R.string.no_alcanza_12)
+                ya -> stringResource(R.string.ya_te_alcanza, textoPlan(m))
+                else -> stringResource(R.string.te_alcanza_en, cuando(m.desde!!, hoy), textoPlan(m))
+            }
             Text(
-                when {
-                    d.precioCentavos == null -> stringResource(R.string.escribe_precio)
-                    ag.ingresos.isEmpty() -> stringResource(R.string.deseos_sin_ingresos_corto)
-                    m == null -> stringResource(R.string.no_alcanza_12)
-                    ya -> stringResource(R.string.ya_te_alcanza, textoPlan(m))
-                    else -> stringResource(R.string.te_alcanza_en, cuando(m.desde!!, hoy), textoPlan(m))
-                },
-                style = Texto.secundario, color = if (ya) c.pagado else c.tinta,
+                if (despues && m != null) stringResource(R.string.despues_de_arriba) + " " + veredicto.replaceFirstChar { it.lowercase() } else veredicto,
+                style = Texto.secundario, color = if (ya) c.pagado else c.tinta, modifier = Modifier.weight(1f),
             )
+            if (mover != null) {
+                IconButton({ mover(true) }, enabled = !primero) { Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.subir_prioridad, d.nombre), tint = if (primero) c.apagado.copy(alpha = 0.3f) else c.tinta) }
+                IconButton({ mover(false) }, enabled = !ultimo) { Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.bajar_prioridad, d.nombre), tint = if (ultimo) c.apagado.copy(alpha = 0.3f) else c.tinta) }
+            }
         }
     }
 }
@@ -231,6 +299,7 @@ private fun HojaAgregar(linkInicial: String, vm: DeseosViewModel, cerrar: () -> 
     var link by rememberSaveable { mutableStateOf(linkInicial) }
     var nombre by rememberSaveable { mutableStateOf("") }
     var precio by rememberSaveable { mutableStateOf("") }
+    var antes by rememberSaveable { mutableStateOf<Long?>(null) }
     var msi by rememberSaveable { mutableStateOf(0) }
     var leido by rememberSaveable { mutableStateOf(false) }
     var aviso by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -242,6 +311,7 @@ private fun HojaAgregar(linkInicial: String, vm: DeseosViewModel, cerrar: () -> 
             aviso = when { p == null -> R.string.no_pude_leer; p.precioCentavos == null -> R.string.sin_precio_leido; else -> null }
             p?.titulo?.let { if (nombre.isBlank()) nombre = it }
             p?.precioCentavos?.let { precio = Dinero.paraCampo(it) }
+            antes = p?.precioAntes
             p?.msi?.let { msi = it }
         }
     }
@@ -260,6 +330,7 @@ private fun HojaAgregar(linkInicial: String, vm: DeseosViewModel, cerrar: () -> 
             aviso?.let { Text(stringResource(it), style = Texto.secundario, color = c.urgente) }
             CampoTexto(stringResource(R.string.que_quieres), nombre, { nombre = it.take(40) })
             CampoMonto(stringResource(R.string.precio), precio, { precio = it }, null)
+            antes?.let { a -> Dinero.leer(precio)?.takeIf { it < a }?.let { Text(stringResource(R.string.antes_tienda, Dinero.formatear(a, false)), style = Texto.secundario, color = c.pagado) } }
             GrupoChips(
                 stringResource(R.string.meses_sin_intereses),
                 listOf(0 to stringResource(R.string.no_tiene)) + listOf(3, 6, 9, 12, 18, 24).map { it to stringResource(R.string.n_meses, it) },
@@ -267,7 +338,7 @@ private fun HojaAgregar(linkInicial: String, vm: DeseosViewModel, cerrar: () -> 
             )
             Text(stringResource(R.string.deseos_privacidad), style = Texto.etiqueta, color = c.apagado)
             BotonPrincipal(stringResource(R.string.guardar), {
-                vm.nuevo(nombre, url, Dinero.leer(precio), msi.takeIf { it > 1 }, leido) { ok -> if (ok) cerrar() else aviso = R.string.revisa_datos }
+                vm.nuevo(nombre, url, Dinero.leer(precio), msi.takeIf { it > 1 }, leido, antes) { ok -> if (ok) cerrar() else aviso = R.string.revisa_datos }
             }, habilitado = nombre.isNotBlank() && !leyendo)
         }
     }
@@ -278,8 +349,8 @@ private fun HojaAgregar(linkInicial: String, vm: DeseosViewModel, cerrar: () -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaDetalle(
-    d: Deseo, ag: Agenda, hoy: LocalDate, vm: DeseosViewModel, cerrar: () -> Unit,
-    compradoMeses: (String, String, Int) -> Unit, compradoContado: (String, String) -> Unit,
+    d: Deseo, planes: List<Analisis.PlanAlcance>, ag: Agenda, hoy: LocalDate, historial: List<PrecioVisto>, vm: DeseosViewModel, cerrar: () -> Unit,
+    compradoMeses: (String, String, Int) -> Unit, compradoContado: (String, String) -> Unit, abrirMetas: () -> Unit,
 ) {
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -287,16 +358,17 @@ private fun HojaDetalle(
     var editando by rememberSaveable { mutableStateOf(false) }
     var precio by rememberSaveable(d.id) { mutableStateOf(d.precioCentavos?.let(Dinero::paraCampo).orEmpty()) }
     var msi by rememberSaveable(d.id) { mutableStateOf(d.msi ?: 0) }
-    val planes = remember(d, ag) { d.precioCentavos?.let { Analisis.cuandoAlcanza(ag, hoy, it, d.msi) }.orEmpty() }
-    val m = mejor(planes)
+    var descuento by rememberSaveable(d.id) { mutableStateOf(d.descuentoContado?.toString().orEmpty()) }
+    val m = Analisis.mejor(planes)
+    val contado = planes.firstOrNull { it.meses == 1 }
+    val liberacion = remember(ag) { Analisis.liberacion(ag, hoy, 12) }
 
     ModalBottomSheet(onDismissRequest = cerrar, containerColor = c.superficieSolida) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Text(d.nombre, style = Texto.subtitulo, color = c.tinta)
-            Text(
-                listOfNotNull(d.tienda, d.precioCentavos?.let { Dinero.formatear(it, false) }, d.precioMinimo?.takeIf { it != d.precioCentavos }?.let { stringResource(R.string.minimo_visto, Dinero.formatear(it, false)) }).joinToString(" · "),
-                style = Texto.secundario, color = c.apagado,
-            )
+            Text(listOfNotNull(d.tienda, d.precioCentavos?.let { Dinero.formatear(it, false) }).joinToString(" · "), style = Texto.secundario, color = c.apagado)
+            // 1.18: historial de precios
+            if (historial.size >= 2) HistorialPrecio(historial, d.precioCentavos)
             if (planes.isNotEmpty()) {
                 Text(stringResource(R.string.cuando_te_alcanza), style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(top = Espacio.s))
                 Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(vertical = Espacio.xs)) {
@@ -316,7 +388,37 @@ private fun HojaDetalle(
                 m?.terminan?.takeIf { it.isNotEmpty() && m.desde != YearMonth.from(hoy) }?.let { t ->
                     Text(stringResource(R.string.porque_terminan, t.joinToString(", ")), style = Texto.secundario, color = c.tinta)
                 }
+                // 1.18: lo que se te libera pronto
+                liberacion.firstOrNull()?.let { l ->
+                    Text(stringResource(R.string.se_libera_linea, cuando(l.mes, hoy), Dinero.formatear(l.liberado, false), l.terminan.joinToString(", ")), style = Texto.secundario, color = c.apagado)
+                }
                 Text(stringResource(R.string.deseos_nota), style = Texto.etiqueta, color = c.apagado)
+                // 1.18: ahorrar para pagarlo de contado
+                if (!d.comprado && contado?.desde != null && contado.desde.isAfter(YearMonth.from(hoy))) {
+                    val meta = com.tuusuario.cuentasclaras.datos.local.Meta(nombre = d.nombre, objetivoCentavos = d.precioCentavos ?: 0, ahorradoCentavos = 0, fechaLimite = contado.desde.atEndOfMonth(), creadaEn = hoy)
+                    val cuota = Agenda.cuotaQuincenal(meta, hoy)
+                    TextButton({ vm.ahorrar(d, contado.desde) { cerrar(); abrirMetas() } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(
+                            if (cuota != null) stringResource(R.string.ahorrar_para_esto_cuota, Dinero.formatear(cuota, false)) else stringResource(R.string.ahorrar_para_esto),
+                            color = c.marcador,
+                        )
+                    }
+                }
+            }
+            // 1.18: ¿MSI o contado?
+            if (d.precioCentavos != null && d.msi != null && !d.comprado) {
+                Text(stringResource(R.string.msi_o_contado), style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(top = Espacio.s))
+                CampoTexto(stringResource(R.string.descuento_contado), descuento, { t ->
+                    descuento = t.filter(Char::isDigit).take(2)
+                    vm.descuento(d, descuento.toIntOrNull())
+                }, teclado = androidx.compose.ui.text.input.KeyboardType.Number, sufijo = "%")
+                val r = Analisis.msiVsContado(d.precioCentavos, descuento.toIntOrNull()?.coerceIn(0, 50) ?: 0, d.msi)
+                Text(
+                    if (r.porMsi >= 0) stringResource(R.string.conviene_msi, d.msi, Dinero.formatear(r.porMsi, false))
+                    else stringResource(R.string.conviene_contado, Dinero.formatear(-r.porMsi, false)),
+                    style = Texto.cuerpo, color = c.tinta,
+                )
+                Text(stringResource(R.string.msi_o_contado_nota), style = Texto.etiqueta, color = c.apagado)
             }
             if (d.precioCentavos == null || editando) {
                 CampoMonto(stringResource(R.string.precio), precio, { precio = it }, null)
@@ -343,5 +445,27 @@ private fun HojaDetalle(
             if (leyendo) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.marcador)
             TextButton({ vm.borrar(d); cerrar() }) { Text(stringResource(R.string.borrar), color = c.urgente) }
         }
+    }
+}
+
+/** 1.18: línea de los precios vistos, con el más bajo y el más alto en texto (la gráfica es apoyo, no la única señal). */
+@Composable
+private fun HistorialPrecio(historial: List<PrecioVisto>, actual: Long?) {
+    val c = LocalColores.current
+    val min = historial.minOf { it.centavos }
+    val max = historial.maxOf { it.centavos }
+    val texto = stringResource(R.string.historial_precio, Dinero.formatear(min, false), Dinero.formatear(max, false))
+    Column(Modifier.fillMaxWidth().padding(top = Espacio.s).semantics(mergeDescendants = true) { contentDescription = texto }) {
+        Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+            val rango = (max - min).coerceAtLeast(1).toFloat()
+            val paso = size.width / (historial.size - 1).coerceAtLeast(1)
+            val y = { v: Long -> size.height - 4f - (v - min) / rango * (size.height - 8f) }
+            val linea = Path()
+            historial.forEachIndexed { i, p -> if (i == 0) linea.moveTo(0f, y(p.centavos)) else linea.lineTo(i * paso, y(p.centavos)) }
+            drawPath(linea, c.marcador, style = Stroke(width = 3.dp.toPx()))
+            drawCircle(c.marcador, 4.dp.toPx(), Offset((historial.size - 1) * paso, y(historial.last().centavos)))
+        }
+        Text(texto, style = Texto.secundario, color = c.apagado)
+        if (actual != null && actual > min) Text(stringResource(R.string.arriba_del_minimo, Dinero.formatear(actual - min, false)), style = Texto.secundario, color = c.tinta)
     }
 }

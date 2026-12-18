@@ -153,13 +153,20 @@ interface CuentasDao {
     @Query("DELETE FROM meta") suspend fun vaciarMetas()
 
     // 1.17
-    @Query("SELECT * FROM deseo ORDER BY comprado, creado_en DESC") fun deseos(): Flow<List<Deseo>>
+    @Query("SELECT * FROM deseo ORDER BY comprado, orden, creado_en DESC") fun deseos(): Flow<List<Deseo>>
     @Query("SELECT * FROM deseo") suspend fun deseosLista(): List<Deseo>
     @Query("SELECT * FROM deseo WHERE id = :id") suspend fun deseo(id: Long): Deseo?
     @Upsert suspend fun guardarDeseo(d: Deseo): Long
     @Delete suspend fun borrarDeseo(d: Deseo)
     @Insert suspend fun insertarDeseos(d: List<Deseo>)
     @Query("DELETE FROM deseo") suspend fun vaciarDeseos()
+    @Query("SELECT * FROM precio_visto ORDER BY fecha") fun preciosVistos(): Flow<List<PrecioVisto>>
+    @Query("SELECT * FROM precio_visto") suspend fun preciosVistosLista(): List<PrecioVisto>
+    @Insert suspend fun insertarPrecioVisto(p: PrecioVisto)
+    @Insert suspend fun insertarPreciosVistos(p: List<PrecioVisto>)
+    @Query("DELETE FROM precio_visto WHERE deseo_id = :deseo AND fecha = :fecha") suspend fun borrarPrecioDelDia(deseo: Long, fecha: java.time.LocalDate)
+    @Query("DELETE FROM precio_visto WHERE deseo_id = :deseo AND id NOT IN (SELECT id FROM precio_visto WHERE deseo_id = :deseo ORDER BY fecha DESC LIMIT :max)") suspend fun recortarPrecios(deseo: Long, max: Int)
+    @Query("DELETE FROM precio_visto") suspend fun vaciarPreciosVistos()
 
     // 1.12
     @Query("SELECT * FROM persona ORDER BY nombre") fun personas(): Flow<List<Persona>>

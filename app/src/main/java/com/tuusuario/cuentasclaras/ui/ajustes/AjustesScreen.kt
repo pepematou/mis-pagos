@@ -307,6 +307,7 @@ fun FuncionesScreen(volver: () -> Unit, vm: AjustesViewModel = hiltViewModel()) 
         com.tuusuario.cuentasclaras.datos.preferencias.Funcion.TENDENCIAS to (R.string.tendencias to R.string.f_tendencias_desc),
         com.tuusuario.cuentasclaras.datos.preferencias.Funcion.ETIQUETAS to (R.string.etiquetas to R.string.f_etiquetas_desc),
         com.tuusuario.cuentasclaras.datos.preferencias.Funcion.DESEOS to (R.string.quiero_comprar to R.string.f_deseos_desc),
+        com.tuusuario.cuentasclaras.datos.preferencias.Funcion.LIBERACION to (R.string.se_te_libera to R.string.f_liberacion_desc),
     )
     Column(Modifier.fillMaxSize()) {
         com.tuusuario.cuentasclaras.ui.componentes.TituloPantalla(null, stringResource(R.string.funciones), volver = volver)

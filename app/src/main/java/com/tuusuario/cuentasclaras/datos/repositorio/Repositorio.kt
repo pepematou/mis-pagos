@@ -396,6 +396,25 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     }
     suspend fun borrarDeseo(d: com.tuusuario.cuentasclaras.datos.local.Deseo) = dao.borrarDeseo(d)
 
+    val preciosVistos = dao.preciosVistos()
+
+    /** 1.18: un precio por día por deseo; se guardan los últimos [MAX_PRECIOS]. */
+    suspend fun anotarPrecio(deseoId: Long, centavos: Long) = db.withTransaction {
+        dao.borrarPrecioDelDia(deseoId, hoy())
+        dao.insertarPrecioVisto(com.tuusuario.cuentasclaras.datos.local.PrecioVisto(deseoId = deseoId, fecha = hoy(), centavos = centavos))
+        dao.recortarPrecios(deseoId, MAX_PRECIOS)
+    }
+
+    /** 1.18: cambia la prioridad; los demás se renumeran para no repetir. */
+    suspend fun moverDeseo(id: Long, arriba: Boolean) = db.withTransaction {
+        val lista = dao.deseosLista().filter { !it.comprado }.sortedWith(compareBy({ it.orden }, { -it.creadoEn.toEpochDay() })).toMutableList()
+        val i = lista.indexOfFirst { it.id == id }
+        val j = if (arriba) i - 1 else i + 1
+        if (i < 0 || j !in lista.indices) return@withTransaction
+        java.util.Collections.swap(lista, i, j)
+        lista.forEachIndexed { n, d -> if (d.orden != n) dao.guardarDeseo(d.copy(orden = n)) }
+    }
+
     // ---------- Respaldo ----------
 
     suspend fun exportar(): Respaldo = db.withTransaction {
@@ -405,7 +424,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             compras = dao.comprasLista(), cobros = dao.cobrosLista(), cambios = dao.cambiosLista(),
             gastos = dao.gastosLista().map { it.copy(foto = null) }, reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
             prestamos = dao.prestamosLista(), metas = dao.metasLista(), personas = dao.personasLista(), retos = dao.retosLista(),
-            deseos = dao.deseosLista(),
+            deseos = dao.deseosLista(), preciosVistos = dao.preciosVistosLista(),
         )
     }
 
@@ -424,11 +443,11 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         dao.insertarIngresos(r.ingresos)
         dao.insertarPrestamos(r.prestamos); dao.insertarMetas(r.metas)
         dao.insertarPersonas(r.personas); dao.insertarRetos(r.retos)
-        dao.insertarDeseos(r.deseos)
+        dao.insertarDeseos(r.deseos); dao.insertarPreciosVistos(r.preciosVistos)
     }
 
     private suspend fun vaciar() {
-        dao.vaciarDeseos(); dao.vaciarPersonas(); dao.vaciarRetos(); dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
+        dao.vaciarPreciosVistos(); dao.vaciarDeseos(); dao.vaciarPersonas(); dao.vaciarRetos(); dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
         dao.vaciarCobros(); dao.vaciarCambios(); dao.vaciarSuscripciones(); dao.vaciarCompras(); dao.vaciarMetodos(); dao.vaciarCategorias()
     }
 
@@ -586,6 +605,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
 
     companion object {
         const val MAX_NOMBRE = 40
+        const val MAX_PRECIOS = 90
         const val MAX_NOTAS = 500
         val FRECUENCIAS_INGRESO = setOf(Frecuencia.SEMANAL, Frecuencia.QUINCENAL, Frecuencia.MENSUAL)
     }

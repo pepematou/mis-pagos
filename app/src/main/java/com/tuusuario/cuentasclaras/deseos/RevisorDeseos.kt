@@ -42,6 +42,8 @@ class RevisorDeseos @Inject constructor(
             precioAnterior = if (cambio) d.precioCentavos else d.precioAnterior,
             precioMinimo = listOfNotNull(d.precioMinimo, nuevo).minOrNull(),
             msi = p.msi ?: d.msi,
+            // El precio tachado solo vale junto con el precio que se leyó
+            precioAntesTienda = if (p.precioCentavos != null) p.precioAntes else d.precioAntesTienda,
             revisadoEn = ahora,
         )
     }
@@ -59,6 +61,7 @@ class RevisorDeseos @Inject constructor(
             if (d.url != null) descargador.producto(d.url!!)?.let { p ->
                 d = conLectura(d, p, System.currentTimeMillis())
                 repo.guardarDeseo(d)
+                p.precioCentavos?.let { repo.anotarPrecio(d.id, it) }
             }
             val precio = d.precioCentavos ?: return@forEach
             val ant = antes.precioCentavos
@@ -76,6 +79,24 @@ class RevisorDeseos @Inject constructor(
         // Solo se guardan claves de productos que siguen en la lista: el set no crece sin fin
         val ids = repo.deseosLista().map { it.id.toString() }.toSet()
         if (nuevos.isNotEmpty()) prefs.deseosAvisados((avisados + nuevos).filter { it.split('-').getOrNull(1) in ids }.toSet())
+    }
+
+    /**
+     * 1.18: 5 días antes del Buen Fin o del Hot Sale, si hay algo en la lista, un aviso (una vez por temporada).
+     * Va en el revisor diario, que corre aunque no haya internet.
+     */
+    suspend fun avisarTemporada() {
+        val a = prefs.actual()
+        if (!a.prendida(Funcion.DESEOS)) return
+        val hoy = repo.hoy()
+        val t = com.tuusuario.cuentasclaras.dominio.Temporadas.proxima(hoy)
+        val dias = java.time.temporal.ChronoUnit.DAYS.between(hoy, t.inicio)
+        val clave = "temporada-${t.inicio.year}-${t.nombre}"
+        if (dias !in 0..5 || clave in a.deseosAvisados) return
+        val pendientes = repo.deseosLista().count { !it.comprado }
+        if (pendientes == 0) return
+        notificador.avisarTemporada(t, pendientes)
+        prefs.deseosAvisados(a.deseosAvisados + clave)
     }
 
     /** Con algo con link en la lista y la revisión prendida, una vez al día con red; si no, se cancela. */

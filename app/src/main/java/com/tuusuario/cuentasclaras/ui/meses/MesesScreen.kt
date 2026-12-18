@@ -1,6 +1,12 @@
 package com.tuusuario.cuentasclaras.ui.meses
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.tuusuario.cuentasclaras.datos.preferencias.prendida
+import androidx.compose.ui.Alignment
+import com.tuusuario.cuentasclaras.dominio.Analisis
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +70,10 @@ fun MesesScreen(agregar: () -> Unit, volver: () -> Unit = {}, vm: MesesViewModel
     val hoy = remember { vm.hoy() }
     var abierta by remember { mutableStateOf<Agenda.EstadoCompraVista?>(null) }
     var confirmar by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    var simulando by remember { mutableStateOf<Agenda.EstadoCompraVista?>(null) }
+    val deseos by vm.deseos.collectAsStateWithLifecycle()
+    val deseosEnOrden by vm.deseosEnOrden.collectAsStateWithLifecycle()
+    val aj = com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current
     val a = ag
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -90,14 +100,9 @@ fun MesesScreen(agregar: () -> Unit, volver: () -> Unit = {}, vm: MesesViewModel
                 pluralStringResource(R.plurals.te_faltan, activas.size, Dinero.formatear(activas.sumOf { it.restante }, false), activas.size),
             )
         }
-        a.proximaLiberacion()?.let { l ->
-            item {
-                Text(
-                    stringResource(R.string.liberacion, Formato.mes(r, l.mes) + if (l.mes.year != hoy.year) " ${l.mes.year}" else "", Dinero.formatear(l.montoCentavos, false), l.nombres.joinToString(", ")),
-                    style = Texto.secundario, color = c.pagado, modifier = Modifier.padding(horizontal = Espacio.l),
-                )
-            }
-        }
+        // 1.18: línea de tiempo de lo que se te libera (antes, solo la próxima)
+        val libera = Analisis.liberacion(a, hoy)
+        if (libera.isNotEmpty() && aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.LIBERACION)) item { LineaLiberacion(libera, hoy) }
         items(compras, key = { it.compra.id }) { e -> TarjetaCompra(e, hoy) { abierta = e } }
         item { Spacer(Modifier.height(24.dp)) }
     }
@@ -114,12 +119,45 @@ fun MesesScreen(agregar: () -> Unit, volver: () -> Unit = {}, vm: MesesViewModel
                     }
                     if (e.compra.estado == EstadoCompra.ACTIVA) {
                         BotonSecundario(stringResource(R.string.registrar_pago_adelantado), { vm.pagarSiguiente(e.compra.id); abierta = null })
-                        BotonSecundario(stringResource(R.string.liquidar), { confirmar = r.getString(R.string.liquidar_texto) to { vm.liquidar(e.compra.id) }; abierta = null })
+                        BotonSecundario(stringResource(R.string.y_si_la_liquido), { simulando = e; abierta = null })
                     }
                     BotonSecundario(stringResource(R.string.eliminar), { confirmar = r.getString(R.string.eliminar_compra_texto) to { vm.eliminar(e.compra.id) }; abierta = null }, color = c.urgente)
                 }
             },
             confirmButton = { TextButton({ abierta = null }) { Text(stringResource(R.string.listo)) } },
+        )
+    }
+    simulando?.let { e ->
+        val l = remember(e, a) { a?.let { Analisis.liquidarAntes(e.compra, it.cobros, hoy) } }
+        // Efecto en Quiero comprar: el primero de la lista que cambia de fecha
+        val cambio = remember(e, a, deseos, deseosEnOrden) {
+            val ag0 = a ?: return@remember null
+            val sin = ag0.copy(cobros = ag0.cobros.filter { it.compraMesesId != e.compra.id || it.fecha.isBefore(hoy) })
+            val pendientes = deseos.filter { !it.comprado }
+            val conCompra = Analisis.planesDeseos(ag0, hoy, pendientes, deseosEnOrden)
+            val sinCompra = Analisis.planesDeseos(sin, hoy, pendientes, deseosEnOrden)
+            pendientes.filter { it.precioCentavos != null }.firstNotNullOfOrNull { d ->
+                val antes = conCompra[d.id]?.let(Analisis::mejor)?.desde
+                val despues = sinCompra[d.id]?.let(Analisis::mejor)?.desde
+                if (despues != null && (antes == null || despues < antes)) Triple(d.nombre, despues, antes) else null
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { simulando = null },
+            title = { Text(stringResource(R.string.y_si_la_liquido)) },
+            text = {
+                if (l != null) Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Text(stringResource(R.string.liquidar_pagas_hoy, Dinero.formatear(l.pagoHoy)), style = Texto.cuerpo)
+                    Text(if (l.ahorro > 0) stringResource(R.string.liquidar_ahorras, Dinero.formatear(l.ahorro)) else stringResource(R.string.liquidar_sin_ahorro), style = Texto.secundario)
+                    l.libera?.let { m -> Text(stringResource(R.string.liquidar_libera, Formato.mes(r, m.atDay(1)) + if (m.year != hoy.year) " ${m.year}" else "", Dinero.formatear(l.mensualidad, false)), style = Texto.secundario) }
+                    cambio?.let { (nombre, despues, antes) ->
+                        fun mes(m: YearMonth) = Formato.mes(r, m.atDay(1)) + if (m.year != hoy.year) " ${m.year}" else ""
+                        Text(stringResource(R.string.liquidar_deseo, nombre, mes(despues), antes?.let(::mes) ?: r.getString(R.string.mas_de_un_anio)), style = Texto.secundario, color = c.pagado)
+                    }
+                }
+            },
+            confirmButton = { TextButton({ vm.liquidar(e.compra.id); simulando = null }) { Text(stringResource(R.string.liquidar_si)) } },
+            dismissButton = { TextButton({ simulando = null }) { Text(stringResource(R.string.cancelar)) } },
         )
     }
     confirmar?.let { (texto, accion) ->
@@ -163,5 +201,35 @@ private fun TarjetaCompra(e: Agenda.EstadoCompraVista, hoy: java.time.LocalDate,
             Text(estadoTexto, style = Texto.secundario, color = c.apagado, modifier = Modifier.weight(1f))
             if (compra.estado == EstadoCompra.ACTIVA) Text(fin, style = Texto.secundario, color = c.apagado)
         }
+    }
+}
+
+/** 1.18: mes por mes, cuánto vuelve a tu bolsillo cuando termina cada compra a meses. */
+@Composable
+private fun LineaLiberacion(libera: List<Analisis.Liberacion>, hoy: java.time.LocalDate) {
+    val c = LocalColores.current
+    val r = LocalContext.current.resources
+    Column(Modifier.padding(horizontal = Espacio.l).fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(Espacio.l)) {
+        Text(stringResource(R.string.se_te_libera), style = Texto.subtitulo, color = c.tinta)
+        Text(stringResource(R.string.se_te_libera_desc), style = Texto.secundario, color = c.apagado)
+        Spacer(Modifier.height(Espacio.m))
+        libera.take(6).forEachIndexed { i, l ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                // Riel con punto: el texto dice lo mismo, el dibujo solo acompaña
+                Box(Modifier.width(20.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    if (i < minOf(libera.size, 6) - 1) Box(Modifier.padding(top = 10.dp).width(2.dp).fillMaxHeight().background(c.pagado.copy(alpha = 0.35f)))
+                    Box(Modifier.padding(top = 4.dp).size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.pagado))
+                }
+                Spacer(Modifier.width(Espacio.m))
+                Column(Modifier.weight(1f).padding(bottom = Espacio.m)) {
+                    Row {
+                        Text(Formato.mes(r, l.mes.atDay(1)).replaceFirstChar { it.uppercase() } + if (l.mes.year != hoy.year) " ${l.mes.year}" else "", style = Texto.cuerpo, color = c.tinta, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.libera_mas, Dinero.formatear(l.liberado, false)), style = Texto.cuerpo, color = c.pagado)
+                    }
+                    Text(l.terminan.joinToString(", "), style = Texto.secundario, color = c.apagado)
+                }
+            }
+        }
+        Text(stringResource(R.string.libera_acumulado, Dinero.formatear(libera.take(6).last().acumulado, false)), style = Texto.secundario, color = c.tinta)
     }
 }

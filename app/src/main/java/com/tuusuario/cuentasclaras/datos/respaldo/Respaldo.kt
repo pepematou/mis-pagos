@@ -51,6 +51,8 @@ data class Respaldo(
     val retos: List<com.tuusuario.cuentasclaras.datos.local.Reto> = emptyList(),
     // 1.17
     val deseos: List<com.tuusuario.cuentasclaras.datos.local.Deseo> = emptyList(),
+    // 1.18
+    val preciosVistos: List<com.tuusuario.cuentasclaras.datos.local.PrecioVisto> = emptyList(),
 ) {
     fun aJson(): ByteArray = json.encodeToString(serializer(), this).toByteArray()
 
@@ -130,8 +132,12 @@ data class Respaldo(
         deseos.forEach { d ->
             ok(d.nombre.isNotBlank() && texto(d.nombre, Repositorio.MAX_NOMBRE) && (d.url == null || com.tuusuario.cuentasclaras.dominio.LectorProducto.urlValida(d.url)) &&
                 (d.tienda == null || texto(d.tienda, Repositorio.MAX_NOMBRE)) && listOf(d.precioCentavos, d.precioAnterior, d.precioMinimo).all { it == null || monto(it) } &&
-                (d.msi == null || d.msi in 2..48) && fecha(d.creadoEn), "deseo")
+                (d.msi == null || d.msi in 2..48) && fecha(d.creadoEn) && (d.descuentoContado == null || d.descuentoContado in 0..50) &&
+                (d.precioAntesTienda == null || monto(d.precioAntesTienda)) && d.orden in 0..MAX_ELEMENTOS, "deseo")
         }
+        val idsDeseo = deseos.map { it.id }.toSet()
+        ok(preciosVistos.size <= MAX_ELEMENTOS * 10, "precios")
+        preciosVistos.forEach { ok(it.deseoId in idsDeseo && monto(it.centavos) && fecha(it.fecha), "precio") }
         metas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.objetivoCentavos) && it.ahorradoCentavos in 0..Dinero.MAXIMO && fecha(it.fechaLimite) && fecha(it.creadaEn), "meta") }
         ingresos.forEach { ok(fecha(it.proximoPago), "ingreso") }
         metodos.forEach { ok((it.saldoCentavos == null || it.saldoCentavos in 0..Dinero.MAXIMO) && (it.tasaAnual == null || it.tasaAnual in 0..50_000) && (it.pagoMinimoCentavos == null || it.pagoMinimoCentavos in 0..Dinero.MAXIMO), "deuda") }
@@ -147,7 +153,7 @@ data class Respaldo(
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 11
+        const val VERSION = 12
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

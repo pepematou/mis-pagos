@@ -19,8 +19,15 @@ class Descargador @Inject constructor() {
     /** Se cambia en pruebas para no salir a internet. */
     var bajar: suspend (String) -> String? = { url -> withContext(Dispatchers.IO) { runCatching { pagina(url) }.getOrNull() } }
 
-    suspend fun producto(url: String): LectorProducto.Producto? =
-        if (!LectorProducto.urlValida(url)) null else bajar(url)?.let(LectorProducto::leer)
+    suspend fun producto(url: String): LectorProducto.Producto? {
+        if (!LectorProducto.urlValida(url)) return null
+        val html = bajar(url) ?: return null
+        val p = LectorProducto.leer(html)
+        // 1.18: si es Shopify y falta algo, su JSON del mismo producto lo trae limpio
+        if (p.precioCentavos != null && p.precioAntes != null) return p
+        val js = LectorProducto.urlShopify(url, html) ?: return p
+        return LectorProducto.juntar(p, bajar(js)?.let(LectorProducto::leerShopify))
+    }
 
     private fun pagina(inicio: String): String? {
         var url = inicio

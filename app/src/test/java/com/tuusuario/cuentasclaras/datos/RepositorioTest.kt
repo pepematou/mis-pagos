@@ -241,10 +241,12 @@ class RepositorioTest {
         // 1.16: domiciliado también viaja
         db.dao().suscripcionesLista().first().let { repo.guardarSuscripcion(it.copy(domiciliado = true)) }
         // 1.17: Quiero comprar también viaja
-        repo.guardarDeseo(com.tuusuario.cuentasclaras.datos.local.Deseo(nombre = "Laptop", url = "https://www.liverpool.com.mx/p/123", tienda = "Liverpool", precioCentavos = 1_899_900, msi = 18, creadoEn = hoy))
+        val deseo = repo.guardarDeseo(com.tuusuario.cuentasclaras.datos.local.Deseo(nombre = "Laptop", url = "https://www.liverpool.com.mx/p/123", tienda = "Liverpool", precioCentavos = 1_899_900, msi = 18, creadoEn = hoy, descuentoContado = 10, orden = 2))
+        repo.anotarPrecio(deseo, 1_899_900) // 1.18
         val antes = repo.exportar()
         assertEquals(5_500, antes.metodos.single().tasaAnual)
         assertEquals(18, antes.deseos.single().msi)
+        assertEquals(1_899_900L, antes.preciosVistos.single().centavos)
         assertTrue(antes.suscripciones.single().domiciliado)
         assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size); assertEquals(pid, antes.personas.single().id); assertEquals(1, antes.retos.size)
         val bytes = antes.aJson()

@@ -151,4 +151,14 @@ class MigracionTest {
         db.execSQL("INSERT INTO deseo (nombre, creado_en, comprado) VALUES ('Tele', 20000, 0)")
         db.query("SELECT nombre, precio_centavos FROM deseo").use { it.moveToFirst(); assertEquals("Tele", it.getString(0)); assertTrue(it.isNull(1)) }
     }
+
+    @Test fun de12a13AgregaOrdenEHistorialConElPrecioQueYaHabia() {
+        ayudante.createDatabase("prueba13", 12).apply {
+            execSQL("INSERT INTO deseo (id, nombre, precio_centavos, creado_en, comprado) VALUES (1, 'Dron', 2339900, 20000, 0), (2, 'Sin precio', NULL, 20000, 0)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba13", 13, true, BaseDatos.MIGRACION_12_13)
+        db.query("SELECT orden, descuento_contado FROM deseo WHERE id = 1").use { it.moveToFirst(); assertEquals(0, it.getInt(0)); assertTrue(it.isNull(1)) }
+        db.query("SELECT deseo_id, centavos FROM precio_visto").use { assertEquals(1, it.count); it.moveToFirst(); assertEquals(1, it.getInt(0)); assertEquals(2339900L, it.getLong(1)) }
+    }
 }

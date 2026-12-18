@@ -274,6 +274,7 @@ fun AppNavegacion(
                     abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                     compradoMeses = { d, total, meses -> nav.navigate(Rutas.compra(d, total, meses)) },
                     compradoContado = { d, total -> nav.navigate(Rutas.gasto(monto = total, comercio = d)) },
+                    abrirMetas = { nav.navigate(Rutas.METAS) },
                 )
             }
             composable(Rutas.PRONOSTICO) { com.tuusuario.cuentasclaras.ui.extras.PronosticoScreen(volver = nav::popBackStack, abrirIngresos = { nav.navigate(Rutas.INGRESOS) }, registrarCompra = { nav.navigate(Rutas.COMPRA) }) }

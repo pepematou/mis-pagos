@@ -13,9 +13,9 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
     entities = [
         Categoria::class, MetodoPago::class, Suscripcion::class, CompraMeses::class, Cobro::class, CambioPrecio::class,
         Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class, Ingreso::class,
-        Prestamo::class, Meta::class, Persona::class, Reto::class, Deseo::class,
+        Prestamo::class, Meta::class, Persona::class, Reto::class, Deseo::class, PrecioVisto::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -185,13 +185,26 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        /** 1.18: prioridad, descuento de contado, precio tachado e historial de precios. */
+        val MIGRACION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `deseo` ADD COLUMN `orden` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `deseo` ADD COLUMN `descuento_contado` INTEGER")
+                db.execSQL("ALTER TABLE `deseo` ADD COLUMN `precio_antes_tienda` INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `precio_visto` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `deseo_id` INTEGER NOT NULL, `fecha` INTEGER NOT NULL, `centavos` INTEGER NOT NULL, FOREIGN KEY(`deseo_id`) REFERENCES `deseo`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_precio_visto_deseo_id` ON `precio_visto` (`deseo_id`)")
+                // El precio que ya tenían cuenta como primer punto del historial
+                db.execSQL("INSERT INTO precio_visto (deseo_id, fecha, centavos) SELECT id, creado_en, precio_centavos FROM deseo WHERE precio_centavos IS NOT NULL")
+            }
+        }
+
         /** Base cifrada con SQLCipher. La llave viene de [com.tuusuario.cuentasclaras.seguridad.LlaveBaseDatos]. */
         fun crear(context: Context, llave: ByteArray): BaseDatos {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
                 .openHelperFactory(SupportOpenHelperFactory(llave))
                 .addCallback(alCrear)
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13)
                 // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
                 .build()
         }

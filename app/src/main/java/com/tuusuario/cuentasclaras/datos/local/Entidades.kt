@@ -304,6 +304,26 @@ data class Deseo(
     @ColumnInfo(name = "revisado_en") val revisadoEn: Long? = null,
     @ColumnInfo(name = "creado_en") @Serializable(FechaSerializer::class) val creadoEn: LocalDate,
     val comprado: Boolean = false,
+    // 1.18
+    @ColumnInfo(defaultValue = "0") val orden: Int = 0,
+    /** % de descuento si se paga de contado (para "¿MSI o contado?"). */
+    @ColumnInfo(name = "descuento_contado") val descuentoContado: Int? = null,
+    /** Precio tachado que muestra la tienda. */
+    @ColumnInfo(name = "precio_antes_tienda") val precioAntesTienda: Long? = null,
+)
+
+/** 1.18: historial de precios leídos de la tienda (máximo [com.tuusuario.cuentasclaras.datos.repositorio.Repositorio.MAX_PRECIOS] por deseo). */
+@Serializable
+@Entity(
+    tableName = "precio_visto",
+    foreignKeys = [ForeignKey(entity = Deseo::class, parentColumns = ["id"], childColumns = ["deseo_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("deseo_id")],
+)
+data class PrecioVisto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "deseo_id") val deseoId: Long,
+    @Serializable(FechaSerializer::class) val fecha: LocalDate,
+    val centavos: Long,
 )
 
 /** 1.12: para repartir gastos por persona (yo, pareja, hijos…). Sin llave foránea: al borrar se limpian las referencias. */

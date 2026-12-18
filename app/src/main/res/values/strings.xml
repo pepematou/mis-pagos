@@ -928,7 +928,7 @@
     <string name="ya_comprados">Ya comprados</string>
     <string name="revisar_precios">Revisar precios a diario</string>
     <string name="revisar_precios_desc">Una vez al día, con internet, vuelvo a leer el precio y te aviso si baja</string>
-    <string name="deseos_nota">Cuento lo que ganas, tus pagos fijos, tus meses y lo que sueles gastar, y dejo libre el 10 %. No cuento lo que debes en la tarjeta fuera de meses.</string>
+    <string name="deseos_nota">Cuento lo que ganas, tus pagos fijos, tus meses, el mínimo de tus tarjetas con saldo y lo que sueles gastar, y dejo libre el 10 %.</string>
     <string name="sin_tienda">Sin link</string>
     <string name="antes_precio">↓ antes %1$s</string>
     <string name="msi_chip">%1$d MSI · %2$s/mes</string>
@@ -961,4 +961,44 @@
     <string name="notif_deseo_alcanza_contado">Ya te alcanza %1$s de contado</string>
     <string name="notif_deseo_alcanza_msi">Ya te alcanza %1$s a %2$d MSI</string>
     <string name="notif_deseo_texto">Toca para verlo en Quiero comprar</string>
+
+    <!-- 1.18 -->
+    <string name="buen_fin">El Buen Fin</string>
+    <string name="hot_sale">El Hot Sale</string>
+    <string name="temporada_ya">%1$s ya empezó: revisa tu lista</string>
+    <plurals name="temporada_en">
+        <item quantity="one">%1$s empieza mañana</item>
+        <item quantity="other">%1$s empieza en %2$d días</item>
+    </plurals>
+    <string name="calcular_en_orden">Calcular en orden</string>
+    <string name="calcular_en_orden_desc">Lo de arriba se compra primero y lo de abajo espera su turno</string>
+    <string name="despues_de_arriba">Después de lo de arriba:</string>
+    <string name="subir_prioridad">Subir %1$s</string>
+    <string name="bajar_prioridad">Bajar %1$s</string>
+    <string name="descuento_tienda">−%1$d %% en la tienda</string>
+    <string name="antes_tienda">La tienda lo tenía en %1$s</string>
+    <string name="se_libera_linea">En %1$s se te liberan %2$s al mes (%3$s)</string>
+    <string name="ahorrar_para_esto">Ahorrar para esto</string>
+    <string name="ahorrar_para_esto_cuota">Ahorrar para esto: %1$s por quincena</string>
+    <string name="msi_o_contado">¿Meses o contado?</string>
+    <string name="descuento_contado">Descuento si pagas de contado</string>
+    <string name="conviene_msi">Conviene a %1$d MSI: mientras pagas, tu dinero guardado te deja %2$s</string>
+    <string name="conviene_contado">Conviene de contado: te ahorras %1$s</string>
+    <string name="msi_o_contado_nota">Supongo que lo que no gastas hoy lo guardas y rinde 7 % al año.</string>
+    <string name="historial_precio">Más bajo %1$s · más alto %2$s</string>
+    <string name="arriba_del_minimo">Hoy está %1$s arriba de su precio más bajo</string>
+    <string name="se_te_libera">Se te libera</string>
+    <string name="f_liberacion_desc">Cuándo terminan tus compras a meses y cuánto dinero se te libera</string>
+    <string name="se_te_libera_desc">Cuando terminas una compra a meses, esa mensualidad vuelve a tu bolsillo</string>
+    <string name="libera_mas">+%1$s/mes</string>
+    <string name="libera_acumulado">En total %1$s al mes</string>
+    <string name="y_si_la_liquido">¿Y si la liquido?</string>
+    <string name="liquidar_pagas_hoy">Pagarías hoy %1$s</string>
+    <string name="liquidar_ahorras">Te ahorras %1$s de intereses</string>
+    <string name="liquidar_sin_ahorro">Es sin intereses: no te ahorras nada, solo te quitas la mensualidad</string>
+    <string name="liquidar_libera">Desde %1$s ya no pagas %2$s al mes</string>
+    <string name="liquidar_deseo">%1$s te alcanzaría en %2$s en vez de %3$s</string>
+    <string name="liquidar_si">Sí, liquidarla</string>
+    <string name="notif_temporada">%1$s empieza el %2$s: tienes %3$d cosas en Quiero comprar</string>
+    <string name="notif_temporada_texto">Revisa cuándo te alcanza cada una antes de comprar</string>
 </resources>

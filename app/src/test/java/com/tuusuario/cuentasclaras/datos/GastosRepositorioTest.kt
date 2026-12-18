@@ -270,6 +270,28 @@ class GastosRepositorioTest {
         assertEquals(399_900L, db.dao().deseo(id)!!.precioCentavos)        // sin precio leído se queda el de antes
     }
 
+    @Test fun avisoDeTemporadaUnaVezYSoloConAlgoEnLaLista() = runTest {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val notificador = com.tuusuario.cuentasclaras.avisos.Notificador(ctx).also { it.crearCanales() }
+        val prefs = com.tuusuario.cuentasclaras.datos.preferencias.Preferencias(ctx)
+        prefs.deseosAvisados(emptySet())
+        val revisor = com.tuusuario.cuentasclaras.deseos.RevisorDeseos(ctx, repo, prefs, com.tuusuario.cuentasclaras.datos.red.Descargador(), notificador)
+        val nm = org.robolectric.Shadows.shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        ahora = LocalDateTime.of(2026, 11, 9, 9, 0)  // Buen Fin 2026: 12 al 16 de noviembre
+        revisor.avisarTemporada()
+        assertEquals(0, nm.allNotifications.size)                         // lista vacía: nada
+        repo.guardarDeseo(com.tuusuario.cuentasclaras.datos.local.Deseo(nombre = "Tele", precioCentavos = 899_900, creadoEn = repo.hoy()))
+        revisor.avisarTemporada()
+        assertEquals(1, nm.allNotifications.size)
+        assertTrue(nm.allNotifications.single().extras.getCharSequence("android.title").toString().startsWith("El Buen Fin empieza"))
+        revisor.avisarTemporada()
+        assertEquals(1, nm.allNotifications.size)                         // no se repite
+        ahora = LocalDateTime.of(2026, 10, 1, 9, 0); ctx.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        revisor.avisarTemporada()
+        assertEquals(0, nm.allNotifications.size)                         // falta mucho
+    }
+
     @Test fun ingresosYLimiteViajanEnElRespaldo() = runTest {
         repo.guardarIngreso(com.tuusuario.cuentasclaras.datos.local.Ingreso(nombre = "Sueldo", montoCentavos = 1_000_000, frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.QUINCENAL))
         db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(limiteCentavos = 300_000)) }
