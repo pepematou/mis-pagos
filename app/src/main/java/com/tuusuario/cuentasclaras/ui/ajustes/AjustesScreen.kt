@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -324,14 +325,17 @@ private fun Opcion(titulo: String, sub: String?, color: Color = LocalColores.cur
 private fun Interruptor(titulo: String, sub: String, valor: Boolean, onCambio: (Boolean) -> Unit, habilitado: Boolean = true) {
     val c = LocalColores.current
     Row(
-        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(horizontal = Espacio.l, vertical = Espacio.m),
+        // 1.16: todo el renglón cambia el interruptor, no solo el switch
+        Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
+            .toggleable(valor, enabled = habilitado, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCambio)
+            .padding(horizontal = Espacio.l, vertical = Espacio.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(titulo, style = Texto.cuerpo, color = c.tinta)
             Text(sub, style = Texto.secundario, color = c.apagado)
         }
-        Switch(valor, onCambio, enabled = habilitado, colors = coloresSwitch())
+        Switch(valor, null, enabled = habilitado, colors = coloresSwitch())
     }
 }
 

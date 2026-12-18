@@ -110,8 +110,8 @@ class ActualizacionesTest {
 
     @Test fun widgetSinMontosSiEstaBloqueado() {
         val hoy = java.time.LocalDate.of(2026, 11, 21)
-        val bloqueado = com.tuusuario.cuentasclaras.widget.WidgetPagos.vistas(ctx, null, hoy)
-        val abierto = com.tuusuario.cuentasclaras.widget.WidgetPagos.vistas(ctx, com.tuusuario.cuentasclaras.datos.repositorio.Agenda(), hoy)
+        val bloqueado = com.tuusuario.cuentasclaras.widget.WidgetPagos.dibujar(ctx, null, hoy)
+        val abierto = com.tuusuario.cuentasclaras.widget.WidgetPagos.dibujar(ctx, com.tuusuario.cuentasclaras.datos.repositorio.Agenda(), hoy)
         val padre = android.widget.FrameLayout(ctx)
         val v1 = bloqueado.apply(ctx, padre); val v2 = abierto.apply(ctx, padre)
         val monto = com.tuusuario.cuentasclaras.R.id.widget_monto

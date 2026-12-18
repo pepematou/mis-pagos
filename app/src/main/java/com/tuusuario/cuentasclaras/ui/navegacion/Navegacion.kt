@@ -212,6 +212,7 @@ fun AppNavegacion(
                     agregar = { nav.navigate(Rutas.editor()) }, abrirMeses = { ir(nav, Rutas.MESES) }, abrirTarjetas = { nav.navigate(Rutas.TARJETAS) }, abrirIngresos = { nav.navigate(Rutas.INGRESOS) },
                     abrirCategorias = { nav.navigate(Rutas.CATEGORIAS) }, abrirDeteccion = { nav.navigate(Rutas.DETECCION) },
                     buscar = { nav.navigate("buscar") }, abrirMetas = { nav.navigate(Rutas.METAS) }, abrirPronostico = { nav.navigate(Rutas.PRONOSTICO) }, abrirDeudas = { nav.navigate(Rutas.DEUDAS) }, abrirPrestamos = { nav.navigate(Rutas.PRESTAMOS) },
+                    abrirGastos = { ir(nav, Rutas.GASTOS) }, abrirPersonas = { nav.navigate(Rutas.PERSONAS) }, abrirEstadoCuenta = { nav.navigate(Rutas.ESTADO_CUENTA) }, abrirTicket = { nav.navigate(Rutas.TICKET) },
                 )
             }
             composable(Rutas.MESES) { MesesScreen(agregar = { nav.navigate(Rutas.COMPRA) }, volver = nav::popBackStack) }

@@ -146,17 +146,18 @@ fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier
 
 /** RF-09: tarjeta del total con número que rueda (§10.6). Las animaciones respetan la escala de animación del sistema. */
 @Composable
-fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null) {
+/** [compacta] (1.16): para ponerla junto a otra en una fila; quien llama pone el margen y el ancho. */
+fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null, compacta: Boolean = false) {
     val c = LocalColores.current
     val r = LocalContext.current.resources
     if (c.sunbringer) return BannerTotal(etiqueta, montoCentavos, detalle, "$etiqueta ${Formato.montoHablado(r, montoCentavos)}. $detalle", modifier, onClick, pista)
     Column(
-        modifier.fillMaxWidth().padding(horizontal = Espacio.l)
+        modifier.fillMaxWidth().padding(horizontal = if (compacta) 0.dp else Espacio.l)
             // 1.8.1: en Cristal, vidrio azul a índigo (88 %: el texto blanco al 85 % sigue arriba de 4.5:1)
             .then(if (c.vidrio) Modifier.superficie(c, RoundedCornerShape(Espacio.radioL), Color(0xFF2E3AAE).copy(alpha = 0.88f))
                 else Modifier.clip(RoundedCornerShape(Espacio.radioL)).background(c.tarjetaFuerte))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick, role = Role.Button) else Modifier)
-            .padding(Espacio.l)
+            .padding(if (compacta) Espacio.m else Espacio.l)
             .clearAndSetSemantics { contentDescription = "$etiqueta ${Formato.montoHablado(r, montoCentavos)}. $detalle" },
     ) {
         Text(etiqueta, style = Texto.secundario, color = c.sobreFuerte.copy(alpha = 0.85f))
@@ -164,7 +165,7 @@ fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifie
         val texto = Dinero.formatear(montoAnimado(montoCentavos), conCentavos = false)
         Text(
             texto, color = c.sobreFuerte, maxLines = 1,
-            style = Texto.montoXl.copy(fontSize = if (texto.length > 9) 36.sp else 48.sp), // §10.5 montos grandes
+            style = Texto.montoXl.copy(fontSize = if (compacta) (if (texto.length > 8) 24.sp else 30.sp) else if (texto.length > 9) 36.sp else 48.sp), // §10.5 montos grandes
         )
         Spacer(Modifier.height(Espacio.s))
         AnimatedContent(detalle, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "detalle") {

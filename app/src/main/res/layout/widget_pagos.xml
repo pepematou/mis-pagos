@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1.8: widget de pantalla de inicio. RemoteViews solo admite vistas sencillas. -->
+<!-- 1.8: widget de pantalla de inicio. RemoteViews solo admite vistas sencillas.
+     1.16: sin fondo; los colores del texto los pone el código según el fondo de pantalla. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_fondo"
+    android:background="@android:color/transparent"
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="16dp">
@@ -16,6 +17,7 @@
         android:fontFamily="@font/plex_sans_500"
         android:text="@string/widget_este_mes"
         android:textColor="@color/widget_apagado"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
         android:textSize="13sp" />
 
     <TextView
@@ -26,6 +28,7 @@
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
         android:textColor="@color/widget_texto"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
         android:textSize="26sp" />
 
     <TextView
@@ -36,6 +39,7 @@
         android:fontFamily="@font/plex_sans_400"
         android:maxLines="1"
         android:textColor="@color/widget_apagado"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
         android:textSize="13sp" />
 
     <TextView
@@ -45,6 +49,7 @@
         android:fontFamily="@font/plex_sans_500"
         android:maxLines="1"
         android:textColor="@color/widget_marca"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

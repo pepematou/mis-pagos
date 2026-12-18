@@ -843,4 +843,32 @@
     <string name="reporte_categorias">Por categoría</string>
     <string name="reporte_pagos_mes">Pagos del mes</string>
     <string name="reporte_pie">Hecho con Mis Pagos. Los datos no salieron de tu teléfono hasta que tú compartiste este archivo.</string>
+    <!-- 1.16 -->
+    <string name="gastado_mes">Gastado</string>
+    <string name="por_pagar">Por pagar</string>
+    <string name="falta_x">Falta %1$s</string>
+    <string name="todo_pagado">Todo pagado ✓</string>
+    <string name="gasto_mas">%1$s más que en %2$s</string>
+    <string name="gasto_menos">%1$s menos que en %2$s</string>
+    <string name="gasto_primer_mes">Toca para ver tus gastos</string>
+    <string name="desglose_completo">Suscripciones: %1$s\nCompras a meses: %2$s\nTarjetas (pago mínimo): %3$s\n\nTotal del mes: %4$s\nFalta por pagar: %5$s</string>
+    <string name="herramientas">Herramientas</string>
+    <string name="atajo_personas">Personas</string>
+    <string name="atajo_estado">Estado de cuenta</string>
+    <string name="atajo_ticket">Ticket</string>
+    <string name="gastos_por_categoria">Tus gastos este mes</string>
+    <string name="gastos_por_categoria_desc">Lo que anotaste en Gastos. Arriba van tus servicios y compras a meses.</string>
+    <string name="reporte_pdf">Reporte PDF</string>
+    <string name="estado_cuenta_corto">Estado de cuenta</string>
+    <string name="mas_herramientas">Más para tus gastos</string>
+    <string name="widget_gastado_nombre">Gastado y por pagar</string>
+    <string name="widget_gastado_desc">Lo que llevas gastado y lo que te falta pagar este mes</string>
+    <string name="widget_queda_nombre">Te quedan</string>
+    <string name="widget_queda_desc">Cuánto te queda del mes y cuánto puedes gastar por día</string>
+    <string name="widget_agregar_nombre">Agregar gasto</string>
+    <string name="widget_agregar_desc">Un toque para anotar un gasto</string>
+    <string name="widget_por_dia">%1$s por día hasta el %2$s</string>
+    <string name="widget_anota_ingresos">Anota tus ingresos para ver cuánto te queda</string>
+    <string name="widget_gasto">Gasto</string>
+    <string name="te_pasas_titulo">Te pasas por</string>
 </resources>

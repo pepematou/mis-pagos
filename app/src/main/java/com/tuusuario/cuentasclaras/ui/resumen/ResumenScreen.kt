@@ -97,13 +97,18 @@ fun ResumenScreen(buscarEtiqueta: (String) -> Unit = {}, darDeAlta: (com.tuusuar
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
         item {
-            TituloPantalla(stringResource(R.string.resumen_sub), stringResource(R.string.nav_resumen)) {
-                androidx.compose.material3.IconButton({ hojaReporte = true }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.reporte_mes), tint = c.tinta) }
-            }
+            TituloPantalla(stringResource(R.string.resumen_sub), stringResource(R.string.nav_resumen))
         }
         if (ag == null) return@LazyColumn
         item {
-            GrupoChips(null, listOf(false to stringResource(R.string.por_mes), true to stringResource(R.string.por_anio)), anual, { anual = it }, M)
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                GrupoChips(null, listOf(false to stringResource(R.string.por_mes), true to stringResource(R.string.por_anio)), anual, { anual = it }, M.weight(1f))
+                // 1.16: el reporte a la vista, no solo como ícono
+                androidx.compose.material3.AssistChip(
+                    { hojaReporte = true }, { Text(stringResource(R.string.reporte_pdf)) }, Modifier.padding(end = Espacio.l),
+                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Share, null, tint = c.marcador) },
+                )
+            }
         }
         if (barras.isEmpty()) {
             item { EstadoVacio(stringResource(R.string.vacio_resumen), null, {}) }
@@ -123,6 +128,19 @@ fun ResumenScreen(buscarEtiqueta: (String) -> Unit = {}, darDeAlta: (com.tuusuar
                         style = Texto.cuerpo, color = if (q.queda >= 0) c.pagado else c.urgente,
                     )
                 }
+            }
+        }
+        // 1.16: los gastos del día por categoría (las barras de arriba son solo servicios y compras a meses)
+        val delMes = if (anual) emptyList() else a.gastosPorCategoria(vm.hoy())
+        if (delMes.isNotEmpty()) item(key = "gastosCat") {
+            val max = delMes.maxOf { it.montoCentavos }
+            Tarjeta(M) {
+                Text(stringResource(R.string.gastos_por_categoria), style = Texto.subtitulo, color = c.tinta)
+                Text(stringResource(R.string.gastos_por_categoria_desc), style = Texto.secundario, color = c.apagado)
+                Spacer(Modifier.height(Espacio.s))
+                delMes.forEach { BarraCategoria(it.categoria.nombre.ifEmpty { stringResource(R.string.sin_categoria) }, it.montoCentavos, it.porcentaje, it.montoCentavos / max.toFloat()) }
+                Spacer(Modifier.height(Espacio.s))
+                Text(stringResource(R.string.total_mensual_x, Dinero.formatear(delMes.sumOf { it.montoCentavos }, false)), style = Texto.cuerpo, color = c.tinta)
             }
         }
         // 1.13: cobros que se repiten y todavía no son suscripción

@@ -61,6 +61,24 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pagos_info" />
         </receiver>
+        <receiver android:name=".widget.WidgetGastado" android:exported="false" android:label="@string/widget_gastado_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gastado_info" />
+        </receiver>
+        <receiver android:name=".widget.WidgetQueda" android:exported="false" android:label="@string/widget_queda_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_queda_info" />
+        </receiver>
+        <receiver android:name=".widget.WidgetAgregar" android:exported="false" android:label="@string/widget_agregar_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_agregar_info" />
+        </receiver>
 
         <activity
             android:name=".MainActivity"

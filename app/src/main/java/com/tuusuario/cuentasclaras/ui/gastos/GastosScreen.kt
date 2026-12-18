@@ -176,7 +176,7 @@ fun GastosScreen(
             val mes = YearMonth.from(hoy)
             val meses = ag.cobros.filter { it.compraMesesId != null && YearMonth.from(it.fecha) == mes }.sumOf { it.montoCentavos }
             val activas = ag.compras.count { it.estado == EstadoCompra.ACTIVA }
-            EnlaceMeses(meses, activas, abrirMeses)
+            if (activas > 0) EnlaceMeses(meses, activas, abrirMeses)
         }
         // 1.8: límites por categoría (se ponen en Ajustes › Categorías)
         val usos = ag.usoCategorias(hoy)
@@ -199,8 +199,10 @@ fun GastosScreen(
             )
         }
         // 1.12: retos de no gastar
-        if (aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.RETOS)) item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
-        item { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
+        // 1.16: lo que ya está en uso va arriba; las invitaciones (sin retos, sin detección) van después de la lista
+        val retos = aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.RETOS)
+        if (retos && ag.retos.isNotEmpty()) item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
+        if (conPermiso) item(key = "deteccion") { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
 
         val pendientes = ag.pendientes()
         if (pendientes.isNotEmpty()) {
@@ -245,6 +247,12 @@ fun GastosScreen(
                 Box(Modifier.padding(horizontal = Espacio.l).animateItem()) { RenglonGasto(g, ag, pendiente = false) { abrirGasto(g.id) } }
             }
         }
+        if (!conPermiso || (retos && ag.retos.isEmpty()) || ag.compras.none { it.estado == EstadoCompra.ACTIVA }) item(key = "mas") {
+            Seccion(stringResource(R.string.mas_herramientas), Modifier.padding(start = Espacio.l, end = Espacio.l, top = Espacio.m))
+        }
+        if (!conPermiso) item(key = "deteccion") { EstadoDeteccion(conPermiso, ag, aj, abrirDeteccion) { vm.pausar(false) } }
+        if (retos && ag.retos.isEmpty()) item(key = "retos") { com.tuusuario.cuentasclaras.ui.extras.TarjetaRetos(ag, hoy, vm::crearReto, vm::borrarReto, Modifier.padding(horizontal = Espacio.l)) }
+        if (ag.compras.none { it.estado == EstadoCompra.ACTIVA }) item(key = "meses") { EnlaceMeses(0, 0, abrirMeses) }
         item { Spacer(Modifier.height(24.dp)) }
     }
 
@@ -256,7 +264,7 @@ fun GastosScreen(
                     GrupoChips(
                         stringResource(R.string.origen),
                         listOf<Pair<OrigenGasto?, String>>(null to stringResource(R.string.todos), OrigenGasto.NOTIFICACION to stringResource(R.string.detectado),
-                            OrigenGasto.MANUAL to stringResource(R.string.a_mano), OrigenGasto.TICKET to stringResource(R.string.ticket)),
+                            OrigenGasto.MANUAL to stringResource(R.string.a_mano), OrigenGasto.TICKET to stringResource(R.string.ticket), OrigenGasto.ESTADO_CUENTA to stringResource(R.string.estado_cuenta_corto)),
                         filtroOrigen, { filtroOrigen = it },
                     )
                     GrupoChips(

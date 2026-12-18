@@ -108,6 +108,37 @@ data class Agenda(
         )
     }
 
+    data class PorPagar(val total: Long, val falta: Long, val deSuscripciones: Long, val deMeses: Long, val deTarjetas: Long)
+
+    /**
+     * 1.16: todo lo que se paga este mes: cobros (suscripciones y mensualidades) más el pago mínimo de las tarjetas
+     * que vencen este mes, sin las mensualidades de esa tarjeta que ya se contaron (el mínimo las incluye).
+     */
+    fun porPagar(hoy: LocalDate): PorPagar {
+        val t = totalDelMes(hoy)
+        val cobrosMes = cobrosEntre(hoy.withDayOfMonth(1), hoy.with(TemporalAdjusters.lastDayOfMonth()))
+        val mes = java.time.YearMonth.from(hoy)
+        val tarjetas = diasLimiteEn(mes).flatMap { pagosTarjetaEn(mes.atDay(it), hoy) }.mapNotNull { p ->
+            val minimo = metodoPorId[p.metodoId]?.pagoMinimoCentavos ?: return@mapNotNull null
+            maxOf(0, minimo - p.mesesCentavos) to (p.estado != VentanaTarjeta.Estado.Pagada)
+        }
+        val deTarjetas = tarjetas.sumOf { it.first }
+        val falta = cobrosMes.filter { it.estado != EstadoCobro.PAGADO }.sumOf { it.montoCentavos } + tarjetas.filter { it.second }.sumOf { it.first }
+        return PorPagar(t.totalCentavos + deTarjetas, falta, t.deSuscripciones, t.deMeses, deTarjetas)
+    }
+
+    /** 1.16: solo los gastos del día del mes, por categoría (Resumen los muestra aparte de los cobros). */
+    fun gastosPorCategoria(hoy: LocalDate): List<BarraCategoria> {
+        val inicio = hoy.withDayOfMonth(1)
+        val fin = hoy.with(TemporalAdjusters.lastDayOfMonth())
+        val montos = gastos.filter { esGastoDelDia(it) && !it.fecha.toLocalDate().isBefore(inicio) && !it.fecha.toLocalDate().isAfter(fin) }
+            .groupBy { it.categoriaId }.mapValues { (_, l) -> l.sumOf { it.montoCentavos } }
+        val sinCategoria = Categoria(0, "", "#94A3B8")
+        val lista = montos.entries.sortedByDescending { it.value }.map { (id, m) -> (categorias.firstOrNull { it.id == id } ?: sinCategoria) to m }
+        val pct = Calculos.porcentajes(lista.map { it.second })
+        return lista.mapIndexed { i, (c, m) -> BarraCategoria(c, m, pct[i]) }
+    }
+
     /** Próximos cobros desde hoy, más los vencidos sin confirmar (RN-04). */
     fun proximos(hoy: LocalDate, dias: Long = 31): List<CobroVista> {
         val vencidos = cobros.filter { c ->

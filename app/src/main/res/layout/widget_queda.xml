@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.16: te quedan / por día, sin fondo. Los colores los pone WidgetQueda. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/wq_titulo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_500"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/wq_monto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_600"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
+        android:textSize="32sp" />
+
+    <TextView
+        android:id="@+id/wq_dia"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_400"
+        android:maxLines="2"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
+        android:textSize="13sp" />
+</LinearLayout>

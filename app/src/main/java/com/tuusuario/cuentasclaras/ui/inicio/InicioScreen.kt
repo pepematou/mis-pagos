@@ -1,6 +1,9 @@
 package com.tuusuario.cuentasclaras.ui.inicio
 
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Lock
 import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import com.tuusuario.cuentasclaras.datos.repositorio.CobroVista
@@ -82,8 +85,9 @@ import com.tuusuario.cuentasclaras.ui.componentes.TituloPantalla
 import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -152,22 +156,34 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 )
             }
         }
-        if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty() && e.queda == null) {
+        if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty() && e.queda == null && !e.hayGastos) {
             item { EstadoVacio(stringResource(R.string.vacio_inicio), stringResource(R.string.agregar_suscripcion), agregar) }
             return@LazyColumn
         }
-        item {
-            val partes = listOfNotNull(
-                pluralStringResource(R.plurals.servicios, e.total.servicios, e.total.servicios).takeIf { e.total.servicios > 0 },
-                pluralStringResource(R.plurals.compras_meses, e.total.compras, e.total.compras).takeIf { e.total.compras > 0 },
-            ).joinToString(stringResource(R.string.y))
-            // Recién agregados: el primer cobro cae el mes que entra; se explica en vez de mostrar un $0 sin contexto
-            val detalle = when {
-                partes.isNotEmpty() -> partes
-                e.alMes > 0 && e.primerCobro != null -> stringResource(R.string.sin_cobros_aun, Dinero.formatear(e.alMes, conCentavos = false), Formato.fechaLarga(r, e.primerCobro!!))
-                else -> stringResource(R.string.sin_cobros_mes)
+        // 1.16: dos apartados: lo gastado y lo que se paga en el mes
+        item(key = "totales") {
+            val p = e.porPagar
+            val g = e.gastado
+            val dif = g.totalMes - g.mesAnteriorMismoDia
+            val mesAnterior = Formato.mes(r, e.hoy.minusMonths(1))
+            val detalleGasto = when {
+                g.mesAnteriorMismoDia == 0L -> stringResource(R.string.gasto_primer_mes)
+                dif <= 0 -> stringResource(R.string.gasto_menos, Dinero.formatear(-dif, false), mesAnterior)
+                else -> stringResource(R.string.gasto_mas, Dinero.formatear(dif, false), mesAnterior)
             }
-            TarjetaTotal(stringResource(R.string.este_mes_pagas), e.total.totalCentavos, detalle, onClick = { desglose = true }, pista = stringResource(R.string.toca_desglose))
+            val detallePago = when {
+                p.total == 0L && e.alMes > 0 && e.primerCobro != null -> stringResource(R.string.sin_cobros_aun, Dinero.formatear(e.alMes, conCentavos = false), Formato.fechaLarga(r, e.primerCobro!!))
+                p.total == 0L -> stringResource(R.string.sin_cobros_mes)
+                p.falta == 0L -> stringResource(R.string.todo_pagado)
+                else -> stringResource(R.string.falta_x, Dinero.formatear(p.falta, false))
+            }
+            if (c.sunbringer) androidx.compose.foundation.layout.Column {
+                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleGasto, onClick = abrirGastos)
+                TarjetaTotal(stringResource(R.string.por_pagar), p.total, detallePago, onClick = { desglose = true })
+            } else androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = MargenPantalla).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleGasto, Modifier.weight(1f).fillMaxHeight(), onClick = abrirGastos, compacta = true)
+                TarjetaTotal(stringResource(R.string.por_pagar), p.total, detallePago, Modifier.weight(1f).fillMaxHeight(), onClick = { desglose = true }, compacta = true)
+            }
         }
         // 1.8: lo que te queda del mes; sin ingresos, una invitación discreta a anotarlos
         item(key = "queda") {
@@ -197,6 +213,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             }
         }
         // 1.8.1: atajos a lo que antes solo se encontraba en Ajustes o dentro de otras pantallas
+        // 1.16: todas las herramientas a la vista (antes era una fila que había que deslizar)
         item(key = "atajos") {
             val atajos = listOfNotNull(
                 Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
@@ -204,20 +221,26 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
                 Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico).takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO) },
                 Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
-                Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
                 Triple(R.string.atajo_deudas, Icons.Filled.CheckCircle, abrirDeudas),
+                Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
+                Triple(R.string.atajo_personas, Icons.Filled.Face, abrirPersonas),
                 Triple(R.string.atajo_limites, Icons.Filled.Warning, abrirCategorias),
+                Triple(R.string.atajo_estado, Icons.Filled.Email, abrirEstadoCuenta),
+                Triple(R.string.atajo_ticket, Icons.Filled.Edit, abrirTicket),
                 Triple(R.string.atajo_detectar, Icons.Filled.Notifications, abrirDeteccion),
             )
-            LazyRow(contentPadding = PaddingValues(horizontal = MargenPantalla), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                items(atajos) { (texto, icono, accion) ->
-                    AssistChip(
-                        onClick = accion, label = { Text(stringResource(texto), style = Texto.secundario.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1) },
-                        leadingIcon = { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(18.dp)) }, shape = CircleShape,
-                        modifier = Modifier.heightIn(min = 36.dp),
-                        colors = AssistChipDefaults.assistChipColors(containerColor = c.superficie, labelColor = c.tinta),
-                        border = BorderStroke(1.dp, c.borde),
-                    )
+            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = MargenPantalla)) {
+                Seccion(stringResource(R.string.herramientas))
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    atajos.forEach { (texto, icono, accion) ->
+                        AssistChip(
+                            onClick = accion, label = { Text(stringResource(texto), style = Texto.secundario.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1) },
+                            leadingIcon = { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(18.dp)) }, shape = CircleShape,
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            colors = AssistChipDefaults.assistChipColors(containerColor = c.superficie, labelColor = c.tinta),
+                            border = BorderStroke(1.dp, c.borde),
+                        )
+                    }
                 }
             }
         }
@@ -276,7 +299,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             title = { Text(stringResource(R.string.desglose_titulo, Formato.mes(r, e.hoy))) },
             text = {
                 Text(
-                    stringResource(R.string.desglose_texto, Dinero.formatear(e.total.deSuscripciones), Dinero.formatear(e.total.deMeses), Dinero.formatear(e.total.totalCentavos)),
+                    stringResource(R.string.desglose_completo, Dinero.formatear(e.porPagar.deSuscripciones), Dinero.formatear(e.porPagar.deMeses), Dinero.formatear(e.porPagar.deTarjetas), Dinero.formatear(e.porPagar.total), Dinero.formatear(e.porPagar.falta)),
                 )
             },
         )
