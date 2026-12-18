@@ -2,6 +2,7 @@ package com.tuusuario.cuentasclaras.ui.inicio
 
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Lock
@@ -43,6 +44,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -63,10 +66,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
 import com.tuusuario.cuentasclaras.ui.tema.Texto
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,7 +85,7 @@ import com.tuusuario.cuentasclaras.ui.componentes.TituloPantalla
 import com.tuusuario.cuentasclaras.ui.tema.Espacio
 import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
@@ -94,6 +94,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
     val r = ctx.resources
     var desglose by remember { mutableStateOf(false) }
     var verTodos by remember { mutableStateOf(false) }
+    var verHerramientas by remember { mutableStateOf(false) }
 
     // §10.5: tarjeta para activar notificaciones. Se revisa al volver de Ajustes del sistema.
     var notificaciones by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
@@ -213,35 +214,28 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             }
         }
         // 1.8.1: atajos a lo que antes solo se encontraba en Ajustes o dentro de otras pantallas
-        // 1.16: todas las herramientas a la vista (antes era una fila que había que deslizar)
+        // 1.16: cuadrícula compacta: 7 atajos + "Más" (hoja con todos). Antes, chips que ocupaban media pantalla
         item(key = "atajos") {
             val atajos = listOfNotNull(
                 Triple(R.string.atajo_tarjetas, Icons.Filled.AccountBox, abrirTarjetas),
                 Triple(R.string.atajo_meses, Icons.Filled.ShoppingCart, abrirMeses),
                 Triple(R.string.atajo_ingresos, Icons.Filled.AddCircle, abrirIngresos),
                 Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico).takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO) },
-                Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
                 Triple(R.string.atajo_deudas, Icons.Filled.CheckCircle, abrirDeudas),
+                Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
+                Triple(R.string.atajo_ticket, Icons.Filled.Edit, abrirTicket),
+                Triple(R.string.atajo_estado, Icons.Filled.Email, abrirEstadoCuenta),
                 Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),
                 Triple(R.string.atajo_personas, Icons.Filled.Face, abrirPersonas),
                 Triple(R.string.atajo_limites, Icons.Filled.Warning, abrirCategorias),
-                Triple(R.string.atajo_estado, Icons.Filled.Email, abrirEstadoCuenta),
-                Triple(R.string.atajo_ticket, Icons.Filled.Edit, abrirTicket),
                 Triple(R.string.atajo_detectar, Icons.Filled.Notifications, abrirDeteccion),
             )
-            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = MargenPantalla)) {
-                Seccion(stringResource(R.string.herramientas))
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    atajos.forEach { (texto, icono, accion) ->
-                        AssistChip(
-                            onClick = accion, label = { Text(stringResource(texto), style = Texto.secundario.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1) },
-                            leadingIcon = { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(18.dp)) }, shape = CircleShape,
-                            modifier = Modifier.heightIn(min = 40.dp),
-                            colors = AssistChipDefaults.assistChipColors(containerColor = c.superficie, labelColor = c.tinta),
-                            border = BorderStroke(1.dp, c.borde),
-                        )
-                    }
-                }
+            CuadriculaAtajos(atajos.take(7) + Triple(R.string.mas, Icons.Filled.Menu, { verHerramientas = true }), Modifier.padding(horizontal = MargenPantalla))
+            if (verHerramientas) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { verHerramientas = false }, containerColor = c.superficieSolida) {
+                Text(stringResource(R.string.herramientas), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(horizontal = MargenPantalla))
+                Spacer(Modifier.height(Espacio.m))
+                CuadriculaAtajos(atajos.map { (t, i, a) -> Triple(t, i, { verHerramientas = false; a() }) }, Modifier.padding(horizontal = MargenPantalla))
+                Spacer(Modifier.height(Espacio.l))
             }
         }
         // 1.8.1: un consejo a la vez para descubrir lo que no se ve a simple vista
@@ -323,5 +317,32 @@ fun resultadoActualizacion(ctx: android.content.Context, res: com.tuusuario.cuen
         com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.FirmaDistinta -> aviso(R.string.firma_distinta)
         com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Error -> aviso(R.string.error_actualizar)
         com.tuusuario.cuentasclaras.actualizaciones.Instalador.Resultado.Instalando -> {}
+    }
+}
+
+/** 1.16: atajos en 4 columnas, ícono en un cuadro de color y nombre debajo (toque de 72 dp de alto). */
+@Composable
+private fun CuadriculaAtajos(atajos: List<Triple<Int, androidx.compose.ui.graphics.vector.ImageVector, () -> Unit>>, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    androidx.compose.foundation.layout.Column(modifier, verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+        atajos.chunked(4).forEach { fila ->
+            androidx.compose.foundation.layout.Row {
+                fila.forEach { (texto, icono, accion) ->
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(Espacio.radioM))
+                            .clickable(role = Role.Button, onClick = accion).padding(vertical = Espacio.s),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(c.marcador.copy(alpha = 0.14f)),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(22.dp)) }
+                        Spacer(Modifier.height(Espacio.xs))
+                        Text(stringResource(texto), style = Texto.etiqueta, color = c.tinta, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+                repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

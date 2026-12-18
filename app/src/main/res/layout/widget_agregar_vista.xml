@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.16: vista previa del selector de widgets (datos de ejemplo). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_vista_previa"
+    android:contentDescription="@string/widget_agregar_nombre"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="4dp">
+
+    <ImageView
+        android:id="@+id/wa_icono"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_tile_gasto" />
+
+    <TextView
+        android:id="@+id/wa_texto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plex_sans_500"
+        android:text="@string/widget_gasto"
+        android:textColor="#FFFFFF"
+        android:shadowColor="#59000000" android:shadowDy="1" android:shadowRadius="4"
+        android:textSize="13sp" />
+</LinearLayout>

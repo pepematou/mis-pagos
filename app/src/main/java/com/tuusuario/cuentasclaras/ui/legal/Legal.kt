@@ -31,7 +31,7 @@ import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 import com.tuusuario.cuentasclaras.ui.tema.Texto
 
 /** Al cambiar el aviso o los términos se sube este número y la app vuelve a pedir aceptación. */
-const val VERSION_LEGAL = 3
+const val VERSION_LEGAL = 4
 
 enum class Documento(@RawRes val archivo: Int, @StringRes val titulo: Int) {
     PRIVACIDAD(R.raw.aviso_privacidad, R.string.aviso_privacidad),

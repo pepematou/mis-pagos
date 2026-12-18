@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_agregar_desc"
     android:initialLayout="@layout/widget_agregar"
+    android:previewLayout="@layout/widget_agregar_vista"
     android:minWidth="40dp"
     android:minHeight="40dp"
     android:resizeMode="horizontal|vertical"

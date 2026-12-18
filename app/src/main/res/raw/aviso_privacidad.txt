@@ -1,6 +1,6 @@
 # Privacidad
 
-Fecha de última actualización: 21 de noviembre de 2026. Versión 3.
+Fecha de última actualización: 18 de diciembre de 2026. Versión 4.
 
 ## 1. Para quién es
 
@@ -29,7 +29,7 @@ Solo se guarda lo que tú escribes:
 
 ## 3b. Lectura de avisos del banco (opcional)
 
-Si activas la detección de gastos, la app lee las notificaciones SOLO de las apps de banco que tú eliges. Las notificaciones de cualquier otra app se ignoran sin leer su texto ni guardarlas. Del aviso del banco se guarda el monto, el comercio, los últimos 4 dígitos de la tarjeta y el texto del aviso para que puedas revisarlo; ese texto se guarda sin saldos, códigos ni números largos, y se borra a los 30 días. Puedes pausar la detección o quitar el permiso cuando quieras.
+Si activas la detección de gastos, la app lee las notificaciones SOLO de las apps de banco que tú eliges. De las notificaciones de las demás apps solo se revisa, en el teléfono, si traen un monto en pesos; si lo traen, se guarda únicamente el nombre de la app para mostrártela primero cuando elijas tus bancos. Su texto nunca se guarda. Del aviso del banco se guarda el monto, el comercio, los últimos 4 dígitos de la tarjeta y el texto del aviso para que puedas revisarlo; ese texto se guarda sin saldos, códigos ni números largos, y se borra a los 30 días. Puedes pausar la detección o quitar el permiso cuando quieras.
 
 ## 3c. Cámara (opcional)
 

@@ -535,7 +535,7 @@
     <string name="deteccion_ajustes_desc">Lee los avisos de las apps de banco que elijas</string>
     <string name="deteccion_explica">Casi todos los bancos mandan una notificación en cada compra. Mis Pagos la lee, saca el monto y el comercio, y te pregunta si la registras. Nada se guarda sin que lo confirmes.</string>
     <string name="deteccion_privacidad">Solo las apps que elijas</string>
-    <string name="deteccion_privacidad_desc">Las notificaciones de otras apps se ignoran sin leerse. Todo se procesa en este teléfono y el texto del banco se borra a los 30 días, sin saldos ni códigos.</string>
+    <string name="deteccion_privacidad_desc">De las demás apps solo se revisa si el aviso trae un monto, para sugerírtelas; su texto nunca se guarda. Todo se procesa en este teléfono y el texto del banco se borra a los 30 días, sin saldos ni códigos.</string>
     <string name="paso_permiso">Permite el acceso a notificaciones</string>
     <string name="abrir_permiso">Abrir ajustes del teléfono</string>
     <string name="permiso_activo">Acceso activado</string>
@@ -871,4 +871,14 @@
     <string name="widget_anota_ingresos">Anota tus ingresos para ver cuánto te queda</string>
     <string name="widget_gasto">Gasto</string>
     <string name="te_pasas_titulo">Te pasas por</string>
+    <string name="apps_montos">Estas apps te han avisado un monto en pesos: casi seguro son tu banco o tu tarjeta.</string>
+    <string name="apps_montos_vacio">Cuando una app te avise un cobro con monto ($), aparecerá hasta arriba. Mientras, van primero las que parecen de banco.</string>
+    <string name="aviso_monto">Te avisó un monto</string>
+    <string name="ver_todas_apps">Ver las otras %1$d apps</string>
+    <string name="mas">Más</string>
+    <string name="ver_solo_montos">Ver solo las que avisan montos</string>
+    <string name="vista_previa_proximo">Próximo: Netflix · en 3 días</string>
+    <string name="vista_previa_quedan">Te quedan $6,120</string>
+    <string name="vista_previa_falta">Falta $950</string>
+    <string name="vista_previa_dia">$437 por día hasta el 30 de diciembre</string>
 </resources>

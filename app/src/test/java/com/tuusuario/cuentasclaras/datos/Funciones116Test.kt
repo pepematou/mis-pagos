@@ -61,4 +61,12 @@ class Funciones116Test {
         assertEquals(0xFF0F172A.toInt(), ColoresWidget.elegir(true, null).texto)
         assertEquals(0xFFFFFFFF.toInt(), ColoresWidget.elegir(false, null).texto)
     }
+
+    @Test fun soloAvisosConMontoEnPesos() {
+        val m = com.tuusuario.cuentasclaras.gastos.DetectorNotificaciones.MONTO
+        assertTrue(m.containsMatchIn("Compra aprobada por $1,234.50 en OXXO"))
+        assertTrue(m.containsMatchIn("Cargo de MXN 450.00"))
+        assertFalse(m.containsMatchIn("¡Solicita tu tarjeta de crédito en 5 minutos! 0 anualidad"))
+        assertFalse(m.containsMatchIn("Tu código es 482913"))
+    }
 }

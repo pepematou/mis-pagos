@@ -17,8 +17,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 11.4: lee las notificaciones SOLO de las apps de banco que el usuario eligió (RNF-15).
- * Lo primero es comparar el paquete; si no está elegido, el método termina sin tocar el texto.
+ * 11.4: registra gastos SOLO de las apps de banco que el usuario eligió (RNF-15).
+ * 1.16: de las demás apps solo se revisa si el aviso trae un monto en pesos, para sugerirlas al elegir;
+ * de esas se guarda el nombre del paquete, nunca el texto.
  */
 @AndroidEntryPoint
 class DetectorNotificaciones : NotificationListenerService() {
@@ -30,18 +31,23 @@ class DetectorNotificaciones : NotificationListenerService() {
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var elegidos: Set<String> = emptySet()
     @Volatile private var pausada = true
+    @Volatile private var conMontos: Set<String> = emptySet()
 
     override fun onListenerConnected() {
         alcance.launch {
             combine(repo.agenda, prefs.ajustes) { ag, aj -> ag.reglas.filter { it.activa }.map { it.paqueteApp }.toSet() to aj.deteccionPausada }
-                .collect { (e, p) -> elegidos = e; pausada = p }
+                .collect { (e, p) -> elegidos = e; pausada = p; conMontos = runCatching { prefs.actual().appsConMontos }.getOrDefault(conMontos) }
         }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val paquete = sbn.packageName
         // Solo el perfil personal: las apps del perfil de trabajo no son las que el usuario eligió
-        if (paquete == packageName || paquete !in elegidos || pausada || sbn.user != android.os.Process.myUserHandle()) return
+        if (paquete == packageName || pausada || sbn.user != android.os.Process.myUserHandle()) return
+        if (paquete !in elegidos) {
+            if (paquete !in conMontos && traeMonto(sbn.notification)) { conMontos = conMontos + paquete; alcance.launch { prefs.appConMonto(paquete) } }
+            return
+        }
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val ex = n.extras
@@ -55,6 +61,16 @@ class DetectorNotificaciones : NotificationListenerService() {
             val g = repo.registrarDeteccion(paquete, texto) ?: return@launch
             if (g.estado != EstadoGasto.CONFIRMADO) notificador.gastoDetectado(g, repo.agenda) else runCatching { limites.revisar() }
         }
+    }
+
+    private fun traeMonto(n: Notification): Boolean {
+        val ex = n.extras
+        return listOfNotNull(ex.getCharSequence(Notification.EXTRA_TITLE), ex.getCharSequence(Notification.EXTRA_TEXT)).any { MONTO.containsMatchIn(it) }
+    }
+
+    companion object {
+        /** "$1,234.50", "$ 89" o "MXN 450": un monto en pesos, no cualquier número. */
+        val MONTO = Regex("\\$\\s?\\d|\\bMXN\\s?\\d", RegexOption.IGNORE_CASE)
     }
 
     override fun onListenerDisconnected() { alcance.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() } }

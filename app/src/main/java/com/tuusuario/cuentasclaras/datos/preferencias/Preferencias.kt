@@ -45,6 +45,8 @@ data class Ajustes(
     val aumentosDescartados: Set<String> = emptySet(),
     // 1.13
     val rarosDescartados: Set<String> = emptySet(),
+    /** 1.16: apps (solo el paquete) que mandaron un aviso con monto en pesos; van primero al elegir bancos. */
+    val appsConMontos: Set<String> = emptySet(),
     val rarosAvisados: Set<String> = emptySet(),
     val sugerenciasDescartadas: Set<String> = emptySet(),
     // 1.14: respaldo automático (uri de la carpeta con permiso persistente)
@@ -83,6 +85,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val aumentosAvisados = stringSetPreferencesKey("aumentos_avisados")
         val aumentosDescartados = stringSetPreferencesKey("aumentos_descartados")
         val rarosDescartados = stringSetPreferencesKey("raros_descartados")
+        val appsConMontos = stringSetPreferencesKey("apps_con_montos")
         val rarosAvisados = stringSetPreferencesKey("raros_avisados")
         val sugerenciasDescartadas = stringSetPreferencesKey("sugerencias_descartadas")
         val respaldoCarpeta = stringPreferencesKey("respaldo_carpeta")
@@ -114,6 +117,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             aumentosAvisados = p[K.aumentosAvisados] ?: emptySet(),
             aumentosDescartados = p[K.aumentosDescartados] ?: emptySet(),
             rarosDescartados = p[K.rarosDescartados] ?: emptySet(),
+            appsConMontos = p[K.appsConMontos] ?: emptySet(),
             rarosAvisados = p[K.rarosAvisados] ?: emptySet(),
             sugerenciasDescartadas = p[K.sugerenciasDescartadas] ?: emptySet(),
             respaldoCarpeta = p[K.respaldoCarpeta],
@@ -147,6 +151,7 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun reiniciarConsejos() = poner(K.consejosVistos, emptySet())
     suspend fun cierreMes(b: Boolean) = poner(K.cierreMes, b)
     suspend fun aumentosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.aumentosAvisados] = (it[K.aumentosAvisados] ?: emptySet()) + ids } }
+    suspend fun appConMonto(paquete: String) { context.ajustes.edit { val l = it[K.appsConMontos] ?: emptySet(); if (paquete !in l && l.size < 60) it[K.appsConMontos] = l + paquete } }
     suspend fun descartarRaro(id: String) { context.ajustes.edit { it[K.rarosDescartados] = (it[K.rarosDescartados] ?: emptySet()) + id } }
     suspend fun rarosAvisados(ids: Set<String>) { context.ajustes.edit { it[K.rarosAvisados] = ((it[K.rarosAvisados] ?: emptySet()) + ids).toList().takeLast(500).toSet() } }
     suspend fun respaldoCarpeta(uri: String?) { context.ajustes.edit { if (uri == null) { it.remove(K.respaldoCarpeta); it.remove(K.ultimoRespaldo) } else it[K.respaldoCarpeta] = uri } }

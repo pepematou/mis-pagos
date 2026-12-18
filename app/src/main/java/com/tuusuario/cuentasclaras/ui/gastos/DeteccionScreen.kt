@@ -95,6 +95,7 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
     var conPermiso by remember { mutableStateOf(deteccionConPermiso(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { conPermiso = deteccionConPermiso(ctx) }
     var buscar by remember { mutableStateOf("") }
+    var verTodas by remember { mutableStateOf(false) }
     val apps = remember {
         val pm = ctx.packageManager
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
@@ -121,7 +122,21 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
             }
             item { Paso(2, stringResource(R.string.paso_bancos)) }
             item { CampoTexto(stringResource(R.string.buscar_app), buscar, { buscar = it.take(30) }) }
-            items(apps.filter { buscar.isBlank() || it.nombre.contains(buscar, ignoreCase = true) }, key = { it.paquete }) { app ->
+            // 1.16: primero las apps que ya avisaron un monto (y las elegidas); las demás, solo si se piden o se buscan
+            val conMontos = aj?.appsConMontos.orEmpty()
+            val sugeridas = apps.filter { it.paquete in conMontos || it.paquete in elegidos }
+            val visibles = when {
+                buscar.isNotBlank() -> apps.filter { it.nombre.contains(buscar, ignoreCase = true) }
+                verTodas || conMontos.isEmpty() -> sugeridas + (apps - sugeridas.toSet())
+                else -> sugeridas
+            }
+            item(key = "pista_montos") {
+                Text(
+                    stringResource(if (conMontos.isEmpty()) R.string.apps_montos_vacio else R.string.apps_montos),
+                    style = Texto.secundario, color = c.apagado,
+                )
+            }
+            items(visibles, key = { it.paquete }) { app ->
                 val regla = elegidos[app.paquete]
                 Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))) {
                     Row(
@@ -131,7 +146,10 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
                     ) {
                         Checkbox(regla != null, null, colors = CheckboxDefaults.colors(checkedColor = c.marcador, checkmarkColor = c.sobreMarcador))
                         Spacer(Modifier.padding(Espacio.xs))
-                        Text(app.nombre, style = Texto.cuerpo, color = c.tinta, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(app.nombre, style = Texto.cuerpo, color = c.tinta)
+                            if (app.paquete in conMontos) Text(stringResource(R.string.aviso_monto), style = Texto.etiqueta, color = c.pagado)
+                        }
                     }
                     if (regla != null) Row(Modifier.padding(start = Espacio.l * 2, end = Espacio.m, bottom = Espacio.s), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -146,6 +164,11 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
                         Text(pluralStringResource(R.plurals.n_ignorados, n, n), style = Texto.secundario, color = c.apagado, modifier = Modifier.weight(1f))
                         TextButton({ vm.olvidar(app.paquete) }) { Text(stringResource(R.string.olvidar), color = c.marcador) }
                     }
+                }
+            }
+            if (buscar.isBlank() && conMontos.isNotEmpty()) item(key = "ver_todas") {
+                TextButton({ verTodas = !verTodas }) {
+                    Text(if (verTodas) stringResource(R.string.ver_solo_montos) else stringResource(R.string.ver_todas_apps, apps.size - sugeridas.size), color = c.marcador)
                 }
             }
             if (aj != null) item {

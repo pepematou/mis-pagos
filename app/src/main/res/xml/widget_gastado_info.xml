@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_gastado_desc"
     android:initialLayout="@layout/widget_gastado"
+    android:previewLayout="@layout/widget_gastado_vista"
     android:minWidth="250dp"
     android:minHeight="60dp"
     android:resizeMode="horizontal|vertical"
