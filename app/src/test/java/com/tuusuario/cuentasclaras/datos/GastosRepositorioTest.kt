@@ -243,6 +243,33 @@ class GastosRepositorioTest {
         assertEquals(2, prefs.actual().limitesAvisados.size)
     }
 
+    @Test fun revisorDeseosAvisaUnaVezCuandoBajaElPrecio() = runTest {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val notificador = com.tuusuario.cuentasclaras.avisos.Notificador(ctx).also { it.crearCanales() }
+        val prefs = com.tuusuario.cuentasclaras.datos.preferencias.Preferencias(ctx)
+        prefs.deseosAvisados(emptySet())
+        var html = """<meta property="product:price:amount" content="4999.00">"""
+        // Nunca sale a internet: el descargador lee este texto
+        val descargador = com.tuusuario.cuentasclaras.datos.red.Descargador().also { it.bajar = { html } }
+        val revisor = com.tuusuario.cuentasclaras.deseos.RevisorDeseos(ctx, repo, prefs, descargador, notificador)
+        val nm = org.robolectric.Shadows.shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        val id = repo.guardarDeseo(com.tuusuario.cuentasclaras.datos.local.Deseo(nombre = "Audífonos", url = "https://www.liverpool.com.mx/p/1", precioCentavos = 499_900, creadoEn = repo.hoy()))
+
+        revisor.revisar()
+        assertEquals(0, nm.allNotifications.size)                         // mismo precio: nada
+        html = """<meta property="product:price:amount" content="3999.00"> 12 meses sin intereses"""
+        revisor.revisar()
+        assertEquals(1, nm.allNotifications.size)                         // bajó $1,000 (sin ingresos no hay "ya te alcanza")
+        val d = db.dao().deseo(id)!!
+        assertEquals(399_900L, d.precioCentavos); assertEquals(499_900L, d.precioAnterior); assertEquals(399_900L, d.precioMinimo); assertEquals(12, d.msi)
+        revisor.revisar()
+        assertEquals(1, nm.allNotifications.size)                         // no se repite
+        html = "<html>la tienda cambió</html>"
+        revisor.revisar()
+        assertEquals(399_900L, db.dao().deseo(id)!!.precioCentavos)        // sin precio leído se queda el de antes
+    }
+
     @Test fun ingresosYLimiteViajanEnElRespaldo() = runTest {
         repo.guardarIngreso(com.tuusuario.cuentasclaras.datos.local.Ingreso(nombre = "Sueldo", montoCentavos = 1_000_000, frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.QUINCENAL))
         db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(limiteCentavos = 300_000)) }

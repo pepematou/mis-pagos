@@ -22,7 +22,7 @@ import javax.inject.Singleton
 data class VersionNueva(val version: String, val enlace: String, val apk: String? = null)
 
 /**
- * 1.7: lo ÚNICO que la app hace con internet. Pregunta a GitHub cuál es la última release del repositorio público.
+ * 1.7: una de las dos cosas que la app hace con internet (la otra, desde 1.17, es leer el precio de los links de Quiero comprar). Pregunta a GitHub cuál es la última release del repositorio público.
  * No se envía ningún dato del usuario: es un GET sin parámetros, igual que abrir la página en el navegador.
  */
 @Singleton

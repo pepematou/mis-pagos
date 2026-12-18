@@ -35,6 +35,7 @@ class AjustesViewModel @Inject constructor(
     private val mensajes: Mensajes,
     private val instalador: com.tuusuario.cuentasclaras.actualizaciones.Instalador,
     @ApplicationContext private val ctx: Context,
+    private val revisorDeseos: com.tuusuario.cuentasclaras.deseos.RevisorDeseos,
 ) : ViewModel() {
     val ajustes = prefs.ajustes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ajustes())
     val trabajando = MutableStateFlow(false)
@@ -100,7 +101,11 @@ class AjustesViewModel @Inject constructor(
     }
 
     fun cierreMes(b: Boolean) = viewModelScope.launch { prefs.cierreMes(b) }
-    fun funcion(f: com.tuusuario.cuentasclaras.datos.preferencias.Funcion, b: Boolean) = viewModelScope.launch { prefs.funcion(f, b) }
+    fun funcion(f: com.tuusuario.cuentasclaras.datos.preferencias.Funcion, b: Boolean) = viewModelScope.launch {
+        prefs.funcion(f, b)
+        // 1.17: apagar Quiero comprar también deja de revisar precios
+        if (f == com.tuusuario.cuentasclaras.datos.preferencias.Funcion.DESEOS) revisorDeseos.programar()
+    }
     fun presupuestoMes(c: Long?) = viewModelScope.launch { prefs.presupuestoMes(c) }
     fun modoPrivado(b: Boolean) = viewModelScope.launch { prefs.modoPrivado(b); com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(ctx) }
 

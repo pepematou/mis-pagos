@@ -58,8 +58,17 @@ data class EditorCompraUiState(
 )
 
 @HiltViewModel
-class EditorCompraViewModel @Inject constructor(private val repo: Repositorio) : ViewModel() {
-    val estado = MutableStateFlow(EditorCompraUiState(fechaCompra = repo.hoy()))
+class EditorCompraViewModel @Inject constructor(private val repo: Repositorio, guardado: androidx.lifecycle.SavedStateHandle) : ViewModel() {
+    // 1.17: desde Quiero comprar llega ya con nombre, precio y meses
+    val estado = MutableStateFlow(EditorCompraUiState(fechaCompra = repo.hoy()).let { e ->
+        val m = guardado.get<Int>("meses")?.takeIf { it > 1 }
+        e.copy(
+            descripcion = guardado.get<String>("desc").orEmpty().take(Repositorio.MAX_NOMBRE),
+            total = guardado.get<String>("total").orEmpty(),
+            meses = if (m == null) e.meses else if (m in listOf(3, 6, 9, 12, 18, 24)) m else 0,
+            mesesOtro = if (m != null && m !in listOf(3, 6, 9, 12, 18, 24)) m.toString() else e.mesesOtro,
+        )
+    })
 
     init {
         viewModelScope.launch {

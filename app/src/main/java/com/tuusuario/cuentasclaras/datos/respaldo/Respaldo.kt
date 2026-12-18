@@ -49,6 +49,8 @@ data class Respaldo(
     // 1.12 (las fotos de tickets no viajan: solo el nombre del archivo, que se descarta al importar)
     val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
     val retos: List<com.tuusuario.cuentasclaras.datos.local.Reto> = emptyList(),
+    // 1.17
+    val deseos: List<com.tuusuario.cuentasclaras.datos.local.Deseo> = emptyList(),
 ) {
     fun aJson(): ByteArray = json.encodeToString(serializer(), this).toByteArray()
 
@@ -124,6 +126,12 @@ data class Respaldo(
         ok(prestamos.size <= MAX_ELEMENTOS && prestamos.map { it.id }.toSet().size == prestamos.size, "préstamos")
         prestamos.forEach { ok(it.persona.isNotBlank() && texto(it.persona, Repositorio.MAX_NOMBRE) && texto(it.notas, Repositorio.MAX_NOTAS) && monto(it.montoCentavos) && fecha(it.fecha) && fecha(it.recordar), "préstamo") }
         ok(metas.size <= MAX_ELEMENTOS && metas.map { it.id }.toSet().size == metas.size, "metas")
+        ok(deseos.size <= MAX_ELEMENTOS && deseos.map { it.id }.toSet().size == deseos.size, "deseos")
+        deseos.forEach { d ->
+            ok(d.nombre.isNotBlank() && texto(d.nombre, Repositorio.MAX_NOMBRE) && (d.url == null || com.tuusuario.cuentasclaras.dominio.LectorProducto.urlValida(d.url)) &&
+                (d.tienda == null || texto(d.tienda, Repositorio.MAX_NOMBRE)) && listOf(d.precioCentavos, d.precioAnterior, d.precioMinimo).all { it == null || monto(it) } &&
+                (d.msi == null || d.msi in 2..48) && fecha(d.creadoEn), "deseo")
+        }
         metas.forEach { ok(it.nombre.isNotBlank() && texto(it.nombre, Repositorio.MAX_NOMBRE) && monto(it.objetivoCentavos) && it.ahorradoCentavos in 0..Dinero.MAXIMO && fecha(it.fechaLimite) && fecha(it.creadaEn), "meta") }
         ingresos.forEach { ok(fecha(it.proximoPago), "ingreso") }
         metodos.forEach { ok((it.saldoCentavos == null || it.saldoCentavos in 0..Dinero.MAXIMO) && (it.tasaAnual == null || it.tasaAnual in 0..50_000) && (it.pagoMinimoCentavos == null || it.pagoMinimoCentavos in 0..Dinero.MAXIMO), "deuda") }
@@ -139,7 +147,7 @@ data class Respaldo(
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 10
+        const val VERSION = 11
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

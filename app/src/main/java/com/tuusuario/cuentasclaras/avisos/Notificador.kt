@@ -286,6 +286,20 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             .setContentTitle(titulo).setContentText(texto).setContentIntent(abrir(null, ID_LIMITES - 1)))
     }
 
+    // 1.17: Quiero comprar
+    fun textoBaja(nombre: String, baja: Long, ahora: Long) = r.getString(R.string.notif_deseo_baja, Dinero.formatear(baja, false), nombre, Dinero.formatear(ahora, false))
+    fun textoMsi(nombre: String, msi: Int) = r.getString(R.string.notif_deseo_msi, nombre, msi)
+    fun textoAlcanza(nombre: String, meses: Int) =
+        if (meses <= 1) r.getString(R.string.notif_deseo_alcanza_contado, nombre) else r.getString(R.string.notif_deseo_alcanza_msi, nombre, meses)
+
+    fun avisarDeseo(id: Long, titulo: String) {
+        val codigo = ID_DESEOS + (id % 10_000_000).toInt()
+        val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(MainActivity.EXTRA_DESEOS, true)
+        val abrir = PendingIntent.getActivity(ctx, codigo, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        publicar(codigo, base(CANAL_GASTOS).setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setContentTitle(titulo).setContentText(r.getString(R.string.notif_deseo_texto)).setContentIntent(abrir))
+    }
+
     /** 1.7: abre la página de la release en el navegador; ahí se baja el APK y se instala encima. */
     fun avisarActualizacion(v: com.tuusuario.cuentasclaras.actualizaciones.VersionNueva) {
         // 1.8: con APK se abre la app (Inicio tiene "Actualizar"); sin APK, la página de la release
@@ -327,6 +341,7 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         const val ID_RESPALDO = 1_399_999_999
         const val ID_AUMENTO = 1_700_000_000
         const val ID_LIMITES = 1_600_000_000
+        const val ID_DESEOS = 1_700_000_000
         const val CANAL_ACTUALIZACIONES = "actualizaciones"
     }
 }

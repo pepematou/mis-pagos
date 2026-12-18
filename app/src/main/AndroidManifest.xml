@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RNF-01 (1.7): INTERNET solo para preguntar a GitHub si hay versión nueva (actualizaciones/Actualizaciones.kt).
+<!-- RNF-01 (1.7): INTERNET para preguntar a GitHub si hay versión nueva (actualizaciones/Actualizaciones.kt) y,
+     desde 1.17, para leer el precio de los links que el usuario guarda en "Quiero comprar" (datos/red/Descargador.kt).
      Los datos del usuario nunca salen del teléfono; la telemetría de ML Kit se desactiva abajo. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -89,6 +90,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 1.17: "Compartir" un producto desde la app de una tienda lo agrega a Quiero comprar -->
+            <intent-filter android:label="@string/compartir_a_deseos">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

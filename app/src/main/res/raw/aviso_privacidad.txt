@@ -1,6 +1,6 @@
 # Privacidad
 
-Fecha de última actualización: 18 de diciembre de 2026. Versión 4.
+Fecha de última actualización: 18 de diciembre de 2026. Versión 5.
 
 ## 1. Para quién es
 
@@ -12,10 +12,14 @@ Mis Pagos funciona completamente dentro de tu teléfono. No tiene servidores, no
 
 ## 2b. Búsqueda de actualizaciones (internet)
 
-Desde la versión 1.7 la app usa internet para una sola cosa: preguntar una vez al día a GitHub (github.com, el sitio donde se publica la app) si hay una versión nueva. Esa consulta no lleva ninguno de tus datos: es la misma petición que haría tu navegador al abrir la página de la app. Como en cualquier página web, GitHub puede ver la dirección IP de tu conexión. Si hay versión nueva, recibes un aviso. Solo cuando tocas "Actualizar", la app descarga el archivo de la nueva versión desde esa misma página de GitHub, revisa que esté firmado por Mis Pagos y abre el instalador de Android; nada se instala sin que lo confirmes.
+Desde la versión 1.7 la app usa internet para preguntar una vez al día a GitHub (github.com, el sitio donde se publica la app) si hay una versión nueva. Esa consulta no lleva ninguno de tus datos: es la misma petición que haría tu navegador al abrir la página de la app. Como en cualquier página web, GitHub puede ver la dirección IP de tu conexión. Si hay versión nueva, recibes un aviso. Solo cuando tocas "Actualizar", la app descarga el archivo de la nueva versión desde esa misma página de GitHub, revisa que esté firmado por Mis Pagos y abre el instalador de Android; nada se instala sin que lo confirmes.
 
 Puedes apagarlo en Ajustes › Actualizaciones › Buscar actualizaciones; apagado, la app no se conecta a nada. Las estadísticas de uso que la librería de lectura de tickets (ML Kit de Google) intentaría enviar se desactivan dentro de la app.
 
+
+## 2c. Precios de lo que quieres comprar (internet, desde la versión 1.17)
+
+Si en "Quiero comprar" guardas el link de un producto, la app abre esa página de la tienda para leer el nombre, el precio y los meses sin intereses: al guardarlo y, si dejas prendido "Revisar precios a diario", una vez al día. Es la misma petición que haría tu navegador al abrir el link; no se envía ninguno de tus datos, ni cuentas, ni cookies. Como en cualquier página web, la tienda puede ver la dirección IP de tu conexión y que alguien abrió ese producto. Lo que se lee se guarda solo en tu teléfono. Puedes apagar la revisión diaria en "Quiero comprar" o apagar toda la función en Ajustes › Funciones; si guardas algo sin link, la app no usa internet para eso.
 ## 3. Datos que capturas en la app
 
 Solo se guarda lo que tú escribes:

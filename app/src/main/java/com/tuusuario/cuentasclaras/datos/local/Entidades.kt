@@ -288,6 +288,24 @@ data class Meta(
     @ColumnInfo(name = "creada_en") @Serializable(FechaSerializer::class) val creadaEn: LocalDate,
 )
 
+/** 1.17: algo que el usuario quiere comprar; el precio y los MSI se leen del link de la tienda. */
+@Serializable
+@Entity(tableName = "deseo")
+data class Deseo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val url: String? = null,
+    val tienda: String? = null,
+    @ColumnInfo(name = "precio_centavos") val precioCentavos: Long? = null,
+    /** Máximo de meses sin intereses que ofrece la tienda; null si no se sabe. */
+    val msi: Int? = null,
+    @ColumnInfo(name = "precio_anterior") val precioAnterior: Long? = null,
+    @ColumnInfo(name = "precio_minimo") val precioMinimo: Long? = null,
+    @ColumnInfo(name = "revisado_en") val revisadoEn: Long? = null,
+    @ColumnInfo(name = "creado_en") @Serializable(FechaSerializer::class) val creadoEn: LocalDate,
+    val comprado: Boolean = false,
+)
+
 /** 1.12: para repartir gastos por persona (yo, pareja, hijos…). Sin llave foránea: al borrar se limpian las referencias. */
 @Serializable
 @Entity(tableName = "persona")

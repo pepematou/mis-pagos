@@ -60,6 +60,8 @@ class MainActivity : FragmentActivity() {
     private var desbloqueadaAlgunaVez by mutableStateOf(false)
     private var abrirSuscripcion by mutableStateOf<Long?>(null)
     private var abrirGasto by mutableStateOf<Long?>(null)
+    /** 1.17: "" abre Quiero comprar; un link abre la hoja para agregarlo. */
+    private var abrirDeseos by mutableStateOf<String?>(null)
     private var bloqueoActivo = false
     private var autenticando = false
     private var ultimoDesbloqueo = 0L
@@ -130,7 +132,7 @@ class MainActivity : FragmentActivity() {
                             if (a.versionLegalAceptada < VERSION_LEGAL) {
                                 Bienvenida(soloLegal = a.bienvenidaVista) { alcance.launch { prefs.aceptarLegal(VERSION_LEGAL); prefs.bienvenidaVista() } }
                             } else {
-                                AppNavegacion(mensajes, abrirSuscripcion.takeIf { !tapada }, { abrirSuscripcion = null }, abrirGasto.takeIf { !tapada }, { abrirGasto = null })
+                                AppNavegacion(mensajes, abrirSuscripcion.takeIf { !tapada }, { abrirSuscripcion = null }, abrirGasto.takeIf { !tapada }, { abrirGasto = null }, abrirDeseos.takeIf { !tapada }, { abrirDeseos = null })
                             }
                         }
                     }
@@ -157,6 +159,13 @@ class MainActivity : FragmentActivity() {
         i?.getLongExtra(EXTRA_GASTO, -1L)?.takeIf { it > 0 }?.let { abrirGasto = it }
         // 1.10: el botón del panel rápido abre un gasto nuevo (id 0)
         if (i?.getBooleanExtra(EXTRA_NUEVO_GASTO, false) == true) { abrirGasto = 0L; i.removeExtra(EXTRA_NUEVO_GASTO) }
+        if (i?.getBooleanExtra(EXTRA_DESEOS, false) == true) { abrirDeseos = ""; i.removeExtra(EXTRA_DESEOS) }
+        // 1.17: "Compartir" desde la app de una tienda; solo se toma un link https del texto
+        if (i?.action == Intent.ACTION_SEND && i.type == "text/plain") {
+            val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty().take(2_000)
+            com.tuusuario.cuentasclaras.dominio.LectorProducto.primeraUrl(texto)?.let { abrirDeseos = it }
+            i.action = null
+        }
     }
 
     private fun pedirDesbloqueo() {
@@ -190,5 +199,6 @@ class MainActivity : FragmentActivity() {
         const val EXTRA_SUSCRIPCION = "suscripcion_id"
         const val EXTRA_GASTO = "gasto_id"
         const val EXTRA_NUEVO_GASTO = "nuevo_gasto"
+        const val EXTRA_DESEOS = "deseos"
     }
 }

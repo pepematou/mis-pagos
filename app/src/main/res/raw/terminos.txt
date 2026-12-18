@@ -1,10 +1,10 @@
 # Condiciones de uso
 
-Fecha de última actualización: 21 de noviembre de 2026. Versión 2.
+Fecha de última actualización: 18 de diciembre de 2026. Versión 3.
 
 ## 1. Qué es la app
 
-Mis Pagos es una herramienta personal para registrar suscripciones, pagos fijos y compras a meses, y recibir recordatorios. Es gratuita y funciona sin internet; solo lo usa, si lo dejas activado, para buscar versiones nuevas en GitHub.
+Mis Pagos es una herramienta personal para registrar suscripciones, pagos fijos y compras a meses, y recibir recordatorios. Es gratuita y funciona sin internet; solo lo usa, si lo dejas activado, para buscar versiones nuevas en GitHub y para leer el precio de los links que guardes en "Quiero comprar". Los precios y meses sin intereses que lee de las tiendas pueden estar equivocados o cambiar; revísalos en la tienda antes de comprar.
 
 ## 2. No es asesoría financiera
 

@@ -58,6 +58,9 @@ data class Ajustes(
     // 1.16: tope de gastos del día para todo el mes (centavos); null = sin presupuesto
     val presupuestoMes: Long? = null,
     val primerosPasosOcultos: Boolean = false,
+    // 1.17: Quiero comprar
+    val revisarPrecios: Boolean = true,
+    val deseosAvisados: Set<String> = emptySet(),
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -97,6 +100,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val modoPrivado = booleanPreferencesKey("modo_privado")
         val presupuestoMes = longPreferencesKey("presupuesto_mes")
         val primerosPasosOcultos = booleanPreferencesKey("primeros_pasos_ocultos")
+        val revisarPrecios = booleanPreferencesKey("revisar_precios")
+        val deseosAvisados = stringSetPreferencesKey("deseos_avisados")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -130,6 +135,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             funcionesApagadas = p[K.funcionesApagadas] ?: emptySet(),
             presupuestoMes = p[K.presupuestoMes],
             primerosPasosOcultos = p[K.primerosPasosOcultos] ?: false,
+            revisarPrecios = p[K.revisarPrecios] ?: true,
+            deseosAvisados = p[K.deseosAvisados] ?: emptySet(),
             modoPrivado = p[K.modoPrivado] ?: false,
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
@@ -167,6 +174,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun modoPrivado(b: Boolean) = poner(K.modoPrivado, b)
     suspend fun presupuestoMes(c: Long?) { context.ajustes.edit { if (c == null) it.remove(K.presupuestoMes) else it[K.presupuestoMes] = c } }
     suspend fun ocultarPrimerosPasos() = poner(K.primerosPasosOcultos, true)
+    suspend fun revisarPrecios(b: Boolean) = poner(K.revisarPrecios, b)
+    suspend fun deseosAvisados(s: Set<String>) = poner(K.deseosAvisados, s)
     suspend fun descartarSugerencia(clave: String) { context.ajustes.edit { it[K.sugerenciasDescartadas] = (it[K.sugerenciasDescartadas] ?: emptySet()) + clave } }
     suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
 
@@ -187,6 +196,6 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
 }
 
 /** 1.15: funciones que se pueden apagar en Ajustes › Funciones. Todas vienen prendidas. */
-enum class Funcion { ALCANCE, PRONOSTICO, GASTOS_RAROS, SUGERIR_SUSCRIPCIONES, REGLA_503020, RETOS, POR_PERSONA, TENDENCIAS, ETIQUETAS }
+enum class Funcion { ALCANCE, PRONOSTICO, GASTOS_RAROS, SUGERIR_SUSCRIPCIONES, REGLA_503020, RETOS, POR_PERSONA, TENDENCIAS, ETIQUETAS, DESEOS }
 
 fun Ajustes.prendida(f: Funcion) = f.name !in funcionesApagadas

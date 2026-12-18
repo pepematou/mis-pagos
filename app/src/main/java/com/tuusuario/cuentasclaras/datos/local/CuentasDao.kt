@@ -152,6 +152,15 @@ interface CuentasDao {
     @Insert suspend fun insertarMetas(m: List<Meta>)
     @Query("DELETE FROM meta") suspend fun vaciarMetas()
 
+    // 1.17
+    @Query("SELECT * FROM deseo ORDER BY comprado, creado_en DESC") fun deseos(): Flow<List<Deseo>>
+    @Query("SELECT * FROM deseo") suspend fun deseosLista(): List<Deseo>
+    @Query("SELECT * FROM deseo WHERE id = :id") suspend fun deseo(id: Long): Deseo?
+    @Upsert suspend fun guardarDeseo(d: Deseo): Long
+    @Delete suspend fun borrarDeseo(d: Deseo)
+    @Insert suspend fun insertarDeseos(d: List<Deseo>)
+    @Query("DELETE FROM deseo") suspend fun vaciarDeseos()
+
     // 1.12
     @Query("SELECT * FROM persona ORDER BY nombre") fun personas(): Flow<List<Persona>>
     @Query("SELECT * FROM persona") suspend fun personasLista(): List<Persona>

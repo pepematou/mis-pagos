@@ -4,6 +4,7 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Lock
 import com.tuusuario.cuentasclaras.datos.preferencias.prendida
@@ -87,7 +88,7 @@ import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, nuevoGasto: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, abrirDeseos: () -> Unit = {}, nuevoGasto: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -231,6 +232,8 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 Triple(R.string.atajo_pronostico, Icons.Filled.DateRange, abrirPronostico).takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO) },
                 Triple(R.string.atajo_deudas, Icons.Filled.CheckCircle, abrirDeudas),
                 Triple(R.string.atajo_metas, Icons.Filled.Star, abrirMetas),
+                // 1.17: en lugar de Ticket entre los visibles (Ticket sigue en Más y en Agregar)
+                Triple(R.string.atajo_quiero_comprar, Icons.Filled.Favorite, abrirDeseos).takeIf { aj.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.DESEOS) },
                 Triple(R.string.atajo_ticket, Icons.Filled.Edit, abrirTicket),
                 Triple(R.string.atajo_estado, Icons.Filled.Email, abrirEstadoCuenta),
                 Triple(R.string.atajo_prestamos, Icons.Filled.Person, abrirPrestamos),

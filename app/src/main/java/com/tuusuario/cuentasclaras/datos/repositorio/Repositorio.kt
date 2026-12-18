@@ -381,6 +381,21 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
     }
     suspend fun borrarMeta(m: com.tuusuario.cuentasclaras.datos.local.Meta) = dao.borrarMeta(m)
 
+    // ---------- Quiero comprar (1.17) ----------
+
+    val deseos = dao.deseos()
+    suspend fun deseosLista() = dao.deseosLista()
+    suspend fun deseo(id: Long) = dao.deseo(id)
+
+    suspend fun guardarDeseo(d: com.tuusuario.cuentasclaras.datos.local.Deseo): Long {
+        require(d.nombre.isNotBlank() && d.nombre.length <= MAX_NOMBRE && ValidadorTarjeta.errorTextoLibre(d.nombre) == null) { "nombre" }
+        require(d.url == null || com.tuusuario.cuentasclaras.dominio.LectorProducto.urlValida(d.url)) { "url" }
+        require(d.precioCentavos == null || d.precioCentavos in 1..Dinero.MAXIMO) { "monto" }
+        require(d.msi == null || d.msi in 2..48) { "msi" }
+        return dao.guardarDeseo(d)
+    }
+    suspend fun borrarDeseo(d: com.tuusuario.cuentasclaras.datos.local.Deseo) = dao.borrarDeseo(d)
+
     // ---------- Respaldo ----------
 
     suspend fun exportar(): Respaldo = db.withTransaction {
@@ -390,6 +405,7 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
             compras = dao.comprasLista(), cobros = dao.cobrosLista(), cambios = dao.cambiosLista(),
             gastos = dao.gastosLista().map { it.copy(foto = null) }, reglas = dao.reglasLista(), aprendidas = dao.aprendidasLista(), ajustes = dao.ajustesLista(), periodos = dao.periodosLista(), ignorados = dao.ignoradosLista(), ingresos = dao.ingresosLista(),
             prestamos = dao.prestamosLista(), metas = dao.metasLista(), personas = dao.personasLista(), retos = dao.retosLista(),
+            deseos = dao.deseosLista(),
         )
     }
 
@@ -408,10 +424,11 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         dao.insertarIngresos(r.ingresos)
         dao.insertarPrestamos(r.prestamos); dao.insertarMetas(r.metas)
         dao.insertarPersonas(r.personas); dao.insertarRetos(r.retos)
+        dao.insertarDeseos(r.deseos)
     }
 
     private suspend fun vaciar() {
-        dao.vaciarPersonas(); dao.vaciarRetos(); dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
+        dao.vaciarDeseos(); dao.vaciarPersonas(); dao.vaciarRetos(); dao.vaciarPrestamos(); dao.vaciarMetas(); dao.vaciarPeriodos(); dao.vaciarIgnorados(); dao.vaciarIngresos(); dao.vaciarGastos(); dao.vaciarAprendidas(); dao.vaciarAjustes(); dao.vaciarReglas()
         dao.vaciarCobros(); dao.vaciarCambios(); dao.vaciarSuscripciones(); dao.vaciarCompras(); dao.vaciarMetodos(); dao.vaciarCategorias()
     }
 

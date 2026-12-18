@@ -13,9 +13,9 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
     entities = [
         Categoria::class, MetodoPago::class, Suscripcion::class, CompraMeses::class, Cobro::class, CambioPrecio::class,
         Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class, Ingreso::class,
-        Prestamo::class, Meta::class, Persona::class, Reto::class,
+        Prestamo::class, Meta::class, Persona::class, Reto::class, Deseo::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -178,13 +178,20 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        /** 1.17: lista de futuras compras. */
+        val MIGRACION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `deseo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `url` TEXT, `tienda` TEXT, `precio_centavos` INTEGER, `msi` INTEGER, `precio_anterior` INTEGER, `precio_minimo` INTEGER, `revisado_en` INTEGER, `creado_en` INTEGER NOT NULL, `comprado` INTEGER NOT NULL)")
+            }
+        }
+
         /** Base cifrada con SQLCipher. La llave viene de [com.tuusuario.cuentasclaras.seguridad.LlaveBaseDatos]. */
         fun crear(context: Context, llave: ByteArray): BaseDatos {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
                 .openHelperFactory(SupportOpenHelperFactory(llave))
                 .addCallback(alCrear)
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12)
                 // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
                 .build()
         }

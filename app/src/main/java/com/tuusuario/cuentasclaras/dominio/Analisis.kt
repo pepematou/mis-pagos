@@ -123,4 +123,47 @@ object Analisis {
                 PosibleSuscripcion(k, ultimo.comercio!!.trim(), ultimo.montoCentavos, frecuencia, ultimos.size)
             }.sortedByDescending { it.montoCentavos }
     }
+
+    // ---------------- ¿Cuándo te alcanza? (1.17) ----------------
+
+    /** [meses] = 1 es de contado. [desde] = mes en que ya puedes comprarlo (null: no en los próximos 12). [terminan]: compras a meses que acaban antes. */
+    data class PlanAlcance(val meses: Int, val cuota: Long, val desde: java.time.YearMonth?, val terminan: List<String>)
+
+    private const val HORIZONTE = 12
+
+    /**
+     * Mes por mes: lo que ganas menos tus cobros (suscripciones y mensualidades, que ya terminan en su fecha)
+     * menos lo que sueles gastar al día. Se deja libre un colchón del 10 % de tus ingresos.
+     * Vacío si no hay ingresos anotados.
+     * shortcut: no cuenta deuda de tarjeta que no esté a meses ni ingresos variables; si se piden, sumarlos a libre().
+     */
+    fun cuandoAlcanza(ag: Agenda, hoy: LocalDate, precio: Long, msi: Int?): List<PlanAlcance> {
+        val q = ag.queda(hoy) ?: return emptyList()
+        val ingreso = q.ingresos
+        val colchon = ingreso / 10
+        val diario = gastoDiario(ag, hoy)
+        val mes0 = java.time.YearMonth.from(hoy)
+        val ultimo = HORIZONTE + 24
+        val cobros = ag.cobrosEntre(mes0.plusMonths(1).atDay(1), mes0.plusMonths(ultimo.toLong()).atEndOfMonth())
+            .groupBy({ java.time.YearMonth.from(it.fecha) }, { it.montoCentavos })
+        val libre = (0..ultimo).map { k ->
+            val m = mes0.plusMonths(k.toLong())
+            if (k == 0) q.queda - diario * (m.lengthOfMonth() - hoy.dayOfMonth)
+            else ingreso - (cobros[m]?.sum() ?: 0) - diario * m.lengthOfMonth()
+        }
+        // Cuándo acaba cada compra a meses (su último pago pendiente)
+        val finCompras = ag.compras.mapNotNull { c ->
+            ag.cobros.filter { it.compraMesesId == c.id }.maxOfOrNull { it.fecha }?.takeIf { !it.isBefore(hoy) }?.let { c.descripcion to java.time.YearMonth.from(it) }
+        }
+        val planes = (listOf(1) + if (msi == null) emptyList() else (listOf(3, 6, 9, 12, 18, 24).filter { it < msi } + msi)).distinct()
+        return planes.map { n ->
+            val cuota = if (n == 1) precio else (precio + n - 1) / n
+            val s = (0..HORIZONTE).firstOrNull { s ->
+                if (n == 1) (0..s).sumOf { libre[it] - colchon } >= precio
+                else (s + 1..s + n).all { libre[it] - cuota >= colchon }
+            }
+            val desde = s?.let { mes0.plusMonths(it.toLong()) }
+            PlanAlcance(n, cuota, desde, if (desde == null || s == 0) emptyList() else finCompras.filter { it.second <= desde }.map { it.first })
+        }
+    }
 }

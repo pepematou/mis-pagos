@@ -140,4 +140,15 @@ class MigracionTest {
         db.query("SELECT COUNT(*) FROM categoria").use { it.moveToFirst(); assertEquals(6, it.getInt(0)) }
         db.query("PRAGMA table_info(suscripcion)").use { c -> var hay = false; while (c.moveToNext()) if (c.getString(1) == "domiciliado") hay = true; assertTrue(hay) }
     }
+
+    @Test fun de11a12AgregaDeseosSinTocarLoDemas() {
+        ayudante.createDatabase("prueba12", 11).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada, grupo) VALUES (1, 'Otros', '#000', 1, 'GUSTO')")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba12", 12, true, BaseDatos.MIGRACION_11_12)
+        db.query("SELECT COUNT(*) FROM categoria").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+        db.execSQL("INSERT INTO deseo (nombre, creado_en, comprado) VALUES ('Tele', 20000, 0)")
+        db.query("SELECT nombre, precio_centavos FROM deseo").use { it.moveToFirst(); assertEquals("Tele", it.getString(0)); assertTrue(it.isNull(1)) }
+    }
 }
