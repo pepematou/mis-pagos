@@ -1,5 +1,6 @@
 package com.tuusuario.cuentasclaras.ui.navegacion
 
+import androidx.compose.foundation.verticalScroll
 import com.tuusuario.cuentasclaras.datos.preferencias.prendida
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +25,14 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -292,22 +301,30 @@ fun AppNavegacion(
     if (hojaAgregar) {
         // RF-44: hoja de opciones del botón central
         ModalBottomSheet(onDismissRequest = { hojaAgregar = false }, containerColor = c.superficieSolida) {
-            Column(Modifier.padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2)) {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Espacio.l).padding(bottom = Espacio.l * 2)) {
                 // 1.9.0 Sunbringer: los chibis saludan arriba del menú
                 if (c.sunbringer) com.tuusuario.cuentasclaras.ui.componentes.ImagenSun(
                     com.tuusuario.cuentasclaras.ui.tema.ImagenesTema.Papel.HOJA,
-                    Modifier.align(Alignment.CenterHorizontally).size(140.dp).flotar(),
+                    Modifier.align(Alignment.CenterHorizontally).size(110.dp).flotar(),
                     variante = androidx.compose.runtime.remember { kotlin.random.Random.nextInt() },
                 )
-                Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.m))
-                OpcionHoja(stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { hojaAgregar = false; nav.navigate(Rutas.editor()) }
-                OpcionHoja(stringResource(R.string.pago_anual), stringResource(R.string.pago_anual_desc)) { hojaAgregar = false; nav.navigate(Rutas.EDITOR_ANUAL) }
-                OpcionHoja(stringResource(R.string.compra_a_meses), stringResource(R.string.compra_a_meses_desc)) { hojaAgregar = false; nav.navigate(Rutas.COMPRA) }
-                OpcionHoja(stringResource(R.string.gasto), stringResource(R.string.gasto_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto()) }
-                OpcionHoja(stringResource(R.string.retiro_efectivo), stringResource(R.string.retiro_efectivo_desc)) { hojaAgregar = false; nav.navigate(Rutas.gasto(retiro = true)) }
-                if (com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO)) OpcionHoja(stringResource(R.string.puedo_comprarlo), stringResource(R.string.puedo_comprarlo_hoja)) { hojaAgregar = false; nav.navigate(Rutas.PRONOSTICO) }
-                OpcionHoja(stringResource(R.string.importar_estado), stringResource(R.string.importar_estado_desc)) { hojaAgregar = false; nav.navigate(Rutas.ESTADO_CUENTA) }
-                OpcionHoja(stringResource(R.string.escanear_ticket), stringResource(R.string.escanear_ticket_desc)) { hojaAgregar = false; nav.navigate(Rutas.TICKET) }
+                Text(stringResource(R.string.agregar), style = Texto.subtitulo, color = c.tinta, modifier = Modifier.padding(bottom = Espacio.s))
+                val cerrarE = { ruta: String -> hojaAgregar = false; nav.navigate(ruta) }
+                // 1.16: agrupado por para qué sirve; cada opción con su ícono como en Herramientas
+                GrupoHoja(stringResource(R.string.grupo_pagos_fijos)) {
+                    OpcionHoja(Icons.Filled.Refresh, stringResource(R.string.suscripcion), stringResource(R.string.suscripcion_desc)) { cerrarE(Rutas.editor()) }
+                    OpcionHoja(Icons.Filled.DateRange, stringResource(R.string.pago_anual), stringResource(R.string.pago_anual_desc)) { cerrarE(Rutas.EDITOR_ANUAL) }
+                    OpcionHoja(Icons.Filled.ShoppingCart, stringResource(R.string.compra_a_meses), stringResource(R.string.compra_a_meses_desc)) { cerrarE(Rutas.COMPRA) }
+                }
+                GrupoHoja(stringResource(R.string.grupo_dia_a_dia)) {
+                    OpcionHoja(Icons.Filled.AddCircle, stringResource(R.string.gasto), stringResource(R.string.gasto_desc)) { cerrarE(Rutas.gasto()) }
+                    OpcionHoja(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.retiro_efectivo), stringResource(R.string.retiro_efectivo_desc)) { cerrarE(Rutas.gasto(retiro = true)) }
+                    if (com.tuusuario.cuentasclaras.ui.tema.LocalAjustes.current.prendida(com.tuusuario.cuentasclaras.datos.preferencias.Funcion.PRONOSTICO)) OpcionHoja(Icons.Filled.ThumbUp, stringResource(R.string.puedo_comprarlo), stringResource(R.string.puedo_comprarlo_hoja)) { cerrarE(Rutas.PRONOSTICO) }
+                }
+                GrupoHoja(stringResource(R.string.grupo_de_un_papel)) {
+                    OpcionHoja(Icons.Filled.Email, stringResource(R.string.importar_estado), stringResource(R.string.importar_estado_desc)) { cerrarE(Rutas.ESTADO_CUENTA) }
+                    OpcionHoja(Icons.Filled.Edit, stringResource(R.string.escanear_ticket), stringResource(R.string.escanear_ticket_desc)) { cerrarE(Rutas.TICKET) }
+                }
             }
         }
     }
@@ -319,15 +336,32 @@ private fun ir(nav: NavHostController, ruta: String) = nav.navigate(ruta) {
     restoreState = true
 }
 
+/** 1.16: un grupo de la hoja Agregar: título chico y una sola tarjeta con sus opciones. */
 @Composable
-private fun OpcionHoja(titulo: String, desc: String, onClick: () -> Unit) {
+private fun GrupoHoja(titulo: String, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val c = LocalColores.current
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Espacio.radioM)).clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp).padding(vertical = Espacio.m, horizontal = Espacio.s),
+    Text(titulo, style = Texto.etiqueta, color = c.apagado, modifier = Modifier.padding(start = Espacio.xs, top = Espacio.s, bottom = Espacio.xs).semantics { heading() })
+    Column(Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM)).padding(vertical = Espacio.xs), content = contenido)
+    Spacer(Modifier.height(Espacio.s))
+}
+
+@Composable
+private fun OpcionHoja(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, desc: String, onClick: () -> Unit) {
+    val c = LocalColores.current
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp).padding(vertical = Espacio.s, horizontal = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(titulo, style = Texto.cuerpo, color = c.tinta)
-        Text(desc, style = Texto.secundario, color = c.apagado)
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.marcador.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(icono, null, tint = c.marcador, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(Espacio.m))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Texto.cuerpo, color = c.tinta)
+            Text(desc, style = Texto.secundario, color = c.apagado)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.apagado)
     }
 }
 

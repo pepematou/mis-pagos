@@ -48,6 +48,8 @@ data class PagoTarjetaVista(
     val estado: VentanaTarjeta.Estado,
     /** Pagos a meses de esa tarjeta que vencen en la misma fecha límite y siguen sin pagar. */
     val mesesCentavos: Long,
+    /** 1.16: esas mismas mensualidades, para desplegarlas dentro del pago de la tarjeta. */
+    val compras: List<CobroVista> = emptyList(),
 )
 
 data class BarraCategoria(val categoria: Categoria, val montoCentavos: Long, val porcentaje: Int)
@@ -183,8 +185,8 @@ data class Agenda(
         val pagada = renglon?.pagada ?: hoy.isAfter(p.limite)
         val meses = cobros.filter { c ->
             c.fecha == p.limite && c.estado != EstadoCobro.PAGADO && compraPorId[c.compraMesesId]?.metodoPagoId == m.id
-        }.sumOf { it.montoCentavos }
-        return PagoTarjetaVista(m.id, m.alias, p, VentanaTarjeta.estado(p, hoy, pagada), meses)
+        }
+        return PagoTarjetaVista(m.id, m.alias, p, VentanaTarjeta.estado(p, hoy, pagada), meses.sumOf { it.montoCentavos }, meses.mapNotNull(::vista))
     }
 
     /** RF-11. Mensual = equivalente mensual; anual = lo que se paga en 12 meses. */
@@ -480,6 +482,12 @@ data class Agenda(
     fun garantiasPorVencer(hoy: LocalDate) = gastos.filter { g -> g.garantiaHasta != null && (g.garantiaHasta == hoy.plusDays(30) || g.garantiaHasta == hoy.plusDays(7)) }
 
     companion object {
+        /** 1.16: las mensualidades que ya van dentro del pago de su tarjeta no se repiten sueltas. */
+        fun proximosSinMesesDeTarjeta(proximos: List<CobroVista>, tarjetas: List<PagoTarjetaVista>): List<CobroVista> {
+            val adentro = tarjetas.flatMap { t -> t.compras.mapNotNull { it.cobroId } }.toSet()
+            return proximos.filter { it.cobroId == null || it.cobroId !in adentro }
+        }
+
         /** 1.16: las categorías que más usas en gastos confirmados; si hay pocas, las del día de fábrica. */
         fun categoriasFrecuentes(gastos: List<Gasto>, categorias: List<Categoria>): List<Long> {
             val usadas = gastos.filter { it.estado == EstadoGasto.CONFIRMADO && it.categoriaId != null }

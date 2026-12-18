@@ -901,4 +901,16 @@
     <string name="paso_deteccion">Activa la detección de gastos</string>
     <string name="ocultar">Ocultar</string>
     <string name="notif_gasto_elige">Elige la categoría para registrarlo, o toca para editar</string>
+    <plurals name="ver_compras_meses">
+        <item quantity="one">Ver %d compra a meses</item>
+        <item quantity="other">Ver %d compras a meses</item>
+    </plurals>
+    <string name="ocultar_compras_meses">Ocultar compras a meses de %1$s</string>
+    <plurals name="n_meses_chip">
+        <item quantity="one">%d a meses</item>
+        <item quantity="other">%d a meses</item>
+    </plurals>
+    <string name="grupo_pagos_fijos">Pagos fijos</string>
+    <string name="grupo_dia_a_dia">Del día a día</string>
+    <string name="grupo_de_un_papel">Desde un papel</string>
 </resources>

@@ -265,13 +265,13 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
         }
         if (e.proximos.isEmpty() && e.tarjetas.isEmpty()) item { Text(stringResource(R.string.sin_proximos), color = c.apagado, modifier = Modifier.padding(horizontal = MargenPantalla)) }
         // 1.4: el pago de cada tarjeta se acomoda por fecha entre los cobros; lo vencido va primero
-        val filas: List<Any> = (proximos + e.tarjetas).sortedWith(compareBy(
+        val filas: List<Any> = (com.tuusuario.cuentasclaras.datos.repositorio.Agenda.proximosSinMesesDeTarjeta(proximos, e.tarjetas) + e.tarjetas).sortedWith(compareBy(
             { if (it is CobroVista) it.estado != EstadoCobro.VENCIDO else (it as PagoTarjetaVista).estado != VentanaTarjeta.Estado.Vencida },
             { if (it is CobroVista) it.fecha else (it as PagoTarjetaVista).periodo.limite },
         ))
         items(filas, key = { if (it is CobroVista) "${it.cobroId}-${it.suscripcionId}-${it.compraId}-${it.fecha}" else "t${(it as PagoTarjetaVista).metodoId}" }) { fila ->
             if (fila is PagoTarjetaVista) {
-                Box2(Modifier.animateItem()) { RenglonTarjeta(fila, e.hoy, onPagar = { vm.pagarTarjeta(fila) }, onClick = abrirTarjetas) }
+                Box2(Modifier.animateItem()) { RenglonTarjeta(fila, e.hoy, onPagar = { vm.pagarTarjeta(fila) }, onClick = abrirTarjetas, abrirMeses = abrirMeses) }
                 return@items
             }
             val cobro = fila as CobroVista

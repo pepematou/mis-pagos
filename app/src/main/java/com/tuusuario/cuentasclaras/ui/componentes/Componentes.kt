@@ -1,5 +1,7 @@
 package com.tuusuario.cuentasclaras.ui.componentes
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -47,6 +49,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -278,7 +283,7 @@ fun RenglonCobro(
 /** 1.4: pago de la tarjeta completa en Inicio y Calendario. Deslizar a la izquierda o "Ya la pagué" la marca pagada. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RenglonTarjeta(t: PagoTarjetaVista, hoy: LocalDate, onPagar: () -> Unit, onClick: () -> Unit) {
+fun RenglonTarjeta(t: PagoTarjetaVista, hoy: LocalDate, onPagar: () -> Unit, onClick: () -> Unit, abrirMeses: (() -> Unit)? = null) {
     val c = LocalColores.current
     val r = LocalContext.current.resources
     val vencida = t.estado == VentanaTarjeta.Estado.Vencida
@@ -293,29 +298,85 @@ fun RenglonTarjeta(t: PagoTarjetaVista, hoy: LocalDate, onPagar: () -> Unit, onC
     val titulo = stringResource(R.string.pagar_tarjeta, t.nombre)
     val frase = stringResource(R.string.tarjeta_hablada, t.nombre, subtitulo + (meses?.let { ". $it" } ?: ""), Formato.fechaLarga(r, t.periodo.limite))
     val estado = rememberSwipeToDismissBoxState(confirmValueChange = { if (it == SwipeToDismissBoxValue.EndToStart) onPagar(); false })
+    // 1.16: con abrirMeses, las compras a meses de esta fecha se despliegan dentro de la tarjeta
+    var abierto by androidx.compose.runtime.saveable.rememberSaveable(t.metodoId) { mutableStateOf(false) }
+    val conCompras = abrirMeses != null && t.compras.isNotEmpty()
+    val forma = RoundedCornerShape(Espacio.radioM)
     SwipeToDismissBox(
         state = estado, enableDismissFromStartToEnd = false,
         backgroundContent = {
-            Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(Espacio.radioM)).background(c.pagado).padding(horizontal = Espacio.l), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.fillMaxSize().heightIn(min = 64.dp).clip(forma).background(c.pagado).padding(horizontal = Espacio.l), contentAlignment = Alignment.CenterEnd) {
                 Text(stringResource(R.string.pagado), color = c.fondo, style = Texto.cuerpo)
             }
         },
     ) {
-        Row(
-            Modifier.fillMaxWidth().superficie(c, RoundedCornerShape(Espacio.radioM))
-                .then(if (urgente) Modifier.border(1.5.dp, c.urgente, RoundedCornerShape(Espacio.radioM)) else Modifier)
-                .clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(Espacio.m)
-                .semantics(mergeDescendants = true) { contentDescription = frase },
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier.fillMaxWidth().superficie(c, forma)
+                .then(if (urgente) Modifier.border(1.5.dp, c.urgente, forma) else Modifier)
+                .animateContentSize(),
         ) {
-            TalonFecha(t.periodo.limite, resaltado = !vencida)
-            Spacer(Modifier.width(Espacio.m))
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = Texto.cuerpo, color = c.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitulo, style = Texto.secundario, color = if (urgente) c.urgente else c.apagado)
-                if (meses != null) Text(meses, style = Texto.secundario, color = c.apagado)
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(Espacio.m)
+                    .semantics(mergeDescendants = true) { contentDescription = frase },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TalonFecha(t.periodo.limite, resaltado = !vencida)
+                Spacer(Modifier.width(Espacio.m))
+                Column(Modifier.weight(1f)) {
+                    Text(titulo, style = Texto.cuerpo, color = c.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitulo, style = Texto.secundario, color = if (urgente) c.urgente else c.apagado)
+                    if (meses != null && !conCompras) Text(meses, style = Texto.secundario, color = c.apagado)
+                }
+                TextButton(onClick = onPagar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ya_la_pague), style = Texto.etiqueta, color = c.marcador) }
             }
-            TextButton(onClick = onPagar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ya_la_pague), style = Texto.etiqueta, color = c.marcador) }
+            if (conCompras) {
+                val accion = if (abierto) stringResource(R.string.ocultar_compras_meses, t.nombre)
+                    else androidx.compose.ui.res.pluralStringResource(R.plurals.ver_compras_meses, t.compras.size, t.compras.size)
+                androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = Espacio.m), color = c.apagado.copy(alpha = 0.2f))
+                // Ficha con el total a meses: se toca para abrir o cerrar la lista
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClickLabel = accion) { abierto = !abierto }
+                        .padding(horizontal = Espacio.m)
+                        .semantics(mergeDescendants = true) { contentDescription = accion; stateDescription = if (abierto) "abierto" else "cerrado" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(c.marcador.copy(alpha = 0.14f)).padding(horizontal = Espacio.s, vertical = 2.dp)) {
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.n_meses_chip, t.compras.size, t.compras.size), style = Texto.etiqueta, color = c.marcador)
+                    }
+                    Spacer(Modifier.width(Espacio.s))
+                    Text(Dinero.formatear(t.mesesCentavos, conCentavos = t.mesesCentavos % 100 != 0L), style = Texto.secundario, color = c.tinta, modifier = Modifier.weight(1f))
+                    Icon(if (abierto) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = c.marcador)
+                }
+                if (abierto) Column(Modifier.padding(start = Espacio.m, end = Espacio.m, bottom = Espacio.s)) {
+                    t.compras.forEach { m ->
+                        val linea = stringResource(R.string.pago_n_de_m, m.numeroPago, m.totalPagos)
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(Espacio.radioM)).clickable(role = Role.Button, onClick = abrirMeses!!)
+                                .padding(vertical = Espacio.xs)
+                                .clearAndSetSemantics { contentDescription = "${m.nombre}, $linea, ${Formato.montoHablado(r, m.montoCentavos)}" },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            // Raya de color como en el talón de fecha: se ve que cuelga de esta tarjeta
+                            Box(Modifier.width(3.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(c.marcador))
+                            Spacer(Modifier.width(Espacio.m))
+                            Column(Modifier.weight(1f)) {
+                                Text(m.nombre, style = Texto.cuerpo, color = c.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(linea, style = Texto.secundario, color = c.apagado)
+                                    Spacer(Modifier.width(Espacio.s))
+                                    androidx.compose.material3.LinearProgressIndicator(
+                                        progress = { m.numeroPago.toFloat() / m.totalPagos.coerceAtLeast(1) },
+                                        modifier = Modifier.width(56.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
+                                        color = c.marcador, trackColor = c.marcador.copy(alpha = 0.15f), drawStopIndicator = {},
+                                    )
+                                }
+                            }
+                            Text(Dinero.formatear(m.montoCentavos, conCentavos = m.montoCentavos % 100 != 0L), style = Texto.cuerpo, color = c.tinta)
+                        }
+                    }
+                }
+            }
         }
     }
 }

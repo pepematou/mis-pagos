@@ -69,4 +69,13 @@ class Funciones116Test {
         assertFalse(m.containsMatchIn("¡Solicita tu tarjeta de crédito en 5 minutos! 0 anualidad"))
         assertFalse(m.containsMatchIn("Tu código es 482913"))
     }
+
+    @Test fun mesesVanDentroDelPagoDeSuTarjetaSinRepetirse() {
+        val ag = agenda(150_000)
+        val t = ag.pagosTarjeta(hoy).single()
+        assertEquals(listOf("Laptop"), t.compras.map { it.nombre })
+        assertEquals(100_000L, t.mesesCentavos)
+        val lista = Agenda.proximosSinMesesDeTarjeta(ag.proximos(hoy), listOf(t))
+        assertEquals(listOf("Netflix"), lista.map { it.nombre })
+    }
 }
