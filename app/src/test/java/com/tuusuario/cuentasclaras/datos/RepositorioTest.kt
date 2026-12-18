@@ -93,7 +93,7 @@ class RepositorioTest {
         carpeta.deleteRecursively()
     }
 
-    @Test fun categoriasPredeterminadas() = runTest { assertEquals(6, db.dao().categoriasLista().size) }
+    @Test fun categoriasPredeterminadas() = runTest { assertEquals(11, db.dao().categoriasLista().size) }
 
     @Test fun registrarCreaCobroProgramado() = runTest {
         val id = netflix()
@@ -139,6 +139,15 @@ class RepositorioTest {
         // Revisar dos veces no duplica
         repo.revisar()
         assertEquals(4, db.dao().cobrosDeSuscripcionLista(id).size)
+    }
+
+    @Test fun domiciliadoQuedaPagadoAlPasarLaFecha() = runTest {
+        val id = netflix(LocalDate.of(2026, 11, 9))
+        repo.guardarSuscripcion(db.dao().suscripcionAhora(id)!!.copy(domiciliado = true))
+        hoy = LocalDate.of(2027, 1, 20)
+        repo.revisar()
+        val cobros = db.dao().cobrosDeSuscripcionLista(id).sortedBy { it.fecha }
+        assertEquals(listOf(EstadoCobro.PAGADO, EstadoCobro.PAGADO, EstadoCobro.PAGADO, EstadoCobro.PROGRAMADO), cobros.map { it.estado })
     }
 
     @Test fun pruebaPasaAActivaRn08() = runTest {
@@ -229,8 +238,11 @@ class RepositorioTest {
         // 1.14: datos de deuda y grupo 50/30/20
         repo.guardarMetodo(db.dao().metodosLista().first { it.id == t }.copy(saldoCentavos = 1_250_000, tasaAnual = 5_500, pagoMinimoCentavos = 60_000))
         db.dao().categoriasLista().first().let { repo.guardarCategoria(it.copy(grupo = com.tuusuario.cuentasclaras.datos.local.GrupoPresupuesto.GUSTO)) }
+        // 1.16: domiciliado también viaja
+        db.dao().suscripcionesLista().first().let { repo.guardarSuscripcion(it.copy(domiciliado = true)) }
         val antes = repo.exportar()
         assertEquals(5_500, antes.metodos.single().tasaAnual)
+        assertTrue(antes.suscripciones.single().domiciliado)
         assertEquals(1, antes.prestamos.size); assertEquals(1, antes.metas.size); assertEquals(pid, antes.personas.single().id); assertEquals(1, antes.retos.size)
         val bytes = antes.aJson()
         repo.borrarTodo()

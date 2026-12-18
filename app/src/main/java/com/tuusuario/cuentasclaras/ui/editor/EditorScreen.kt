@@ -1,5 +1,6 @@
 package com.tuusuario.cuentasclaras.ui.editor
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,27 +70,14 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
             CampoTexto(stringResource(R.string.nombre), e.nombre, { t -> vm.cambiar { it.copy(nombre = t.take(40)) } }, error = e.errNombre?.let { stringResource(it) })
             CampoMonto(stringResource(if (e.montoVariable) R.string.monto_aproximado else R.string.monto), e.monto, { t -> vm.cambiar { it.copy(monto = t) } }, e.errMonto?.let { stringResource(it) })
             // 1.11: luz, agua, gas: el monto cambia cada recibo
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.monto_variable), style = Texto.cuerpo, color = c.tinta)
-                    Text(stringResource(R.string.monto_variable_desc), style = Texto.secundario, color = c.apagado)
-                }
-                Switch(e.montoVariable, { v -> vm.cambiar { it.copy(montoVariable = v) } }, colors = coloresSwitch())
-            }
+            RenglonSwitch(stringResource(R.string.monto_variable), stringResource(R.string.monto_variable_desc), e.montoVariable) { v -> vm.cambiar { it.copy(montoVariable = v) } }
+            // 1.16: el banco lo cobra solo; al pasar la fecha queda pagado
+            RenglonSwitch(stringResource(R.string.domiciliado), stringResource(R.string.domiciliado_desc), e.domiciliado) { v -> vm.cambiar { it.copy(domiciliado = v) } }
             GrupoChips(
                 stringResource(R.string.cada_cuanto), Frecuencia.entries.map { it to Formato.frecuencia(r, it) }, e.frecuencia,
                 { f -> vm.cambiar { it.copy(frecuencia = f) } },
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.es_prueba), style = Texto.cuerpo, color = c.tinta)
-                    Text(stringResource(R.string.es_prueba_desc), style = Texto.secundario, color = c.apagado)
-                }
-                Switch(
-                    e.prueba, { p -> vm.cambiar { it.copy(prueba = p, finPrueba = it.finPrueba ?: it.proximo) } },
-                    colors = coloresSwitch(),
-                )
-            }
+            RenglonSwitch(stringResource(R.string.es_prueba), stringResource(R.string.es_prueba_desc), e.prueba) { p -> vm.cambiar { it.copy(prueba = p, finPrueba = it.finPrueba ?: it.proximo) } }
             if (e.prueba) {
                 CampoSelector(stringResource(R.string.fin_prueba), e.finPrueba?.let { Formato.fechaConAnio(r, it) } ?: "—", { dialogo = "fin" })
             } else {
@@ -127,5 +115,21 @@ fun EditorScreen(cerrar: () -> Unit, vm: EditorViewModel = hiltViewModel()) {
             listOf<Pair<Long?, String>>(null to stringResource(R.string.ninguno)) + e.metodos.map { it.id to it.alias },
             { id -> vm.cambiar { it.copy(metodoId = id) } },
         ) { dialogo = null }
+    }
+}
+
+/** 1.16: todo el renglón cambia el interruptor, no solo el switch. */
+@Composable
+private fun RenglonSwitch(titulo: String, sub: String, valor: Boolean, onCambio: (Boolean) -> Unit) {
+    val c = LocalColores.current
+    Row(
+        Modifier.fillMaxWidth().toggleable(valor, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCambio).padding(vertical = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Texto.cuerpo, color = c.tinta)
+            Text(sub, style = Texto.secundario, color = c.apagado)
+        }
+        Switch(valor, null, colors = coloresSwitch())
     }
 }

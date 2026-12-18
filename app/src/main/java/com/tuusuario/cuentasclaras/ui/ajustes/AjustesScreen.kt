@@ -124,6 +124,11 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
             Grupo(stringResource(R.string.tu_dinero))
             Opcion(stringResource(R.string.tarjetas_metodos), null, onClick = abrirTarjetas)
             Opcion(stringResource(R.string.ingresos), stringResource(R.string.ingresos_ajustes_desc), onClick = abrirIngresos)
+            Opcion(
+                stringResource(R.string.presupuesto_mes),
+                a.presupuestoMes?.let { com.tuusuario.cuentasclaras.dominio.Dinero.formatear(it) } ?: stringResource(R.string.presupuesto_mes_desc),
+                onClick = { dialogo = "presupuesto" },
+            )
             Opcion(stringResource(R.string.categorias_limites), stringResource(R.string.categorias_limites_desc), onClick = abrirCategorias)
             Opcion(stringResource(R.string.compras_a_meses), null, onClick = abrirMeses)
             Opcion(stringResource(R.string.personas), stringResource(R.string.personas_desc), onClick = abrirPersonas)
@@ -223,6 +228,23 @@ fun AjustesScreen(volver: () -> Unit, abrirTarjetas: () -> Unit, abrirCategorias
                 text = { TimePicker(estado) },
                 confirmButton = { TextButton({ vm.minutoAviso(estado.hour * 60 + estado.minute); dialogo = null }) { Text(stringResource(R.string.listo)) } },
                 dismissButton = { TextButton({ dialogo = null }) { Text(stringResource(R.string.cancelar)) } },
+            )
+        }
+        "presupuesto" -> {
+            var texto by remember { mutableStateOf(a.presupuestoMes?.let { (it / 100).toString() } ?: "") }
+            val monto = com.tuusuario.cuentasclaras.dominio.Dinero.leer(texto)
+            AlertDialog(
+                onDismissRequest = { dialogo = null }, title = { Text(stringResource(R.string.presupuesto_mes)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        Text(stringResource(R.string.presupuesto_mes_desc), style = Texto.secundario, color = c.apagado)
+                        com.tuusuario.cuentasclaras.ui.componentes.CampoMonto(stringResource(R.string.monto), texto, { texto = it }, null)
+                    }
+                },
+                confirmButton = { TextButton({ vm.presupuestoMes(monto); dialogo = null }, enabled = monto != null) { Text(stringResource(R.string.listo)) } },
+                dismissButton = {
+                    TextButton({ vm.presupuestoMes(null); dialogo = null }) { Text(stringResource(if (a.presupuestoMes != null) R.string.quitar else R.string.cancelar)) }
+                },
             )
         }
         "pw_export" -> DialogoContrasena(confirmar = true, onListo = { pw ->

@@ -87,7 +87,7 @@ import com.tuusuario.cuentasclaras.ui.tema.LocalColores
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
+fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar: () -> Unit, abrirMeses: () -> Unit, abrirTarjetas: () -> Unit = {}, abrirIngresos: () -> Unit = {}, abrirCategorias: () -> Unit = {}, abrirDeteccion: () -> Unit = {}, buscar: () -> Unit = {}, abrirMetas: () -> Unit = {}, abrirPronostico: () -> Unit = {}, abrirDeudas: () -> Unit = {}, abrirPrestamos: () -> Unit = {}, abrirGastos: () -> Unit = {}, abrirPersonas: () -> Unit = {}, abrirEstadoCuenta: () -> Unit = {}, abrirTicket: () -> Unit = {}, nuevoGasto: () -> Unit = {}, vm: InicioViewModel = hiltViewModel()) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val c = LocalColores.current
     val ctx = LocalContext.current
@@ -157,8 +157,14 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 )
             }
         }
+        // 1.16: en vez del estado vacío, una lista corta que se va palomeando sola
+        e.pasos?.let { hechos ->
+            item(key = "pasos") {
+                PrimerosPasos(hechos, listOf(abrirIngresos, agregar, nuevoGasto, abrirDeteccion), vm::ocultarPasos, Modifier.animateItem())
+            }
+        }
         if (!e.haySuscripciones && !e.hayCompras && e.tarjetas.isEmpty() && e.queda == null && !e.hayGastos) {
-            item { EstadoVacio(stringResource(R.string.vacio_inicio), stringResource(R.string.agregar_suscripcion), agregar) }
+            if (e.pasos == null) item { EstadoVacio(stringResource(R.string.vacio_inicio), stringResource(R.string.agregar_suscripcion), agregar) }
             return@LazyColumn
         }
         // 1.16: dos apartados: lo gastado y lo que se paga en el mes
@@ -178,11 +184,13 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
                 p.falta == 0L -> stringResource(R.string.todo_pagado)
                 else -> stringResource(R.string.falta_x, Dinero.formatear(p.falta, false))
             }
+            val avance = e.presupuesto?.let { g.totalMes.toFloat() / it }
+            val detalleG = e.presupuesto?.let { stringResource(R.string.de_presupuesto, Dinero.formatear(it, false)) + " · " + (avance!! * 100).toInt() + " %" } ?: detalleGasto
             if (c.sunbringer) androidx.compose.foundation.layout.Column {
-                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleGasto, onClick = abrirGastos)
+                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleG, onClick = abrirGastos, avance = avance)
                 TarjetaTotal(stringResource(R.string.por_pagar), p.total, detallePago, onClick = { desglose = true })
             } else androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = MargenPantalla).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleGasto, Modifier.weight(1f).fillMaxHeight(), onClick = abrirGastos, compacta = true)
+                TarjetaTotal(stringResource(R.string.gastado_mes), g.totalMes, detalleG, Modifier.weight(1f).fillMaxHeight(), onClick = abrirGastos, compacta = true, avance = avance)
                 TarjetaTotal(stringResource(R.string.por_pagar), p.total, detallePago, Modifier.weight(1f).fillMaxHeight(), onClick = { desglose = true }, compacta = true)
             }
         }
@@ -239,7 +247,7 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             }
         }
         // 1.8.1: un consejo a la vez para descubrir lo que no se ve a simple vista
-        e.consejo?.let { k ->
+        if (e.pasos == null) e.consejo?.let { k ->
             item(key = "consejo") {
                 Column2(Modifier.animateItem()) {
                     TarjetaAviso(stringResource(k.titulo), stringResource(k.texto), null, accion = stringResource(R.string.entendido) to { vm.consejoVisto(k) }, accionCompacta = true)
@@ -293,7 +301,8 @@ fun InicioScreen(abrirDetalle: (Long) -> Unit, abrirAjustes: () -> Unit, agregar
             title = { Text(stringResource(R.string.desglose_titulo, Formato.mes(r, e.hoy))) },
             text = {
                 Text(
-                    stringResource(R.string.desglose_completo, Dinero.formatear(e.porPagar.deSuscripciones), Dinero.formatear(e.porPagar.deMeses), Dinero.formatear(e.porPagar.deTarjetas), Dinero.formatear(e.porPagar.total), Dinero.formatear(e.porPagar.falta)),
+                    stringResource(R.string.desglose_completo, Dinero.formatear(e.porPagar.deSuscripciones), Dinero.formatear(e.porPagar.deMeses), Dinero.formatear(e.porPagar.deTarjetas), Dinero.formatear(e.porPagar.total), Dinero.formatear(e.porPagar.falta)) +
+                        (if (e.porPagar.domiciliado > 0) "\n" + stringResource(R.string.desglose_domiciliado, Dinero.formatear(e.porPagar.domiciliado)) else ""),
                 )
             },
         )
@@ -338,7 +347,7 @@ private fun CuadriculaAtajos(atajos: List<Triple<Int, androidx.compose.ui.graphi
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) { Icon(icono, null, tint = c.marcador, modifier = Modifier.size(22.dp)) }
                         Spacer(Modifier.height(Espacio.xs))
-                        Text(stringResource(texto), style = Texto.etiqueta, color = c.tinta, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(stringResource(texto), style = Texto.etiqueta, color = c.tinta, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
                 repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }

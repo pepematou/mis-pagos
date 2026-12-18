@@ -255,4 +255,33 @@ class GastosRepositorioTest {
         assertTrue(runCatching { malo.validar() }.isFailure)
         assertTrue(runCatching { repo.guardarIngreso(com.tuusuario.cuentasclaras.datos.local.Ingreso(nombre = "X", montoCentavos = 0, frecuencia = com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia.MENSUAL)) }.isFailure)
     }
+
+    @Test fun confirmarDesdeElAvisoConCategoriaLaAprende() = runTest {
+        val super_ = db.dao().categoriasLista().first { it.nombre == "Súper y comida" }.id
+        val g = repo.registrarDeteccion(banco, "Compra aprobada por $350.00 en SORIANA")!!
+        repo.confirmarGasto(g.id, super_)
+        val listo = db.dao().gasto(g.id)!!
+        assertEquals(EstadoGasto.CONFIRMADO, listo.estado)
+        assertEquals(super_, listo.categoriaId)
+        assertEquals(super_, repo.categoriaAprendida("SORIANA"))
+        // La más usada sale primero en los botones del siguiente aviso
+        assertEquals(super_, com.tuusuario.cuentasclaras.datos.repositorio.Agenda.categoriasFrecuentes(repo.exportar().gastos, db.dao().categoriasLista()).first())
+    }
+
+    @Test fun presupuestoAvisaUnaVezAl80YAl100() = runTest {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val notificador = com.tuusuario.cuentasclaras.avisos.Notificador(ctx).also { it.crearCanales() }
+        val prefs = com.tuusuario.cuentasclaras.datos.preferencias.Preferencias(ctx)
+        prefs.limitesAvisados(emptySet()); prefs.presupuestoMes(100_000)
+        val revisor = com.tuusuario.cuentasclaras.avisos.RevisorLimites(repo, prefs, notificador)
+        suspend fun gastar(monto: Long) = repo.confirmarGasto(repo.registrarDeteccion(banco, "Compra aprobada por $${monto / 100}.00 en OXXO")!!.id)
+        gastar(50_000); revisor.revisar()
+        assertTrue(prefs.actual().limitesAvisados.isEmpty())
+        ahora = ahora.plusHours(1); gastar(35_000); revisor.revisar(); revisor.revisar()
+        assertEquals(1, prefs.actual().limitesAvisados.count { it.startsWith("P-") })
+        ahora = ahora.plusHours(1); gastar(20_000); revisor.revisar()
+        assertEquals(2, prefs.actual().limitesAvisados.count { it.startsWith("P-") })
+        prefs.presupuestoMes(null)
+    }
 }

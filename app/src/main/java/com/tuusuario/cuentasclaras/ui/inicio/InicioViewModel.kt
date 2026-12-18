@@ -42,6 +42,9 @@ data class InicioUiState(
     val porPagar: Agenda.PorPagar = Agenda.PorPagar(0, 0, 0, 0, 0),
     val gastado: Agenda.ResumenGastos = Agenda.ResumenGastos(0, 0, 0),
     val hayGastos: Boolean = false,
+    val presupuesto: Long? = null,
+    /** 1.16: ingreso, pago, gasto y detección; null si ya se completó o se ocultó. */
+    val pasos: List<Boolean>? = null,
 )
 
 @HiltViewModel
@@ -81,12 +84,15 @@ class InicioViewModel @Inject constructor(
             consejo = Consejo.siguiente(aj.consejosVistos, hayCobros = ag.proximos(hoy).isNotEmpty(), hayIngresos = ag.ingresos.isNotEmpty(),
                 hayLimites = ag.categorias.any { it.limiteCentavos != null }),
             alcance = ag.alcance(hoy),
-            porPagar = ag.porPagar(hoy), gastado = ag.resumenGastos(hoy), hayGastos = ag.gastos.isNotEmpty(),
+            porPagar = ag.porPagar(hoy), gastado = ag.resumenGastos(hoy), hayGastos = ag.gastos.isNotEmpty(), presupuesto = aj.presupuestoMes,
+            pasos = listOf(ag.ingresos.isNotEmpty(), ag.suscripciones.isNotEmpty() || ag.compras.isNotEmpty(), ag.gastos.isNotEmpty(), ag.reglas.any { it.activa })
+                .takeIf { !aj.primerosPasosOcultos && !it.all { h -> h } },
             aumentos = ag.aumentosRecientes(hoy).filter { it.cambio.id.toString() !in aj.aumentosDescartados },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState())
 
     fun refrescar() { refresco.value++ }
+    fun ocultarPasos() = viewModelScope.launch { prefs.ocultarPrimerosPasos() }
     fun pagar(cobroId: Long) = viewModelScope.launch { repo.registrarPago(cobroId) }
     fun pagarTarjeta(t: PagoTarjetaVista) = viewModelScope.launch { repo.pagarTarjeta(t.metodoId, t.periodo.limite) }
     fun cambiarEstado(id: Long, e: EstadoSuscripcion) = viewModelScope.launch { repo.cambiarEstado(id, e) }

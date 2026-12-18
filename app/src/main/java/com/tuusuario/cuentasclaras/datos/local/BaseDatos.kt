@@ -15,7 +15,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         Gasto::class, ReglaBanco::class, CategoriaAprendida::class, AjusteEfectivo::class, PeriodoTarjeta::class, AvisoIgnorado::class, Ingreso::class,
         Prestamo::class, Meta::class, Persona::class, Reto::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 @TypeConverters(Convertidores::class)
@@ -42,6 +42,16 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        /** 1.16: categorías para los gastos del día (antes no había ni comida ni transporte). */
+        val CATEGORIAS_DIARIAS = listOf(
+            "Súper y comida" to "#16A34A",
+            "Transporte y gasolina" to "#0891B2",
+            "Restaurantes y antojos" to "#EA580C",
+            "Ropa y cuidado personal" to "#DB2777",
+            "Mascotas" to "#A16207",
+        )
+
+
         // RF-13. Nombres en español de México; se traducen cuando se agregue otro idioma.
         val CATEGORIAS_PREDETERMINADAS = listOf(
             "Entretenimiento" to "#7B61FF",
@@ -50,7 +60,8 @@ abstract class BaseDatos : RoomDatabase() {
             "Nube y apps" to "#3A7BD5",
             "Educación" to "#E08A1E",
             "Otros" to "#687089",
-        )
+        ) + CATEGORIAS_DIARIAS
+
 
         /** 1.0 → 1.1: solo agrega las tablas de gastos y efectivo. No toca datos existentes (RNF-11). */
         val MIGRACION_1_2 = object : Migration(1, 2) {
@@ -132,11 +143,29 @@ abstract class BaseDatos : RoomDatabase() {
             }
         }
 
+        val GRUPOS_DIARIOS = listOf(
+            "UPDATE categoria SET grupo = 'NECESIDAD' WHERE predeterminada = 1 AND nombre IN ('Súper y comida', 'Transporte y gasolina', 'Mascotas')",
+            "UPDATE categoria SET grupo = 'GUSTO' WHERE predeterminada = 1 AND nombre IN ('Restaurantes y antojos', 'Ropa y cuidado personal')",
+        )
+
+
         /** 1.14: grupo 50/30/20 de las categorías de fábrica (las propias quedan sin grupo). */
         val GRUPOS_PREDETERMINADOS = listOf(
             "UPDATE categoria SET grupo = 'NECESIDAD' WHERE predeterminada = 1 AND nombre IN ('Hogar y servicios', 'Salud y deporte', 'Educación')",
             "UPDATE categoria SET grupo = 'GUSTO' WHERE predeterminada = 1 AND nombre IN ('Entretenimiento', 'Nube y apps')",
-        )
+        ) + GRUPOS_DIARIOS
+
+
+        /** 1.16: pagos domiciliados y categorías del día (sin repetir si el usuario ya tiene una con ese nombre). */
+        val MIGRACION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `suscripcion` ADD COLUMN `domiciliado` INTEGER NOT NULL DEFAULT 0")
+                CATEGORIAS_DIARIAS.forEach { (nombre, color) ->
+                    db.execSQL("INSERT INTO categoria (nombre, color_hex, predeterminada) SELECT ?, ?, 1 WHERE NOT EXISTS (SELECT 1 FROM categoria WHERE nombre = ?)", arrayOf(nombre, color, nombre))
+                }
+                GRUPOS_DIARIOS.forEach(db::execSQL)
+            }
+        }
 
         /** 1.14: datos de deuda en las tarjetas y grupo 50/30/20 en las categorías. */
         val MIGRACION_9_10 = object : Migration(9, 10) {
@@ -155,7 +184,7 @@ abstract class BaseDatos : RoomDatabase() {
             return Room.databaseBuilder(context, BaseDatos::class.java, NOMBRE)
                 .openHelperFactory(SupportOpenHelperFactory(llave))
                 .addCallback(alCrear)
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11)
                 // Sin fallbackToDestructiveMigration: RNF-11, nunca se borra información al actualizar.
                 .build()
         }

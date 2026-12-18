@@ -151,12 +151,12 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
                             if (app.paquete in conMontos) Text(stringResource(R.string.aviso_monto), style = Texto.etiqueta, color = c.pagado)
                         }
                     }
-                    if (regla != null) Row(Modifier.padding(start = Espacio.l * 2, end = Espacio.m, bottom = Espacio.s), verticalAlignment = Alignment.CenterVertically) {
+                    if (regla != null) Row(Modifier.fillMaxWidth().toggleable(regla.autoConfirmar, role = androidx.compose.ui.semantics.Role.Switch) { vm.autoConfirmar(app.paquete, it) }.padding(start = Espacio.l * 2, end = Espacio.m, bottom = Espacio.s), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.confirmar_automatico), style = Texto.secundario, color = c.tinta)
                             Text(stringResource(R.string.confirmar_automatico_desc), style = Texto.etiqueta, color = c.apagado)
                         }
-                        Switch(regla.autoConfirmar, { vm.autoConfirmar(app.paquete, it) }, colors = coloresSwitch())
+                        Switch(regla.autoConfirmar, null, colors = coloresSwitch())
                     }
                     // 1.6: lo que el usuario enseñó a ignorar se puede olvidar aquí
                     val n = ignorados[app.paquete] ?: 0
@@ -173,12 +173,12 @@ fun DeteccionScreen(volver: () -> Unit, vm: DeteccionViewModel = hiltViewModel()
             }
             if (aj != null) item {
                 Spacer(Modifier.height(Espacio.m))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().toggleable(aj.deteccionPausada, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = vm::pausar), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.pausar_deteccion), style = Texto.cuerpo, color = c.tinta)
                         Text(stringResource(R.string.pausar_deteccion_desc), style = Texto.secundario, color = c.apagado)
                     }
-                    Switch(aj.deteccionPausada, vm::pausar, colors = coloresSwitch())
+                    Switch(aj.deteccionPausada, null, colors = coloresSwitch())
                 }
                 // 11.4: si pasan días sin lecturas, sugerir revisar la optimización de batería
                 val dias = if (aj.ultimaLectura == 0L) null else (System.currentTimeMillis() - aj.ultimaLectura) / 86_400_000

@@ -127,4 +127,17 @@ class MigracionTest {
             it.moveToFirst(); assertEquals("Azul", it.getString(0)); assertTrue(it.isNull(1) && it.isNull(2) && it.isNull(3))
         }
     }
+
+    @Test fun de10a11AgregaDomiciliadoYCategoriasSinRepetir() {
+        ayudante.createDatabase("prueba11", 10).apply {
+            execSQL("INSERT INTO categoria (id, nombre, color_hex, predeterminada) VALUES (1, 'Otros', '#000', 1), (2, 'Mascotas', '#123', 0)")
+            close()
+        }
+        val db = ayudante.runMigrationsAndValidate("prueba11", 11, true, BaseDatos.MIGRACION_10_11)
+        db.query("SELECT COUNT(*) FROM categoria WHERE nombre = 'Mascotas'").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+        db.query("SELECT color_hex, predeterminada FROM categoria WHERE nombre = 'Mascotas'").use { it.moveToFirst(); assertEquals("#123", it.getString(0)); assertEquals(0, it.getInt(1)) }
+        db.query("SELECT grupo FROM categoria WHERE nombre = 'Súper y comida'").use { it.moveToFirst(); assertEquals("NECESIDAD", it.getString(0)) }
+        db.query("SELECT COUNT(*) FROM categoria").use { it.moveToFirst(); assertEquals(6, it.getInt(0)) }
+        db.query("PRAGMA table_info(suscripcion)").use { c -> var hay = false; while (c.moveToNext()) if (c.getString(1) == "domiciliado") hay = true; assertTrue(hay) }
+    }
 }

@@ -139,7 +139,7 @@ data class Respaldo(
 
     companion object {
         const val FORMATO = "cuentas-claras"
-        const val VERSION = 9
+        const val VERSION = 10
         const val MAX_ELEMENTOS = 5_000
         private val COLOR = Regex("^#[0-9A-Fa-f]{6}$")
         private val PAQUETE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

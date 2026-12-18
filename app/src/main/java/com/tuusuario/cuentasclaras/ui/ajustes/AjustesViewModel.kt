@@ -101,6 +101,7 @@ class AjustesViewModel @Inject constructor(
 
     fun cierreMes(b: Boolean) = viewModelScope.launch { prefs.cierreMes(b) }
     fun funcion(f: com.tuusuario.cuentasclaras.datos.preferencias.Funcion, b: Boolean) = viewModelScope.launch { prefs.funcion(f, b) }
+    fun presupuestoMes(c: Long?) = viewModelScope.launch { prefs.presupuestoMes(c) }
     fun modoPrivado(b: Boolean) = viewModelScope.launch { prefs.modoPrivado(b); com.tuusuario.cuentasclaras.widget.WidgetPagos.actualizar(ctx) }
 
     /** 1.14: guarda la carpeta y la contraseña, hace el primer respaldo ya y programa uno cada semana. */

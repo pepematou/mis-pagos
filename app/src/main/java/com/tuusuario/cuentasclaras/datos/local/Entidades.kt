@@ -87,6 +87,8 @@ data class Suscripcion(
     // 1.11: luz, agua, gas: el monto cambia cada vez; pagar otro monto no se toma como aumento
     @ColumnInfo(name = "monto_variable", defaultValue = "0") val montoVariable: Boolean = false,
     @ColumnInfo(name = "persona_id") val personaId: Long? = null,
+    /** 1.16: el banco lo cobra solo; al pasar la fecha queda pagado en vez de vencido. */
+    @ColumnInfo(name = "domiciliado", defaultValue = "0") val domiciliado: Boolean = false,
 )
 
 @Serializable

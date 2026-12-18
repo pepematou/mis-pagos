@@ -30,6 +30,7 @@ data class EditorUiState(
     val diasAviso: Int = 3,
     val anual: Boolean = false,
     val montoVariable: Boolean = false,
+    val domiciliado: Boolean = false,
     val personas: List<com.tuusuario.cuentasclaras.datos.local.Persona> = emptyList(),
     val personaId: Long? = null,
     val categoriaId: Long? = null,
@@ -84,7 +85,7 @@ class EditorViewModel @Inject constructor(
                     it.copy(
                         id = s.id, nombre = s.nombre, monto = Dinero.paraCampo(s.montoCentavos), frecuencia = s.frecuencia, proximo = s.proximoCobro,
                         diasAviso = s.diasAviso, categoriaId = s.categoriaId, metodoId = s.metodoPagoId, notas = s.notas,
-                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba, montoVariable = s.montoVariable, personaId = s.personaId,
+                        prueba = s.estado == EstadoSuscripcion.PRUEBA, finPrueba = s.finPrueba, montoVariable = s.montoVariable, domiciliado = s.domiciliado, personaId = s.personaId,
                     )
                 }
             }
@@ -123,7 +124,7 @@ class EditorViewModel @Inject constructor(
                 fechaInicio = base?.fechaInicio ?: e.hoy, proximoCobro = fecha!!, diaAncla = base?.diaAncla ?: fecha.dayOfMonth,
                 diasAviso = e.diasAviso, estado = base?.estado ?: EstadoSuscripcion.ACTIVA,
                 finPrueba = if (e.prueba) e.finPrueba else null, categoriaId = e.categoriaId!!, metodoPagoId = e.metodoId,
-                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0, montoVariable = e.montoVariable, personaId = e.personaId,
+                notas = e.notas.trim(), creadaEn = base?.creadaEn ?: 0, montoVariable = e.montoVariable, domiciliado = e.domiciliado, personaId = e.personaId,
             )
             runCatching { repo.guardarSuscripcion(s) }
                 .onSuccess {

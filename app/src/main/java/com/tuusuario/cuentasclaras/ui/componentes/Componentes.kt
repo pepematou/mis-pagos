@@ -147,7 +147,7 @@ fun TituloPantalla(sobre: String?, titulo: String, modifier: Modifier = Modifier
 /** RF-09: tarjeta del total con número que rueda (§10.6). Las animaciones respetan la escala de animación del sistema. */
 @Composable
 /** [compacta] (1.16): para ponerla junto a otra en una fila; quien llama pone el margen y el ancho. */
-fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null, compacta: Boolean = false) {
+fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pista: String? = null, compacta: Boolean = false, avance: Float? = null) {
     val c = LocalColores.current
     val r = LocalContext.current.resources
     if (c.sunbringer) return BannerTotal(etiqueta, montoCentavos, detalle, "$etiqueta ${Formato.montoHablado(r, montoCentavos)}. $detalle", modifier, onClick, pista)
@@ -171,6 +171,12 @@ fun TarjetaTotal(etiqueta: String, montoCentavos: Long, detalle: String, modifie
         AnimatedContent(detalle, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "detalle") {
             Text(it, style = Texto.secundario, color = c.sobreFuerte.copy(alpha = 0.85f))
         }
+        // 1.16: avance contra el presupuesto del mes; al pasarse, color de alerta
+        if (avance != null) androidx.compose.material3.LinearProgressIndicator(
+            progress = { avance.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).height(6.dp).clip(RoundedCornerShape(3.dp)),
+            // La tarjeta siempre es oscura: rojo claro para que se vea en todos los estilos
+            color = if (avance >= 1f) Color(0xFFFF8A80) else c.sobreFuerte, trackColor = c.sobreFuerte.copy(alpha = 0.25f), drawStopIndicator = {},
+        )
         // 1.8.1: que se note que la tarjeta se puede tocar
         if (pista != null) Text(pista, style = Texto.etiqueta, color = c.sobreFuerte, modifier = Modifier.padding(top = Espacio.s))
     }
@@ -213,6 +219,7 @@ fun RenglonCobro(
         vencido -> stringResource(R.string.vencido_confirmar)
         pagado -> stringResource(R.string.pagado)
         cobro.compraId != null -> stringResource(R.string.pago_n_de_m, cobro.numeroPago, cobro.totalPagos) + " · " + Formato.relativo(r, cobro.fecha, hoy)
+        cobro.domiciliado -> stringResource(R.string.domiciliado_corto) + " · " + Formato.relativo(r, cobro.fecha, hoy)
         else -> Formato.relativo(r, cobro.fecha, hoy)
     }
     val frase = stringResource(R.string.renglon_hablado, cobro.nombre, Formato.montoHablado(r, cobro.montoCentavos), subtitulo, Formato.fechaLarga(r, cobro.fecha))

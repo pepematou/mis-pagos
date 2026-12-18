@@ -220,10 +220,12 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
                 val alDia = CalculadoraFechas.ponerAlDia(s.proximoCobro, s.frecuencia, s.diaAncla, hoy)
                 val todos = dao.cobrosDeSuscripcionLista(s.id)
                 val pendientes = todos.filter { it.estado == EstadoCobro.PROGRAMADO || it.estado == EstadoCobro.AVISADO }
-                dao.cambiarEstadoCobros(pendientes.filter { it.fecha.isBefore(hoy) }.map { it.id }, EstadoCobro.VENCIDO)
+                // 1.16: lo domiciliado lo cobra el banco solo: al pasar la fecha queda pagado, no vencido
+                val pasado = if (s.domiciliado) EstadoCobro.PAGADO else EstadoCobro.VENCIDO
+                dao.cambiarEstadoCobros(pendientes.filter { it.fecha.isBefore(hoy) }.map { it.id }, pasado)
                 val yaExisten = todos.map { it.fecha }.toSet()
                 dao.insertarCobros(
-                    alDia.vencidos.filter { it !in yaExisten }.map { Cobro(suscripcionId = s.id, fecha = it, montoCentavos = s.montoCentavos, estado = EstadoCobro.VENCIDO) } +
+                    alDia.vencidos.filter { it !in yaExisten }.map { Cobro(suscripcionId = s.id, fecha = it, montoCentavos = s.montoCentavos, estado = pasado) } +
                         listOfNotNull(Cobro(suscripcionId = s.id, fecha = alDia.proximo, montoCentavos = s.montoCentavos, estado = EstadoCobro.PROGRAMADO).takeIf { alDia.proximo !in yaExisten }),
                 )
                 actual = actual.copy(proximoCobro = alDia.proximo)
@@ -509,7 +511,8 @@ class Repositorio @Inject constructor(private val db: BaseDatos, private val rel
         g.cobroId?.let { registrarPago(it, g.montoCentavos) } ?: aprender(g.comercio, g.categoriaId)
     }
 
-    suspend fun confirmarGasto(id: Long) { dao.gasto(id)?.let { confirmarGasto(it) } }
+    /** 1.16: desde el aviso se puede confirmar eligiendo la categoría; también se aprende para ese comercio. */
+    suspend fun confirmarGasto(id: Long, categoriaId: Long? = null) { dao.gasto(id)?.let { confirmarGasto(if (categoriaId != null) it.copy(categoriaId = categoriaId) else it) } }
 
     /** "No es un gasto" o borrar uno confirmado. Se puede deshacer con [restaurarGasto]. */
     suspend fun descartarGasto(id: Long): Gasto? {

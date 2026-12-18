@@ -55,6 +55,9 @@ data class Ajustes(
     // 1.15: funciones que el usuario apagó (nombres de Funcion) y modo privado
     val funcionesApagadas: Set<String> = emptySet(),
     val modoPrivado: Boolean = false,
+    // 1.16: tope de gastos del día para todo el mes (centavos); null = sin presupuesto
+    val presupuestoMes: Long? = null,
+    val primerosPasosOcultos: Boolean = false,
     val estilo: com.tuusuario.cuentasclaras.dominio.modelo.Estilo = com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
 )
 
@@ -92,6 +95,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
         val ultimoRespaldo = longPreferencesKey("ultimo_respaldo")
         val funcionesApagadas = stringSetPreferencesKey("funciones_apagadas")
         val modoPrivado = booleanPreferencesKey("modo_privado")
+        val presupuestoMes = longPreferencesKey("presupuesto_mes")
+        val primerosPasosOcultos = booleanPreferencesKey("primeros_pasos_ocultos")
     }
 
     val ajustes: Flow<Ajustes> = context.ajustes.data.map { p ->
@@ -123,6 +128,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
             respaldoCarpeta = p[K.respaldoCarpeta],
             ultimoRespaldo = p[K.ultimoRespaldo]?.let(java.time.LocalDate::ofEpochDay),
             funcionesApagadas = p[K.funcionesApagadas] ?: emptySet(),
+            presupuestoMes = p[K.presupuestoMes],
+            primerosPasosOcultos = p[K.primerosPasosOcultos] ?: false,
             modoPrivado = p[K.modoPrivado] ?: false,
             estilo = p[K.estilo]?.let { runCatching { com.tuusuario.cuentasclaras.dominio.modelo.Estilo.valueOf(it) }.getOrNull() } ?: com.tuusuario.cuentasclaras.dominio.modelo.Estilo.CLASICO,
         )
@@ -158,6 +165,8 @@ class Preferencias @Inject constructor(@ApplicationContext private val context: 
     suspend fun ultimoRespaldo(d: java.time.LocalDate) = poner(K.ultimoRespaldo, d.toEpochDay())
     suspend fun funcion(f: Funcion, prendida: Boolean) { context.ajustes.edit { val a = it[K.funcionesApagadas] ?: emptySet(); it[K.funcionesApagadas] = if (prendida) a - f.name else a + f.name } }
     suspend fun modoPrivado(b: Boolean) = poner(K.modoPrivado, b)
+    suspend fun presupuestoMes(c: Long?) { context.ajustes.edit { if (c == null) it.remove(K.presupuestoMes) else it[K.presupuestoMes] = c } }
+    suspend fun ocultarPrimerosPasos() = poner(K.primerosPasosOcultos, true)
     suspend fun descartarSugerencia(clave: String) { context.ajustes.edit { it[K.sugerenciasDescartadas] = (it[K.sugerenciasDescartadas] ?: emptySet()) + clave } }
     suspend fun descartarAumento(id: String) { context.ajustes.edit { it[K.aumentosDescartados] = (it[K.aumentosDescartados] ?: emptySet()) + id } }
 

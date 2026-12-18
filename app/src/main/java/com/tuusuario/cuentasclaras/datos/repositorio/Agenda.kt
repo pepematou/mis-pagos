@@ -36,6 +36,8 @@ data class CobroVista(
     val metodo: String?,
     val numeroPago: Int = 0,
     val totalPagos: Int = 0,
+    /** 1.16: lo cobra el banco solo. */
+    val domiciliado: Boolean = false,
 )
 
 /** Pago de una tarjeta de crédito completa en su periodo vigente (1.4). */
@@ -79,7 +81,7 @@ data class Agenda(
         val proyectados = suscripciones.filter(::activa).flatMap { s ->
             CalculadoraFechas.proyectar(CalculadoraFechas.siguienteCobro(s.proximoCobro, s.frecuencia, s.diaAncla), s.frecuencia, s.diaAncla, hasta)
                 .filter { !it.isBefore(desde) }
-                .map { CobroVista(null, it, s.nombre, s.montoCentavos, EstadoCobro.PROGRAMADO, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias) }
+                .map { CobroVista(null, it, s.nombre, s.montoCentavos, EstadoCobro.PROGRAMADO, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias, domiciliado = s.domiciliado) }
         }
         return (reales + proyectados).sortedWith(compareBy({ it.fecha }, { it.nombre }))
     }
@@ -87,7 +89,7 @@ data class Agenda(
     fun vista(c: Cobro): CobroVista? {
         c.suscripcionId?.let { id ->
             val s = subPorId[id] ?: return null
-            return CobroVista(c.id, c.fecha, s.nombre, c.montoCentavos, c.estado, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias)
+            return CobroVista(c.id, c.fecha, s.nombre, c.montoCentavos, c.estado, s.id, null, s.metodoPagoId?.let(metodoPorId::get)?.alias, domiciliado = s.domiciliado)
         }
         val compra = c.compraMesesId?.let(compraPorId::get) ?: return null
         return CobroVista(c.id, c.fecha, compra.descripcion, c.montoCentavos, c.estado, null, compra.id, metodoPorId[compra.metodoPagoId]?.alias, c.numeroPago, compra.meses)
@@ -108,7 +110,7 @@ data class Agenda(
         )
     }
 
-    data class PorPagar(val total: Long, val falta: Long, val deSuscripciones: Long, val deMeses: Long, val deTarjetas: Long)
+    data class PorPagar(val total: Long, val falta: Long, val deSuscripciones: Long, val deMeses: Long, val deTarjetas: Long, val domiciliado: Long = 0)
 
     /**
      * 1.16: todo lo que se paga este mes: cobros (suscripciones y mensualidades) más el pago mínimo de las tarjetas
@@ -124,7 +126,7 @@ data class Agenda(
         }
         val deTarjetas = tarjetas.sumOf { it.first }
         val falta = cobrosMes.filter { it.estado != EstadoCobro.PAGADO }.sumOf { it.montoCentavos } + tarjetas.filter { it.second }.sumOf { it.first }
-        return PorPagar(t.totalCentavos + deTarjetas, falta, t.deSuscripciones, t.deMeses, deTarjetas)
+        return PorPagar(t.totalCentavos + deTarjetas, falta, t.deSuscripciones, t.deMeses, deTarjetas, cobrosMes.filter { it.domiciliado }.sumOf { it.montoCentavos })
     }
 
     /** 1.16: solo los gastos del día del mes, por categoría (Resumen los muestra aparte de los cobros). */
@@ -478,6 +480,14 @@ data class Agenda(
     fun garantiasPorVencer(hoy: LocalDate) = gastos.filter { g -> g.garantiaHasta != null && (g.garantiaHasta == hoy.plusDays(30) || g.garantiaHasta == hoy.plusDays(7)) }
 
     companion object {
+        /** 1.16: las categorías que más usas en gastos confirmados; si hay pocas, las del día de fábrica. */
+        fun categoriasFrecuentes(gastos: List<Gasto>, categorias: List<Categoria>): List<Long> {
+            val usadas = gastos.filter { it.estado == EstadoGasto.CONFIRMADO && it.categoriaId != null }
+                .groupingBy { it.categoriaId!! }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+            val deFabrica = com.tuusuario.cuentasclaras.datos.local.BaseDatos.CATEGORIAS_DIARIAS.mapNotNull { (n, _) -> categorias.firstOrNull { it.nombre == n }?.id }
+            return (usadas + deFabrica).distinct()
+        }
+
         /** La fecha guardada se queda vieja: se avanza por la frecuencia del ingreso hasta hoy o después. */
         fun siguientePago(f: LocalDate, frecuencia: com.tuusuario.cuentasclaras.dominio.modelo.Frecuencia, hoy: LocalDate): LocalDate {
             var d = f

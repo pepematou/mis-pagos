@@ -84,7 +84,9 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         val b = base(CANAL_COBROS)
         if (cobros.size == 1) {
             val c = cobros.single()
-            val texto = if (c.suscripcionId in pruebas) {
+            val texto = if (c.domiciliado) {
+                r.getString(R.string.notif_domiciliado, Dinero.formatear(c.montoCentavos), c.metodo ?: r.getString(R.string.tu_metodo), Formato.fechaConDia(r, fecha))
+            } else if (c.suscripcionId in pruebas) {
                 // RF-15
                 r.getString(R.string.notif_prueba, c.nombre, Formato.fechaLarga(r, fecha), Dinero.formatear(c.montoCentavos))
             } else {
@@ -93,8 +95,9 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
             b.setContentTitle(r.getString(R.string.notif_cobro_titulo, cuando(fecha, hoy), c.nombre))
                 .setContentText(texto).setStyle(NotificationCompat.BigTextStyle().bigText(texto))
                 .setContentIntent(abrir(c.suscripcionId, id))
-                .addAction(0, r.getString(R.string.ya_lo_pague), accionPagar(listOfNotNull(c.cobroId), id))
-                .addAction(0, r.getString(R.string.ver_detalle), abrir(c.suscripcionId, id + 1))
+            // 1.16: lo domiciliado se paga solo; no tiene caso "Ya lo pagué"
+            if (!c.domiciliado) b.addAction(0, r.getString(R.string.ya_lo_pague), accionPagar(listOfNotNull(c.cobroId), id))
+            b.addAction(0, r.getString(R.string.ver_detalle), abrir(c.suscripcionId, id + 1))
         } else {
             val estilo = NotificationCompat.InboxStyle()
             cobros.forEach { estilo.addLine("${it.nombre}  ${Dinero.formatear(it.montoCentavos)}") }
@@ -235,13 +238,24 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
                 g.tipo == TipoMovimiento.RETIRO_EFECTIVO -> r.getString(R.string.notif_registrar_retiro, monto)
                 else -> r.getString(R.string.notif_registrar_gasto, monto, g.comercio ?: r.getString(R.string.comercio_desconocido))
             }
-            val registrar = PendingIntent.getBroadcast(
-                ctx, id, Intent(ctx, AccionGastoReceiver::class.java).setAction(AccionGastoReceiver.ACCION_REGISTRAR).putExtra(AccionGastoReceiver.EXTRA_GASTO, g.id),
+            // requestCode distinto por botón: si no, Android reusa el mismo PendingIntent y se pierde la categoría
+            fun registrar(boton: Int, categoria: Long?) = PendingIntent.getBroadcast(
+                ctx, id + boton * 7, Intent(ctx, AccionGastoReceiver::class.java).setAction(AccionGastoReceiver.ACCION_REGISTRAR)
+                    .putExtra(AccionGastoReceiver.EXTRA_GASTO, g.id).apply { if (categoria != null) putExtra(AccionGastoReceiver.EXTRA_CATEGORIA, categoria) },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             b.setContentTitle(titulo).setContentText(r.getString(R.string.notif_gasto_texto))
-                .addAction(0, r.getString(R.string.registrar), registrar)
-                .addAction(0, r.getString(R.string.editar), editar)
+            if (g.cobroId != null || g.tipo == TipoMovimiento.RETIRO_EFECTIVO) {
+                b.addAction(0, r.getString(R.string.registrar), registrar(0, null)).addAction(0, r.getString(R.string.editar), editar)
+            } else {
+                // 1.16: registrar eligiendo categoría sin abrir la app (Android muestra máximo 3 botones; tocar el aviso edita)
+                val ag = agenda.first()
+                val opciones = (listOfNotNull(g.categoriaId) + com.tuusuario.cuentasclaras.datos.repositorio.Agenda.categoriasFrecuentes(ag.gastos, ag.categorias)).distinct()
+                    .mapNotNull { cid -> ag.categorias.firstOrNull { it.id == cid } }.take(3)
+                b.setContentText(r.getString(R.string.notif_gasto_elige))
+                opciones.forEachIndexed { i, cat -> b.addAction(0, cat.nombre.substringBefore(" y "), registrar(i, cat.id)) }
+                if (opciones.isEmpty()) b.addAction(0, r.getString(R.string.registrar), registrar(0, null)).addAction(0, r.getString(R.string.editar), editar)
+            }
         }
         publicar(id, b)
     }
@@ -263,6 +277,13 @@ class Notificador @Inject constructor(@ApplicationContext private val ctx: Conte
         val texto = r.getString(R.string.notif_limite_texto, Dinero.formatear(u.gastado), Dinero.formatear(u.limite))
         publicar(ID_LIMITES + u.categoria.id.toInt(), base(CANAL_GASTOS).setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setContentTitle(titulo).setContentText(texto).setContentIntent(abrir(null, ID_LIMITES + u.categoria.id.toInt())))
+    }
+
+    fun avisarPresupuesto(gastado: Long, tope: Long, pasado: Boolean) {
+        val titulo = r.getString(if (pasado) R.string.notif_presupuesto_pasado else R.string.notif_presupuesto_80)
+        val texto = r.getString(R.string.notif_limite_texto, Dinero.formatear(gastado), Dinero.formatear(tope))
+        publicar(ID_LIMITES - 1, base(CANAL_GASTOS).setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setContentTitle(titulo).setContentText(texto).setContentIntent(abrir(null, ID_LIMITES - 1)))
     }
 
     /** 1.7: abre la página de la release en el navegador; ahí se baja el APK y se instala encima. */

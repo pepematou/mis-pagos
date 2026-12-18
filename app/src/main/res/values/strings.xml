@@ -881,4 +881,24 @@
     <string name="vista_previa_quedan">Te quedan $6,120</string>
     <string name="vista_previa_falta">Falta $950</string>
     <string name="vista_previa_dia">$437 por día hasta el 30 de diciembre</string>
+    <!-- 1.16 domiciliados -->
+    <string name="domiciliado">Pago domiciliado</string>
+    <string name="domiciliado_desc">El banco lo cobra solo: al pasar la fecha queda como pagado</string>
+    <string name="domiciliado_corto">Domiciliado</string>
+    <string name="notif_domiciliado">Se cargará solo %1$s a %2$s el %3$s. Revisa que tengas saldo.</string>
+    <string name="desglose_domiciliado">Se cobra solo (domiciliado): %1$s</string>
+    <string name="notif_presupuesto_80">Llevas el 80 % de tu presupuesto del mes</string>
+    <string name="notif_presupuesto_pasado">Te pasaste de tu presupuesto del mes</string>
+    <string name="presupuesto_mes">Presupuesto del mes</string>
+    <string name="presupuesto_mes_desc">Tope para tus gastos del día; te aviso al 80 % y al pasarlo</string>
+    <string name="sin_presupuesto">Sin presupuesto</string>
+    <string name="de_presupuesto">de %1$s</string>
+    <string name="primeros_pasos">Primeros pasos</string>
+    <string name="pasos_de">%1$d de %2$d listos</string>
+    <string name="paso_ingreso">Anota cuánto ganas</string>
+    <string name="paso_pago">Agrega una suscripción o pago fijo</string>
+    <string name="paso_gasto">Anota un gasto</string>
+    <string name="paso_deteccion">Activa la detección de gastos</string>
+    <string name="ocultar">Ocultar</string>
+    <string name="notif_gasto_elige">Elige la categoría para registrarlo, o toca para editar</string>
 </resources>

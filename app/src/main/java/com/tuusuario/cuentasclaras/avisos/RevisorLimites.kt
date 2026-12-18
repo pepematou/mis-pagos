@@ -23,6 +23,15 @@ class RevisorLimites @Inject constructor(private val repo: Repositorio, private 
             notificador.avisarLimite(u, umbral == 100)
             nuevos += clave
         }
+        // 1.16: presupuesto del mes completo; clave "P-mes-umbral" para compartir el mismo set
+        prefs.actual().presupuestoMes?.let { tope ->
+            val gastado = repo.agenda.first().resumenGastos(hoy).totalMes
+            val umbral = when { gastado > tope -> 100; gastado * 5 >= tope * 4 -> 80; else -> null }
+            if (umbral != null && "P-$mes-$umbral" !in avisados && !(umbral == 80 && "P-$mes-100" in avisados)) {
+                notificador.avisarPresupuesto(gastado, tope, umbral == 100)
+                nuevos += "P-$mes-$umbral"
+            }
+        }
         // Solo se guardan las claves de este mes: el set no crece sin fin
         if (nuevos.isNotEmpty()) prefs.limitesAvisados(avisados.filter { it.split('-').getOrNull(1) == mes.toString() }.toSet() + nuevos)
     }

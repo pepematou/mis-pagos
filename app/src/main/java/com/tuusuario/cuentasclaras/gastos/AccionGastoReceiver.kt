@@ -24,7 +24,7 @@ class AccionGastoReceiver : BroadcastReceiver() {
         val pendiente = goAsync()
         alcance.launch {
             try {
-                repo.confirmarGasto(id)
+                repo.confirmarGasto(id, intent.getLongExtra(EXTRA_CATEGORIA, -1).takeIf { it > 0 })
                 NotificationManagerCompat.from(context).cancel(idNotificacion(id))
                 runCatching { limites.revisar() }
             } finally { pendiente.finish() }
@@ -34,6 +34,7 @@ class AccionGastoReceiver : BroadcastReceiver() {
     companion object {
         const val ACCION_REGISTRAR = "com.tuusuario.cuentasclaras.REGISTRAR_GASTO"
         const val EXTRA_GASTO = "gasto"
+        const val EXTRA_CATEGORIA = "categoria"
         fun idNotificacion(gastoId: Long) = 2_000_000_000 + (gastoId % 100_000_000).toInt()
         private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
